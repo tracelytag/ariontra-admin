@@ -1,0 +1,152 @@
+/* ARIONTRA Login / Company Registration redesign.
+   Presentation only — scoped to .ari-login so nothing else in the app changes. */
+.ari-login{--ari-ink:#071A38;--ari-on:#17233C;--ari-body:#55607A;--ari-muted:#667085;--ari-line:#DCE1E8;--ari-soft:#E9EDF1;--ari-teal:#079F9D;--ari-sec:#056b69;--ari-bad:#D92D20;--ari-ok:#12A150;
+  min-height:100vh;width:100%;background:#F4F2EE;color:var(--ari-body);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;
+  font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased;color-scheme:light;overflow-y:auto;overflow-x:hidden}
+.ari-login *{box-sizing:border-box}
+.ari-wrap{padding:24px 32px 28px;min-width:1024px}
+.ari-box{position:relative;max-width:1280px;margin:0 auto;background:#fff;border-radius:32px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;min-height:820px;
+  box-shadow:0 1px 2px rgba(7,26,56,.04),0 12px 32px rgba(7,26,56,.05),0 40px 80px -20px rgba(7,26,56,.08)}
+.ari-side{position:relative;display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.ari-col{width:100%;max-width:400px;text-align:center}
+.ari-box.wide .ari-col{max-width:560px}
+.ari-logo{height:46px;display:block;margin:0 auto}
+.ari-title{margin:30px 0 0;font-size:23px;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:var(--ari-ink)}
+.ari-sub{margin:8px auto 0;color:var(--ari-body);font-size:14px;line-height:1.55;max-width:44ch}
+.ari-devsim{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--ari-line);background:#fff;color:var(--ari-sec);font-size:12px;font-weight:600;cursor:pointer}
+.ari-devsim:hover{border-color:var(--ari-sec)}
+.ari-form{margin-top:28px;display:grid;gap:16px;text-align:left}
+.ari-f{display:grid;gap:6px;align-content:start}
+.ari-f.full{grid-column:1/-1}
+.ari-login .ari-f>*{margin:0}
+.ari-login .ari-lb{display:block;font-size:13px;font-weight:500;line-height:18px;color:var(--ari-on);letter-spacing:-.003em;cursor:pointer}
+.ari-login .ari-lb .opt{font-weight:400;color:var(--ari-muted)}
+.ari-login .ari-f.bad .ari-lb{color:var(--ari-bad)}
+.ari-lbr{display:flex;justify-content:space-between;align-items:center}
+.ari-fl{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--ari-line);border-radius:10px;background:#FBFCFD;cursor:text;transition:border-color .16s,box-shadow .16s,background .16s}
+.ari-fl:hover{background:#fff;border-color:#C6CDD7}
+.ari-fl:focus-within{background:#fff;border-color:var(--ari-teal);box-shadow:0 0 0 3px rgba(7,159,157,.12),0 1px 2px rgba(7,26,56,.04)}
+.ari-login .ari-fl input,.ari-login .ari-fl textarea{display:block;flex:1;width:100%;min-width:0;height:42px;border:0;outline:none;box-shadow:none;background:transparent;padding:0;margin:0;border-radius:0;font:inherit;font-size:14.5px;color:var(--ari-ink)}
+.ari-login .ari-fl input:focus-visible,.ari-login .ari-fl textarea:focus-visible{outline:none;box-shadow:none}
+.ari-login .ari-fl input::placeholder,.ari-login .ari-fl textarea::placeholder{font-size:12px;color:#A0A8B5;letter-spacing:.005em;opacity:1}
+.ari-login .ari-fl textarea{resize:none;height:auto;min-height:62px;padding:11px 0;line-height:1.45}
+.ari-fl.ta{align-items:stretch}
+.ari-fl.has-act input{padding-right:34px}
+.ari-ic{display:flex;align-items:center;margin-right:10px;color:#A3ABB8;transition:color .16s;flex:none}
+.ari-ic svg{width:17px;height:17px;stroke-width:1.7}
+.ari-fl.ta .ari-ic{align-items:flex-start;padding-top:12px}
+.ari-fl:focus-within .ari-ic{color:var(--ari-sec)}
+.ari-f.okv .ari-ic{color:var(--ari-ok)}
+.ari-f.bad .ari-fl{border-color:var(--ari-bad);background:#FFFBFA}
+.ari-f.bad .ari-fl:focus-within{box-shadow:0 0 0 3px rgba(217,45,32,.1)}
+.ari-f.bad .ari-ic{color:var(--ari-bad)}
+.ari-act{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#98A2B3;display:grid;place-items:center;cursor:pointer}
+.ari-act:hover{color:var(--ari-ink);background:var(--ari-soft)}
+.ari-act svg{width:17px;height:17px}
+.ari-fl.pre{padding-left:0}
+.ari-px{align-self:stretch;display:flex;align-items:center;padding:0 12px 0 14px;margin-right:12px;border-right:1px solid #E3E7ED;font-size:14px;font-weight:600;color:var(--ari-on);background:#F3F6F9;border-radius:10px 0 0 10px}
+.ari-num{font-variant-numeric:tabular-nums}
+.ari-login .ari-err{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:400;color:var(--ari-bad)}
+.ari-login .ari-err::before{content:"!";flex:none;width:14px;height:14px;border-radius:50%;background:var(--ari-bad);color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center}
+.ari-link{background:none;border:0;padding:0;color:var(--ari-sec);font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.ari-link.sm{font-size:13px}
+.ari-link:hover{color:var(--ari-ink)}
+.ari-btn{position:relative;height:48px;width:100%;border:0;border-radius:10px;background:#056b69;color:#fff;font-weight:600;font-size:15px;letter-spacing:.005em;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:background .15s,transform .1s,box-shadow .15s;
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 1px 2px rgba(5,107,105,.25),0 6px 16px -6px rgba(5,107,105,.45)}
+.ari-btn:hover{background:#06807e;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2px 4px rgba(5,107,105,.25),0 10px 22px -8px rgba(5,107,105,.5)}
+.ari-btn:active{transform:translateY(1px)}
+.ari-btn[disabled]{opacity:.8;cursor:wait}
+.ari-btn .arr{width:17px;height:17px;transition:transform .18s ease}
+.ari-btn:hover .arr{transform:translateX(3px)}
+.ari-btn-o{height:48px;width:100%;border-radius:10px;border:1px solid var(--ari-line);background:#fff;color:var(--ari-ink);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:border-color .16s,background .16s}
+.ari-btn-o:hover{border-color:var(--ari-sec);background:#F6FBFB}
+.ari-btn-o svg{width:17px;height:17px;color:var(--ari-sec)}
+.ari-spin{width:18px;height:18px;animation:ari-spin .7s linear infinite}
+@keyframes ari-spin{to{transform:rotate(360deg)}}
+.ari-alt{text-align:center;color:var(--ari-body);font-size:14px;margin-top:6px}
+.ari-sec{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ari-on);margin-top:10px}
+.ari-sec::after{content:"";flex:1;height:1px;background:var(--ari-soft)}
+.ari-stp{width:20px;height:20px;border-radius:6px;background:#E6F4F3;color:var(--ari-sec);display:grid;place-items:center;font-size:11px;letter-spacing:0;font-weight:700}
+.ari-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ari-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:10px}
+.ari-dev{margin-top:20px;text-align:left}
+.ari-enter>*{animation:ari-rise .3s cubic-bezier(.2,.7,.2,1) both}
+.ari-enter>*:nth-child(2){animation-delay:.03s}.ari-enter>*:nth-child(3){animation-delay:.06s}.ari-enter>*:nth-child(4){animation-delay:.09s}.ari-enter>*:nth-child(5){animation-delay:.12s}.ari-enter>*:nth-child(n+6){animation-delay:.15s}
+@keyframes ari-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+:where(.ari-login) :focus-visible{outline:2px solid var(--ari-teal);outline-offset:3px}
+
+/* illustration panel */
+.ari-art{position:relative;border-radius:24px;background:#F5F7F8;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:44px 32px 30px}
+.ari-glow{position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none}
+.ari-glow.a{width:360px;height:360px;right:-90px;top:-110px;background:#86E2D8;opacity:.75}
+.ari-glow.b{width:300px;height:300px;left:-110px;bottom:-90px;background:#9CCFE0;opacity:.65}
+.ari-glow.c{width:200px;height:200px;right:12%;bottom:-80px;background:#F3D9A6;opacity:.55}
+.ari-art>*:not(.ari-glow){position:relative;z-index:1}
+.ari-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.ari-chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid var(--ari-soft);font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--ari-ink)}
+.ari-chip svg{width:15px;height:15px;color:var(--ari-sec)}
+.ari-scene{position:relative;flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:16px 0}
+.ari-scene svg{width:100%;max-width:600px;height:auto;display:block}
+.ari-login .scene1,.ari-login .scene2{transition:opacity .25s ease,transform .25s ease}
+.ari-login .scene2{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;opacity:0;transform:scale(.97);pointer-events:none;overflow:visible}
+.ari-box.wide .scene1{opacity:0;transform:scale(.97)}
+.ari-box.wide .scene2{opacity:1;transform:none}
+.ari-login .scene2 .node,.ari-login .scene2 .hub{opacity:0;transform:translateY(6px);transform-box:fill-box;transition:opacity .22s ease,transform .22s ease}
+.ari-box.wide .scene2 .node,.ari-box.wide .scene2 .hub{opacity:1;transform:none}
+.ari-box.wide .scene2 .hub{transition-delay:.05s}.ari-box.wide .scene2 .n1{transition-delay:.09s}.ari-box.wide .scene2 .n2{transition-delay:.13s}.ari-box.wide .scene2 .n5{transition-delay:.17s}.ari-box.wide .scene2 .n3{transition-delay:.21s}.ari-box.wide .scene2 .n4{transition-delay:.25s}.ari-box.wide .scene2 .n6{transition-delay:.29s}
+.ari-login .scene2 .lines{animation:ari-dash 6s linear infinite}
+@keyframes ari-dash{to{stroke-dashoffset:-110}}
+.ari-status{display:flex;gap:22px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:var(--ari-muted)}
+.ari-status span{display:inline-flex;align-items:center;gap:9px}
+.ari-dot{width:8px;height:8px;border-radius:50%;background:var(--ari-ok);box-shadow:0 0 0 4px rgba(18,161,80,.15)}
+.ari-foot{max-width:1280px;margin:16px auto 0;display:flex;justify-content:space-between;gap:20px;font-size:12.5px;color:var(--ari-muted);padding:0 12px}
+.ari-foot nav{display:flex;gap:20px}
+.ari-foot a{color:var(--ari-muted);text-decoration:none}.ari-foot a:hover{color:var(--ari-ink)}
+.ari-foot b{color:var(--ari-ink)}
+
+
+
+.ari-login .scene1 .slats{animation:ari-slats .675s linear infinite}
+@keyframes ari-slats{to{transform:translate(25.98px,-15px)}}
+.ari-login .scene1 .cart{animation:ari-cart 9s linear infinite}
+.ari-login .scene1 .c1{animation-delay:-3s}
+.ari-login .scene1 .c2{animation-delay:-6s}
+@keyframes ari-cart{0%{transform:translate(0,0);opacity:0}5%{opacity:1}95%{opacity:1}100%{transform:translate(329.1px,-190px);opacity:0}}
+.ari-login .scene1 .beam{animation:ari-beam2 3s ease-out infinite;animation-delay:-.55s}
+@keyframes ari-beam2{0%,100%{opacity:.95}18%{opacity:.35}82%{opacity:.35}}
+.ari-login .scene1 .led{animation:ari-beam2 3s ease-out infinite;animation-delay:-.55s}
+.ari-login .scene1 .pulse ellipse{transform-box:fill-box;transform-origin:center;animation:ari-pulse 3s ease-out infinite;animation-delay:-.55s}
+@keyframes ari-pulse{0%{transform:scale(.6);opacity:.9}35%{transform:scale(1.35);opacity:0}100%{opacity:0}}
+.ari-login .scene1 .okpop{transform-box:fill-box;transform-origin:center;animation:ari-okpop 3s ease-out infinite;animation-delay:-.4s}
+@keyframes ari-okpop{0%{transform:scale(.4);opacity:0}8%{transform:scale(1.12);opacity:1}14%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.ari-login .scene1 .prog{transform-box:fill-box;transform-origin:left;animation:ari-prog 3s ease-in-out infinite;animation-delay:-.55s}
+@keyframes ari-prog{0%{transform:scaleX(.08)}70%,100%{transform:scaleX(1)}}
+.ari-login .scene1 .lead{animation:ari-dash 4s linear infinite}
+.ari-login .scene1 .lampg{animation:ari-lampg 1.6s steps(1) infinite}
+@keyframes ari-lampg{50%{opacity:.45}}
+.ari-login .ari-float{animation:ari-float 6s ease-in-out infinite}
+.ari-login .f2{animation-delay:-3s}
+@keyframes ari-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.ari-login .scene1 .bar{transform-box:fill-box;transform-origin:bottom;animation:ari-bar 4.5s ease-in-out infinite}
+.ari-login .scene1 .b1{animation-delay:-.6s}
+.ari-login .scene1 .b2{animation-delay:-1.2s}
+.ari-login .scene1 .b3{animation-delay:-1.8s}
+.ari-login .scene1 .b4{animation-delay:-2.4s}
+.ari-login .scene1 .b5{animation-delay:-3s}
+.ari-login .scene1 .b6{animation-delay:-3.6s}
+@keyframes ari-bar{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.7)}}
+.ari-login .scene2 .orbit{transform-box:view-box;transform-origin:300px 208px;animation:ari-orbit 40s linear infinite}
+@keyframes ari-orbit{to{transform:rotate(360deg)}}
+.ari-login .scene2 .spin2{transform-box:view-box;transform-origin:300px 208px;animation:ari-orbit 3.2s linear infinite}
+.ari-login .scene2 .ripple{transform-box:fill-box;transform-origin:center;animation:ari-ripple 3.6s ease-out infinite}
+.ari-login .scene2 .r2{animation-delay:-1.8s}
+@keyframes ari-ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.75);opacity:0}}
+.ari-login .scene2 .bob{animation:ari-float 5s ease-in-out infinite}
+.ari-login .scene2 .n2 .bob{animation-delay:-1s}
+.ari-login .scene2 .n3 .bob{animation-delay:-2s}
+.ari-login .scene2 .n4 .bob{animation-delay:-3s}
+.ari-login .scene2 .n5 .bob{animation-delay:-4s}
+.ari-login .scene2 .n6 .bob{animation-delay:-2.5s}
+.ari-login .scene2 .packets{opacity:0;transition:opacity .3s .35s}
+.ari-login .ari-box.wide .scene2 .packets{opacity:1}
+@media (prefers-reduced-motion:reduce){.ari-login *{animation:none!important;transition:none!important}}
