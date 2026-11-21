@@ -936,7 +936,7 @@ export default function Login() {
                           <div className="ari-fl">
                             <span className="ari-ic"><User /></span>
                             <FormControl>
-                              <Input autoFocus autoComplete="username" placeholder="sys_admin_01 or admin@tracelytag.com" {...field} />
+                              <Input autoFocus autoComplete="username" placeholder="sys_admin_01 or admin@ariontra.com" {...field} />
                             </FormControl>
                           </div>
                           <FormMessage className="ari-err" />
@@ -1308,7 +1308,7 @@ export default function Login() {
         </div>
 
         <footer className="ari-foot">
-          <span><b>ARIONTRA</b> · © 2026 ARIONTRA Industrial Intelligence. Secured by AES-255.</span>
+          <span><b>ARIONTRA</b> · © 2026 ARIONTRA Industrial Intelligence. Secured by AES-256.</span>
           <nav>
             <a href="#">Security Protocol</a>
             <a href="#">Privacy Policy</a>
