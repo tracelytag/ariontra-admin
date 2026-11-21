@@ -1,0 +1,18 @@
+FROM jenkins/jenkins:latest
+
+USER root
+
+RUN apt-get update && \
+    apt-get install -y docker.io curl && \
+    mkdir -p /usr/libexec/docker/cli-plugins && \
+    curl -SL https://github.com/docker/compose/releases/download/v2.23.3/docker-compose-linux-x86_64 -o /usr/libexec/docker/cli-plugins/docker-compose && \
+    chmod +x /usr/libexec/docker/cli-plugins/docker-compose && \
+    ln -s /usr/libexec/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose && \
+    curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && \
+    chmod +x /usr/local/bin/kubectl && \
+    apt-get clean && \
+    groupadd -f docker && \
+    usermod -aG docker jenkins
+
+# Run as root so Jenkins container has full read/write access to docker.sock and kubeconfig
+USER root

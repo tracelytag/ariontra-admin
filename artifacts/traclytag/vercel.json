@@ -1,0 +1,17 @@
+{
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/uploads/:path*",
+      "destination": "https://temp-tracly-tag-final-api-server.vercel.app/api/uploads/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://temp-tracly-tag-final-api-server.vercel.app/api/:path*"
+    },
+    {
+      "source": "/((?!assets|favicon.ico|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
