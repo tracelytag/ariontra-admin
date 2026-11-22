@@ -15,8 +15,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 |---|---|---|---|---|
 | Login: Sign In | ✅ | ✅ | ✅ `defe463` | ⏳ not yet |
 | Login: Company Registration | ✅ | ✅ | ✅ `defe463` | ⏳ not yet |
-| Login: OTP / Security Code | ✅ [preview](https://claude.ai/artifact/X1S1SgusepUgw5Gg3aq24R) | ✅ | ❌ (old look, inside new card) | – |
-| Forgot Password popup + Reset Password page | ✅ [preview](https://claude.ai/artifact/9uzdSL9XgrwvKKf5pnYDvC) | ✅ | ❌ | – |
+| Login: OTP / Security Code | ✅ [preview](https://claude.ai/artifact/X1S1SgusepUgw5Gg3aq24R) | ✅ | ✅ `aa67c62` | ⏳ not yet |
+| Forgot Password popup + Reset Password page | ✅ [preview](https://claude.ai/artifact/9uzdSL9XgrwvKKf5pnYDvC) | ✅ | ✅ `3ecc898` | ⏳ not yet |
 | Passkey popup + Device Code drawer | ✅ [preview](https://claude.ai/artifact/EfVQPnBmwbhhK6kzpqf1CX) | ⏸ on hold (to be hidden, see §5) | ❌ | – |
 | Activate Device page (`/activate`) | ✅ [preview](https://claude.ai/artifact/LuzUEgzew8G5gTjrjLX5B2) | ⏸ on hold (purpose to confirm, see §5) | ❌ | – |
 | App Shell: Sidebar + Header | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | 🔄 in review | ❌ | – |
@@ -49,6 +49,17 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 ### Commit `65651d4`: text fixes
 - "AES-255" → "AES-256" in the login footer.
 - Email placeholder `admin@tracelytag.com` → `admin@ariontra.com`.
+
+### Commit `aa67c62`: OTP / Security Code view
+- `login.tsx`: the `otpRequired` view restyled: info panel with lock badge, six 54×58 digit boxes, expiry timer, Resend Code, "Verify & Authenticate" and Cancel buttons.
+- New right-panel illustration (`OTP_SCENE_SVG`): a verification variant of the sign-in scene. Its digit cells and countdown follow the real timer and the typed code. This is decorative only, driven by a small `useEffect` in `login.tsx`.
+- Unchanged: handlers, OTP API call, resend, cancel and redirect.
+
+### Commit `3ecc898`: Forgot Password popup + Reset Password page
+- **Popup** (`login.tsx`): light ARIONTRA dialog with a 2-step progress bar, styled fields and alerts. It still closes only with X or Cancel, as before.
+- **Reset page** (`reset-password.tsx`): the same split card as the login, with a "Back to Sign In" pill, a checklist of rules and a success state. It has a new illustration (`RESET_SCENE_SVG`) and reuses `login-redesign.css`.
+- Unchanged: all texts, validation, the API calls (`/api/auth/forgot-password`, `/api/auth/reset-password`), the `?token` / `?code` URL handling and the redirects.
+- Kept as-is (rename needs approval): "TracelyTag Security Protocol", "TracelyTag terminal", "TracelyTag Industrial Security Panel…".
 
 ---
 
@@ -137,9 +148,25 @@ Found while redesigning. Reported here for the dev team.
 3. **Registration:**
    - Submit the form empty and check that every field shows its error.
    - Register a new company and check that the account is created and you are redirected.
-4. **Other flows:** Forgot Password popup opens; OTP screen appears for OTP users; "Use Passkey" opens the passkey flow.
-5. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
-6. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
+4. **OTP:** log in as a user with OTP enabled:
+   - typing moves to the next box and Backspace moves back;
+   - the timer counts down;
+   - Resend Code stays disabled until the timer reaches 0:00;
+   - Verify signs in and Cancel returns to Sign In;
+   - the digit cells and the ring in the illustration follow the typed code and the timer.
+5. **Forgot Password popup:**
+   - Step 1 sends instructions and moves to step 2 (the progress bar fills).
+   - In step 2, the button stays disabled until both passwords match (minimum 6 characters).
+   - "Didn't get code? Resend" goes back to step 1.
+   - "Open Reset Page" opens `/reset-password` in a new tab.
+6. **Reset Password page:**
+   - The page opened without a token shows the code field; with `?token=…` the field is hidden.
+   - The rule ticks turn green as the conditions are met.
+   - An error shows the red alert.
+   - On success the green check appears, and "Proceed to Sign In" goes to `/login`.
+7. **Other flows:** "Use Passkey" opens the passkey flow.
+8. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
+9. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
 ---
 
@@ -150,3 +177,5 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-21 | `defe463` | Login & Company Registration redesign (ARIONTRA) |
 | 2026-11-22 | `65651d4` | Text fixes: AES-256, ARIONTRA email placeholder |
 | 2026-11-22 | `d39ee44` | Added this UI-REDESIGN.md log |
+| 2026-11-22 | `aa67c62` | OTP / Security Code view redesign |
+| 2026-11-22 | `3ecc898` | Forgot Password popup + Reset Password page redesign |
