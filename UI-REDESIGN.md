@@ -19,7 +19,9 @@ This file is the single place to see what the UI redesign has changed, what is s
 | Forgot Password popup + Reset Password page | ✅ [preview](https://claude.ai/artifact/9uzdSL9XgrwvKKf5pnYDvC) | ✅ | ✅ `3ecc898` | ⏳ not yet |
 | Passkey popup + Device Code drawer | ✅ [preview](https://claude.ai/artifact/EfVQPnBmwbhhK6kzpqf1CX) | ⏸ on hold (to be hidden, see §5) | ❌ | – |
 | Activate Device page (`/activate`) | ✅ [preview](https://claude.ai/artifact/LuzUEgzew8G5gTjrjLX5B2) | ⏸ on hold (purpose to confirm, see §5) | ❌ | – |
-| App Shell: Sidebar + Header | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | 🔄 in review | ❌ | – |
+| App Shell: Sidebar | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | ✅ | ✅ `f62f1af` | ⏳ not yet |
+| App Shell: Header, "Feature Locked" popup | ✅ (same preview) | ⏸ not yet decided | ❌ | – |
+| App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
 
 ---
@@ -60,6 +62,27 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - **Reset page** (`reset-password.tsx`): the same split card as the login, with a "Back to Sign In" pill, a checklist of rules and a success state. It has a new illustration (`RESET_SCENE_SVG`) and reuses `login-redesign.css`.
 - Unchanged: all texts, validation, the API calls (`/api/auth/forgot-password`, `/api/auth/reset-password`), the `?token` / `?code` URL handling and the redirects.
 - Kept as-is (rename needs approval): "TracelyTag Security Protocol", "TracelyTag terminal", "TracelyTag Industrial Security Panel…".
+
+### Commit `f62f1af`: Desktop sidebar (App Shell)
+- `components/layout/AppLayout.tsx`: the desktop `<aside>` restyled.
+  - White sidebar with the ARIONTRA logo; the symbol replaces it when collapsed.
+  - Soft teal active item, a divider between the two menu groups.
+  - Locked items show an amber lock, or an amber dot when collapsed.
+- `components/layout/sidebar-redesign.css` (new): scoped styles.
+- `public/ariontra-logo.png` and `ariontra-symbol.png` are reused from the login.
+- Icons were checked one by one against the code: all 16 menu icons are the same lucide icons as before.
+- Unchanged:
+  - items, order and icons;
+  - role, module and plan filtering;
+  - the locked item opening the upgrade popup;
+  - the collapse state (`traclytag_sidebar_collapsed`);
+  - native `title` tooltips when collapsed.
+- **Not changed (on purpose):**
+  - the header;
+  - the impersonation banner (on hold);
+  - the "Feature Locked" popup;
+  - the mobile `Sheet` menu (the admin panel is desktop only).
+- ⚠️ **Dark mode:** the sidebar is now always light. If someone switches the app to dark theme (the header still has the theme toggle), a white sidebar will sit next to dark pages. Decide later: drop dark mode or design a dark version.
 
 ---
 
@@ -165,8 +188,14 @@ Found while redesigning. Reported here for the dev team.
    - An error shows the red alert.
    - On success the green check appears, and "Proceed to Sign In" goes to `/login`.
 7. **Other flows:** "Use Passkey" opens the passkey flow.
-8. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
-9. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
+8. **Sidebar** (log in as super_master, master, admin and a manager/client_admin user):
+   - The items shown per role are the same as on `main`.
+   - The active item is highlighted.
+   - Collapse/expand works and survives a page reload.
+   - In collapsed mode, the tooltips show on hover.
+   - A company on a lower plan sees locked items with the amber lock, and clicking one opens "Feature Locked".
+9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
+10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
 ---
 
@@ -179,3 +208,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-22 | `d39ee44` | Added this UI-REDESIGN.md log |
 | 2026-11-22 | `aa67c62` | OTP / Security Code view redesign |
 | 2026-11-22 | `3ecc898` | Forgot Password popup + Reset Password page redesign |
+| 2026-11-22 | `f62f1af` | Desktop sidebar redesign (App Shell) |
