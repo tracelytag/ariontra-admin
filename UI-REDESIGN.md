@@ -21,7 +21,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | Activate Device page (`/activate`) | ✅ [preview](https://claude.ai/artifact/LuzUEgzew8G5gTjrjLX5B2) | ⏸ on hold (purpose to confirm, see §5) | ❌ | – |
 | App Shell: Sidebar | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | ✅ | ✅ `f62f1af` | ⏳ not yet |
 | App Shell: Header, "Feature Locked" popup | ✅ (same preview) | ⏸ not yet decided | ❌ | – |
-| Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 in review | ❌ | – |
+| Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
 
@@ -90,6 +90,16 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - Removed the theme toggle from the app header and from the Activate Device page, and deleted `ThemeToggle.tsx`.
 - Toasts are always light now.
 - Finding: the app never had a `ThemeProvider`, so the toggle did not actually work. The leftover `.dark` CSS and `dark:` classes can no longer be activated. They can be cleaned up page by page during the redesign.
+
+### Dashboard: decisions so far (code deferred to the end)
+- **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
+- **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
+- **New: time filter** (Today, Yesterday, Last 7/30/90 days, This month, Last month, This year, Custom range) plus a Refresh button.
+  - ⚠️ The dashboard summary API has **no date parameters**. Backend must add `from`/`to` to the summary endpoint; until then the filter cannot change the numbers.
+- **Open decisions:**
+  1. Add a frontend list of Indian city coordinates so every scanned city can appear on the map? Today only 12 cities are hard-coded.
+  2. Comment out the fake defaults: Mumbai 32k, Delhi 28k…, threat level, devices, last scan and network lines. Show "No customer scans yet" instead.
+  3. Company name fallback still says "TracelyTag Industries".
 
 ---
 
