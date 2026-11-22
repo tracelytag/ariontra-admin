@@ -15,19 +15,29 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { 
-  Package, 
-  FileText, 
-  Layers, 
-  CloudUpload, 
-  Flame, 
-  Skull, 
-  Leaf, 
+import {
+  Package,
+  FileText,
+  Layers,
+  CloudUpload,
+  Flame,
+  Skull,
+  Leaf,
   Snowflake,
   Ban,
   Loader2,
   Trash2,
-  Plus
+  Plus,
+  Save,
+  Lock,
+  Info,
+  ArrowLeft,
+  Check,
+  Upload,
+  ChevronDown,
+  ChevronRight,
+  PencilLine,
+  Image as ImageIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -377,890 +387,664 @@ export default function NewProduct() {
     }
   };
 
+  // ---------- v2 presentation helpers (no change to data or API) ----------
+  const UNIT_OPTIONS: [string, string][] = [["Piece", "Piece (Pc)"], ["Box", "Box (Bx)"], ["Bottle", "Bottle (Bt)"], ["Pack", "Pack (Pk)"], ["Can", "Can (Cn)"], ["Drum", "Drum (Dr)"], ["Bag", "Bag (Bg)"], ["Carton", "Carton (Ct)"]];
+  const WEIGHT_OPTIONS: [string, string][] = [["g", "Grams (g)"], ["kg", "Kilograms (kg)"], ["ml", "Millilitres (ml)"], ["l", "Litres (L)"], ["mg", "Milligrams (mg)"]];
+  const CAUTION_OPTIONS = [
+    { name: "N/A", icon: Ban, cls: "ban" },
+    { name: "Flammable", icon: Flame, cls: "flame" },
+    { name: "Toxic", icon: Skull, cls: "skull" },
+    { name: "Eco-Hazard", icon: Leaf, cls: "leaf" },
+    { name: "Cold Chain", icon: Snowflake, cls: "snow" },
+  ];
+  const nfmt = new Intl.NumberFormat("en-IN");
+  const toPos = (v: any) => {
+    const n = parseInt(String(v ?? ""), 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  const watchCompanyId = form.watch("companyId");
+  const selectedCompany: any = companies.find((c: any) => c.id === watchCompanyId);
+  const companyGstValue = isMaster
+    ? selectedCompany?.gstin || (currentUser as any)?.companyGstin || (currentUser as any)?.company?.gstin || myCompany?.gstin || ""
+    : myCompany?.gstin || (currentUser as any)?.companyGstin || (currentUser as any)?.company?.gstin || "";
+  const fileName = (url?: string) => (url ? url.split("/").pop() : "");
+
+  // QR calculator (display only, not saved). Shippers sit inside pallets, so QR codes are counted once: the larger need is the total.
+  const qPerShipper = toPos(watchL1Size);
+  const shippersPerPallet = toPos(watchShipperSize);
+  const reqShippers = toPos(shipperQty);
+  const reqPallets = toPos(palletQty);
+  const qrForShippers = reqShippers * qPerShipper;
+  const qrForPallets = reqPallets * shippersPerPallet * qPerShipper;
+  const qrTotal = Math.max(qrForShippers, qrForPallets);
+  const qrReady = (reqShippers > 0 && qPerShipper > 0) || (reqPallets > 0 && qPerShipper > 0 && shippersPerPallet > 0);
+
+  const fieldErr = (name: keyof ProductForm) => Boolean((form.formState.errors as any)[name]);
+
+  const SectionHead = ({ n, title, sub, saveAs }: { n?: number; title: string; sub?: string; saveAs?: string }) => (
+    <div className="fs-h">
+      {n ? <span className="fs-n">{n}</span> : null}
+      <div className="fs-t">
+        <h3>{title}</h3>
+        {sub ? <p>{sub}</p> : null}
+      </div>
+      {isEdit && saveAs && dirtySections[saveAs] && <span className="dirty">Unsaved changes</span>}
+      {isEdit && saveAs && (
+        <button type="button" className="btn-gh" onClick={() => handleSaveSection(saveAs)}>
+          <Save /> Save
+        </button>
+      )}
+    </div>
+  );
+
+  const cautionTiles = (
+    <FormField
+      control={form.control}
+      name="cautionLogoUrl"
+      render={({ field }) => (
+        <FormItem className="ff full">
+          {!isEdit && <FormLabel className="fl">Caution logo</FormLabel>}
+          <div className="cts" role="radiogroup" aria-label="Caution logo">
+            {CAUTION_OPTIONS.map((logo) => {
+              const Icon = logo.icon;
+              const isActive = watchCautionLogo === logo.name;
+              return (
+                <button key={logo.name} type="button" role="radio" aria-checked={isActive} className={cn("ct", isActive && "on")} onClick={() => field.onChange(logo.name)}>
+                  <span className={cn("cti", logo.cls)}><Icon /></span>
+                  <span>{logo.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const packingRatio = (
+    <>
+      <div className="ratio">
+        <span className="rt-l">1 Shipper</span>
+        <span className="rt-eq">=</span>
+        <FormField
+          control={form.control}
+          name="l1Size"
+          render={({ field }) => (
+            <FormItem className="in sm">
+              <FormControl>
+                <input type="number" inputMode="numeric" aria-label="QR codes per shipper" placeholder="10" {...field} value={field.value ?? ""} />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <span className="rt-u">QR codes</span>
+      </div>
+      <div className="ratio">
+        <span className="rt-l">1 Pallet</span>
+        <span className="rt-eq">=</span>
+        <FormField
+          control={form.control}
+          name="shipperSize"
+          render={({ field }) => (
+            <FormItem className="in sm">
+              <FormControl>
+                <input type="number" inputMode="numeric" aria-label="Shippers per pallet" placeholder="20" {...field} value={field.value ?? ""} />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <span className="rt-u">Shippers</span>
+        {qPerShipper > 0 && shippersPerPallet > 0 && <span className="rt-x">= {nfmt.format(qPerShipper * shippersPerPallet)} QR codes</span>}
+      </div>
+    </>
+  );
+
+  const qrCalculator = (
+    <div className="sub">
+      <h4>QR calculator</h4>
+      <p className="subp">Enter what you need — the total QR count shows on the right.</p>
+      <div className="grid2">
+        <div className="ff">
+          <label className="fl" htmlFor="req-shippers">Shipper request</label>
+          <div className="in suf">
+            <input id="req-shippers" type="number" inputMode="numeric" placeholder="Enter quantity" value={shipperQty} onChange={(e) => setShipperQty(e.target.value)} />
+            <span className="af">shippers</span>
+          </div>
+          <p className="hlp">How many shippers do you need?</p>
+        </div>
+        <div className="ff">
+          <label className="fl" htmlFor="req-pallets">Pallet request</label>
+          <div className="in suf">
+            <input id="req-pallets" type="number" inputMode="numeric" placeholder="Enter quantity" value={palletQty} onChange={(e) => setPalletQty(e.target.value)} />
+            <span className="af">pallets</span>
+          </div>
+          <p className="hlp">How many pallets do you need?</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  const qrCard = (
+    <div className="card rc">
+      <div className="rc-h"><span>QR codes needed</span></div>
+      <div className={cn("rbig", !qrReady && "dim")}>{qrReady ? nfmt.format(qrTotal) : "—"}</div>
+      <p className="rsub">{qrReady ? "Total QR codes to generate" : "Enter shipper or pallet quantity"}</p>
+      <div className={cn("rl", qrReady && qrForShippers >= qrForPallets && "win")}>
+        <span>{nfmt.format(reqShippers)} shippers</span>
+        <b>{reqShippers && qPerShipper ? `${nfmt.format(qrForShippers)} QR` : "—"}</b>
+      </div>
+      <div className={cn("rl", qrReady && qrForPallets > qrForShippers && "win")}>
+        <span>
+          {nfmt.format(reqPallets)} pallets <small>{reqPallets && shippersPerPallet ? `(${nfmt.format(reqPallets * shippersPerPallet)} shippers)` : ""}</small>
+        </span>
+        <b>{reqPallets && qPerShipper && shippersPerPallet ? `${nfmt.format(qrForPallets)} QR` : "—"}</b>
+      </div>
+      {reqShippers > 0 && reqPallets > 0 && qPerShipper > 0 && shippersPerPallet > 0 && (
+        <p className="rwhy">Shippers are packed inside pallets, so QR codes are counted once — the larger number is the total.</p>
+      )}
+      <div className="rr"><span>1 shipper</span><b>{qPerShipper ? `${nfmt.format(qPerShipper)} QR` : "—"}</b></div>
+      <div className="rr"><span>1 pallet</span><b>{qPerShipper && shippersPerPallet ? `${nfmt.format(qPerShipper * shippersPerPallet)} QR` : "—"}</b></div>
+      <p className="rfoot">For reference only · not saved</p>
+    </div>
+  );
+
+  const logoUpload = (
+    <FormField
+      control={form.control}
+      name="productLogoUrl"
+      render={({ field }) => (
+        <FormItem className="ff">
+          <label className="fl">Product logo <span className="opt">SVG or PNG</span></label>
+          {field.value ? (
+            <div className="dz has">
+              <span className="dzp"><img src={field.value} alt="Product logo" /></span>
+              <span className="dzt"><b className="nm">{fileName(field.value)}</b><small>Uploaded</small></span>
+              <button type="button" className="ib rm" onClick={() => field.onChange("")} title="Remove" aria-label="Remove product logo"><Trash2 /></button>
+            </div>
+          ) : (
+            <button type="button" className={cn("dz", uploadingField === "productLogoUrl" && "busy")} onClick={() => handleUpload("productLogoUrl")} disabled={uploadingField === "productLogoUrl"}>
+              <span className="dzi">{uploadingField === "productLogoUrl" ? <span className="spin dk" /> : <ImageIcon />}</span>
+              <span className="dzt">
+                <b>{uploadingField === "productLogoUrl" ? "Uploading..." : "Drag or click to upload"}</b>
+                <small>SVG or PNG</small>
+              </span>
+            </button>
+          )}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const fileRow = (label: string, name: string | undefined, onUpload: () => void, onRemove: () => void, busy: boolean) => (
+    <div className="ff">
+      <label className="fl">{label}</label>
+      <div className={cn("frow", name && "up", busy && "busy")}>
+        <span className="fi2"><FileText /></span>
+        <span className="fn">{busy ? "Uploading..." : name ? (<><b>{name}</b><small>Uploaded</small></>) : "No file selected"}</span>
+        {name ? (
+          <button type="button" className="ib rm" onClick={onRemove} title="Remove" aria-label={`Remove ${label}`}><Trash2 /></button>
+        ) : (
+          <button type="button" className="btn2 sm" onClick={onUpload} disabled={busy}>
+            {busy ? <span className="spin" /> : <Upload />} Upload
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const labelRow = (
+    <FormField
+      control={form.control}
+      name="labelPdfUrl"
+      render={({ field }) => fileRow("Label PDF", fileName(field.value) || undefined, () => handleUpload("labelPdfUrl"), () => field.onChange(""), uploadingField === "labelPdfUrl")}
+    />
+  );
+  const leafletRow = fileRow("Leaflet PDF", leafletPdf?.name, () => handleUpload("leafletPdf"), () => setLeafletPdf(null), uploadingField === "leafletPdf");
+
+  const sapField = (withLabel: boolean) => (
+    <FormField
+      control={form.control}
+      name="sapDescription"
+      render={({ field }) => (
+        <FormItem className="ff full">
+          {withLabel && <FormLabel className="fl">SAP description</FormLabel>}
+          <div className="in ta">
+            <FormControl>
+              <textarea rows={3} placeholder="Technical system description from SAP ERP..." aria-label="SAP description" {...field} value={field.value ?? ""} />
+            </FormControl>
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const sectionDone = {
+    ident: Boolean(form.watch("name")) && (!isMaster || Boolean(watchCompanyId)),
+    reg: Boolean(form.watch("registrationNo") || form.watch("marketedBy")),
+    pack: Boolean(form.watch("hsnCode")) && (hidePackagingHierarchy || (qPerShipper > 0 && shippersPerPallet > 0)),
+    assets: Boolean(form.watch("productLogoUrl") || form.watch("labelPdfUrl")),
+  };
+  const SECTIONS: [keyof typeof sectionDone, string][] = [["ident", "Product identification"], ["reg", "Regulatory information"], ["pack", "Tax & packaging"], ["assets", "Digital assets"]];
+  const goTo = (key: string) => document.getElementById(`pf-${key}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const dd = (label: string, value: any, opts: { mono?: boolean; full?: boolean } = {}) => (
+    <div className={cn("dd", opts.full && "full")}>
+      <dt>{label}</dt>
+      <dd className={opts.mono ? "mono" : undefined}>{value ? String(value) : <span className="nil">Not set</span>}</dd>
+    </div>
+  );
+  const optLabel = (opts: [string, string][], v?: string) => opts.find((o) => o[0] === v)?.[1] || v || "";
+
   return (
     <Form {...form}>
-      <form 
-        onSubmit={form.handleSubmit(onSubmit)} 
-        onChange={() => {
-          // If form values are changed by user in edit mode, mark form active
-        }}
-        className="space-y-8 max-w-[1200px] mx-auto pb-12 font-sans"
-      >
-        {/* Header Block */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-[32px] font-bold text-[#0F172A] tracking-tight">
-              {isEdit ? "Edit Product Master Data" : "Add Product Master Data"}
-            </h1>
-            <p className="text-slate-500 text-[14px] mt-1">
-              {isEdit 
-                ? "Update product specifications and GS1 parameters using section save buttons." 
-                : "Populate GS1 compliant product specifications for unique serialization tagging."}
-            </p>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+        <span className="glow a" aria-hidden="true"></span>
+        <span className="glow b" aria-hidden="true"></span>
+
+        {/* Header (sticky) */}
+        <header className="ph sticky">
+          <nav className="bc" aria-label="Breadcrumb">
+            <a href="#">Master Data</a>
+            <ChevronRight />
+            <a href="/products" onClick={(e) => { e.preventDefault(); confirmNavigation("/products"); }}>Products</a>
+            <ChevronRight />
+            <span>{isEdit ? product?.name || "Edit product" : "Add product"}</span>
+          </nav>
+          <div className="ph-r">
+            <div>
+              <h1>{isEdit ? "Edit Product Master Data" : "Add Product Master Data"}</h1>
+              <p>
+                {isEdit
+                  ? "Update product specifications and GS1 parameters using section save buttons."
+                  : "Populate GS1 compliant product specifications for unique serialization tagging."}
+              </p>
+            </div>
+            <div className="ph-a">
+              {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
+              <button type="button" className="btn2" onClick={() => confirmNavigation("/products")}>
+                {isEdit ? (<><ArrowLeft /> Back to Products</>) : "Discard"}
+              </button>
+              {isEdit ? (
+                <button type="submit" className="btn"><Save /> Update Product</button>
+              ) : (
+                <button type="submit" className="btn" disabled={createProduct.isPending}>
+                  {createProduct.isPending ? <span className="spin lt" /> : <Save />} Save Product
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => confirmNavigation("/products")}
-              className="px-6 py-2 border border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 transition-colors h-11"
-            >
-              {isEdit ? "Back to Products" : "Discard"}
-            </Button>
-            {isEdit ? (
-              <Button
-                type="submit"
-                className="px-6 py-2 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-11 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[20px] font-bold">save</span>
-                Update Product
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                disabled={createProduct.isPending}
-                className="px-6 py-2 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-11 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[20px] font-bold">save</span>
-                Save Product
-              </Button>
-            )}
-          </div>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-12 gap-6">
-          {/* LEFT COLUMN */}
-          <div className="col-span-12 lg:col-span-8 space-y-6">
-            
-            {/* Card 1: Product Identification */}
-            <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
-                    <Package className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[16px] font-bold text-[#0F172A]">Product Identification</h3>
-                  {isEdit && dirtySections["Product Identification"] && (
-                    <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                      Unsaved Changes
-                    </span>
-                  )}
-                </div>
-                {isEdit && (
-                  <Button
-                    type="button"
-                    onClick={() => handleSaveSection("Product Identification")}
-                    className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">save</span>
-                    Save Product Identification
-                  </Button>
-                )}
-              </div>
-
-              <div className="space-y-5">
-                {isMaster ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="companyId"
-                      render={({ field }) => (
-                        <FormItem className="space-y-1.5">
-                          <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                            COMPANY <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <Select 
-                            onValueChange={(val) => field.onChange(Number(val))} 
-                            value={field.value?.toString()}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-auto">
-                                <SelectValue placeholder="Select target company node" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {companies.map((company: any) => (
-                                <SelectItem key={company.id} value={company.id.toString()}>
-                                  {company.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                          {form.formState.isSubmitted && !form.watch("companyId") && (
-                            <p className="text-[12px] font-medium text-destructive mt-1.5">Company must be selected</p>
-                          )}
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                        COMPANY GST
-                      </label>
-                      <Input 
-                        value={companies.find((c: any) => c.id === form.watch("companyId"))?.gstin || (currentUser as any)?.companyGstin || (currentUser as any)?.company?.gstin || myCompany?.gstin || ""}
-                        readOnly
-                        placeholder="Selected company GST" 
-                        className="w-full bg-[#F1F5F9] border-[#E2E8F0] text-slate-500 rounded-lg py-2.5 px-4 text-sm transition-all font-mono cursor-not-allowed focus-visible:ring-0"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                      COMPANY GST
-                    </label>
-                    <Input 
-                      value={myCompany?.gstin || (currentUser as any)?.companyGstin || (currentUser as any)?.company?.gstin || ""}
-                      readOnly
-                      placeholder="Selected company GST" 
-                      className="w-full bg-[#F1F5F9] border-[#E2E8F0] text-slate-500 rounded-lg py-2.5 px-4 text-sm transition-all font-mono cursor-not-allowed focus-visible:ring-0"
-                    />
-                  </div>
-                )}
-
-                <FormField
-                  control={form.control}
-                  name="isGs1Compliant"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                        SERIALIZATION COMPLIANCE MODE
-                      </FormLabel>
-                      {isSuperMaster ? (
-                        <Select 
-                          onValueChange={(val) => field.onChange(val === "true")} 
-                          value={String(field.value)}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-auto">
-                              <SelectValue placeholder="Select serialization mode" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="false">Standardized Compliance Mode (Generates secure non-GS1 serial codes)</SelectItem>
-                            <SelectItem value="true">Official GS1 Compliant Mode (Requires GTIN or Company GST)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input 
-                          readOnly
-                          disabled
-                          value="Standardized Compliance Mode (Generates secure non-GS1 serial codes)"
-                          className="w-full bg-[#F1F5F9] border-[#E2E8F0] text-slate-600 rounded-lg py-2.5 px-4 text-sm transition-all cursor-not-allowed focus-visible:ring-0 font-medium"
-                        />
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          PRODUCT NAME <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            disabled={isEdit}
-                            placeholder="Enter formal product commercial name" 
-                            className={cn(
-                              "w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all placeholder:text-slate-400",
-                              isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                            )}
-                            {...field} 
+        <section className="body">
+          <div className="flay">
+            <div className="fcol">
+              {!isEdit ? (
+                <>
+                  {/* 1 — Product identification */}
+                  <section className="card fs" id="pf-ident">
+                    <SectionHead n={1} title="Product identification" sub="Company, compliance mode and core product details" />
+                    <div className="fs-b">
+                      <div className="grid2">
+                        {isMaster && (
+                          <FormField
+                            control={form.control}
+                            name="companyId"
+                            render={({ field }) => {
+                              const missing = form.formState.isSubmitted && !form.watch("companyId");
+                              return (
+                                <FormItem className={cn("ff", missing && "er")}>
+                                  <FormLabel className="fl">Company <i className="rq">*</i></FormLabel>
+                                  <div className="sel in">
+                                    <FormControl>
+                                      <select value={field.value?.toString() ?? ""} onChange={(e) => field.onChange(Number(e.target.value))} ref={field.ref} name={field.name} onBlur={field.onBlur}>
+                                        <option value="" disabled hidden>Select target company node</option>
+                                        {companies.map((company: any) => (
+                                          <option key={company.id} value={company.id.toString()}>{company.name}</option>
+                                        ))}
+                                      </select>
+                                    </FormControl>
+                                    <ChevronDown />
+                                  </div>
+                                  <FormMessage />
+                                  {missing && <p className="erm"><Info /> Company must be selected</p>}
+                                </FormItem>
+                              );
+                            }}
                           />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="skuId"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          SKU ID 
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            readOnly
-                            placeholder="Automatically generated from product name" 
-                            className="w-full bg-[#F1F5F9] border-[#E2E8F0] text-slate-500 rounded-lg py-2.5 px-4 text-sm transition-all cursor-not-allowed focus-visible:ring-0 placeholder:text-slate-400 font-semibold"
-                            {...field} 
-                          />
-                        </FormControl>
-                        {form.formState.errors.skuId && form.watch("name") ? (
-                          <FormMessage />
-                        ) : null}
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="unit"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          PACKAGING TYPE
-                        </FormLabel>
-                        <Select 
-                          disabled={isEdit}
-                          onValueChange={field.onChange} 
-                          value={field.value || "Piece"}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-[42px]">
-                              <SelectValue placeholder="Select Unit" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="Piece">Piece (Pc)</SelectItem>
-                            <SelectItem value="Box">Box (Bx)</SelectItem>
-                            <SelectItem value="Bottle">Bottle (Bt)</SelectItem>
-                            <SelectItem value="Pack">Pack (Pk)</SelectItem>
-                            <SelectItem value="Can">Can (Cn)</SelectItem>
-                            <SelectItem value="Drum">Drum (Dr)</SelectItem>
-                            <SelectItem value="Bag">Bag (Bg)</SelectItem>
-                            <SelectItem value="Carton">Carton (Ct)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="weightUnit"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          WEIGHT / VOLUME UNIT
-                        </FormLabel>
-                        <Select 
-                          disabled={isEdit}
-                          onValueChange={field.onChange} 
-                          value={field.value || "g"}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-[42px]">
-                              <SelectValue placeholder="Select Weight / Volume Unit" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="g">Grams (g)</SelectItem>
-                            <SelectItem value="kg">Kilograms (kg)</SelectItem>
-                            <SelectItem value="ml">Millilitres (ml)</SelectItem>
-                            <SelectItem value="l">Litres (L)</SelectItem>
-                            <SelectItem value="mg">Milligrams (mg)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="weightValue"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          WEIGHT / VOLUME VALUE
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            disabled={isEdit}
-                            type="number"
-                            placeholder="e.g. 500" 
-                            className={cn(
-                              "w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all",
-                              isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                            )}
-                            {...field} 
-                            value={field.value ?? ""}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="mrp"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          MRP (UNIT PRICE)
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">&#8377;</span>
-                            <Input 
-                              type="number"
-                              placeholder="0.00" 
-                              className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 pl-8 pr-4 text-sm text-slate-900 transition-all placeholder:text-slate-400"
-                              {...field} 
-                            />
+                        )}
+                        <div className="ff">
+                          <label className="fl" htmlFor="pf-gst">Company GST</label>
+                          <div className="in">
+                            <input id="pf-gst" className="mono" value={companyGstValue} readOnly placeholder="Selected company GST" />
                           </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                        </div>
+                        {!isMaster && <div />}
 
-                <FormField
-                  control={form.control}
-                  name="sapDescription"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                        SAP DESCRIPTION
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Technical system description from SAP ERP..." 
-                          rows={3}
-                          className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all placeholder:text-slate-400 resize-none"
-                          {...field} 
+                        <FormField
+                          control={form.control}
+                          name="isGs1Compliant"
+                          render={({ field }) => (
+                            <FormItem className="ff full">
+                              <FormLabel className="fl">Serialization compliance mode</FormLabel>
+                              {isSuperMaster ? (
+                                <div className="mc" role="radiogroup" aria-label="Serialization compliance mode">
+                                  {[
+                                    { v: false, t: "Standardized compliance", d: "Generates secure non-GS1 serial codes" },
+                                    { v: true, t: "Official GS1 compliant", d: "Requires GTIN or Company GST" },
+                                  ].map((o) => (
+                                    <label key={String(o.v)} className={cn("mcc", field.value === o.v && "on")}>
+                                      <input type="radio" name="isGs1Compliant" checked={field.value === o.v} onChange={() => field.onChange(o.v)} />
+                                      <span className="mcr" />
+                                      <span><b>{o.t}</b><small>{o.d}</small></span>
+                                    </label>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="mc one">
+                                  <div className="mcc on ro">
+                                    <span className="mcr" />
+                                    <span><b>Standardized compliance</b><small>Generates secure non-GS1 serial codes</small></span>
+                                  </div>
+                                </div>
+                              )}
+                              <FormMessage />
+                            </FormItem>
+                          )}
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </section>
 
-            {/* Card 2: Regulatory Information */}
-            <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[16px] font-bold text-[#0F172A]">Regulatory Information</h3>
-                  {isEdit && dirtySections["Regulatory Information"] && (
-                    <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                      Unsaved Changes
-                    </span>
-                  )}
-                </div>
-                {isEdit && (
-                  <Button
-                    type="button"
-                    onClick={() => handleSaveSection("Regulatory Information")}
-                    className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">save</span>
-                    Save Regulatory Information
-                  </Button>
-                )}
-              </div>
-
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="registrationNo"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          REGISTRATION NO.
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            disabled={isEdit}
-                            placeholder="ISO/REG/9920/1" 
-                            className={cn(
-                              "w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all placeholder:text-slate-400",
-                              isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                            )}
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="marketedBy"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          MARKETED BY
-                        </FormLabel>
-                        <Select disabled={isEdit} onValueChange={field.onChange} value={field.value || ""}>
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-[42px]">
-                              <SelectValue placeholder="Select marketed by entity" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {marketedByList.map((m: any) => (
-                              <SelectItem key={m.id} value={m.name}>
-                                {m.name}
-                              </SelectItem>
-                            ))}
-                            {field.value &&
-                              !marketedByList.some((m: any) => m.name === field.value) && (
-                                <SelectItem value={field.value}>
-                                  {field.value}
-                                </SelectItem>
-                              )}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                    ANTIDOTE STATEMENT
-                  </label>
-                  <Textarea 
-                    disabled={isEdit}
-                    placeholder="Specify emergency procedures and antidote requirements for hazardous handling..." 
-                    rows={3}
-                    value={antidote}
-                    onChange={(e) => setAntidote(e.target.value)}
-                    className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all placeholder:text-slate-400 resize-none"
-                  />
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="cautionLogoUrl"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                        CAUTION LOGO SELECTION
-                      </FormLabel>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                        {[
-                          { name: "N/A", icon: Ban, color: "text-slate-400", bg: "bg-slate-100" },
-                          { name: "Flammable", icon: Flame, color: "text-red-500", bg: "bg-red-50" },
-                          { name: "Toxic", icon: Skull, color: "text-slate-600", bg: "bg-slate-50" },
-                          { name: "Eco-Hazard", icon: Leaf, color: "text-emerald-500", bg: "bg-emerald-50" },
-                          { name: "Cold Chain", icon: Snowflake, color: "text-blue-500", bg: "bg-blue-50" }
-                        ].map((logo) => {
-                          const IconComponent = logo.icon;
-                          const isActive = watchCautionLogo === logo.name;
-                          return (
-                            <button
-                              key={logo.name}
-                              type="button"
-                              onClick={() => field.onChange(logo.name)}
-                              className={cn(
-                                "flex flex-col items-center justify-center p-4 border rounded-xl gap-2 transition-all cursor-pointer",
-                                isActive 
-                                  ? "border-[#2563EB] bg-[#F0F6FF] ring-1 ring-[#2563EB]" 
-                                  : "border-[#E2E8F0] bg-white hover:bg-slate-50"
-                              )}
-                            >
-                              <div className={cn("w-8 h-8 rounded-full flex items-center justify-center", logo.bg)}>
-                                <IconComponent className={cn("w-4 h-4", logo.color)} />
+                        <FormField
+                          control={form.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem className={cn("ff full", fieldErr("name") && "er")}>
+                              <FormLabel className="fl">Product name <i className="rq">*</i></FormLabel>
+                              <div className="in">
+                                <FormControl><input placeholder="Enter formal product commercial name" {...field} /></FormControl>
                               </div>
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">{logo.name}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </section>
-
-            {/* Card 3: Tax, Physical Metrics & Packaging */}
-            <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[16px] font-bold text-[#0F172A]">Tax, Physical Metrics & Packaging</h3>
-                  {isEdit && dirtySections["Tax, Physical Metrics & Packaging"] && (
-                    <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                      Unsaved Changes
-                    </span>
-                  )}
-                </div>
-                {isEdit && (
-                  <Button
-                    type="button"
-                    onClick={() => handleSaveSection("Tax, Physical Metrics & Packaging")}
-                    className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">save</span>
-                    Save Tax & Physical Metrics
-                  </Button>
-                )}
-              </div>
-
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="hsnCode"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          HSN CODE (TAX CLASSIFICATION)
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            disabled={isEdit}
-                            placeholder="e.g. 38089190" 
-                            className={cn(
-                              "w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono",
-                              isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                            )}
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-
-              </div>
-            </section>
-          </div>
-
-          {/* RIGHT COLUMN */}
-          <div className="col-span-12 lg:col-span-4 space-y-6">
-            
-            {/* Card 3: Packaging Hierarchy */}
-            {!hidePackagingHierarchy && (
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#F0F6FF] flex items-center justify-center text-blue-600">
-                      <Layers className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-[16px] font-bold text-[#0F172A]">Packaging Hierarchy</h3>
-                    {isEdit && dirtySections["Packaging Hierarchy"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Packaging Hierarchy")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Hierarchy
-                    </Button>
-                  )}
-                </div>
-
-                <div className="space-y-6">
-                  
-                  {/* Shipper Section */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-bold text-slate-800">SHIPPER</span>
-                      <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full uppercase tracking-wider">QR/SHIPPER</span>
-                    </div>
-                    <p className="text-xs text-slate-500">How many QR codes should be entered for 1 Shipper?</p>
-                    
-                    <div className="flex items-center gap-3">
-                      <FormField
-                        control={form.control}
-                        name="l1Size"
-                        render={({ field }) => (
-                          <FormItem className="w-24">
-                            <FormControl>
-                              <Input 
-                                disabled={isEdit}
-                                type="number"
-                                className={cn(
-                                  "bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 text-center font-semibold text-sm",
-                                  isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                                )}
-                                {...field}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <span className="text-xs text-slate-400 font-medium">QR</span>
-                      <span className="text-slate-400 font-bold">=</span>
-                      <div className="w-16 bg-slate-100 border border-slate-200 text-center font-semibold text-sm py-2 rounded-lg text-slate-500 select-none">
-                        1
-                      </div>
-                      <span className="text-xs text-slate-400 font-medium">SHP</span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 italic font-medium">{watchL1Size} QR Codes = 1 Shipper</p>
-                  </div>
-
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase block">SHIPPER REQUEST</label>
-                    <p className="text-xs text-slate-500 mb-1">How many shippers do you need?</p>
-                    <div className="relative">
-                      <Input 
-                        disabled={isEdit}
-                        placeholder="Enter quantity"
-                        value={shipperQty}
-                        onChange={(e) => setShipperQty(e.target.value)}
-                        className={cn(
-                          "w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2 px-4 pr-12 text-sm text-slate-900 transition-all placeholder:text-slate-400",
-                          isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                        )}
-                      />
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">QTY</span>
-                    </div>
-                  </div>
-
-                  {/* Pallet Section */}
-                  <div className="space-y-3 pt-4 border-t border-slate-100">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-bold text-slate-800">PALLET</span>
-                      <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full uppercase tracking-wider">SHIPPERS/PALLET</span>
-                    </div>
-                    <p className="text-xs text-slate-500">How many Shipper codes should be entered for 1 Pallet?</p>
-                    
-                    <div className="flex items-center gap-3">
-                      <FormField
-                        control={form.control}
-                        name="shipperSize"
-                        render={({ field }) => (
-                          <FormItem className="w-24">
-                            <FormControl>
-                              <Input 
-                                disabled={isEdit}
-                                type="number"
-                                className={cn(
-                                  "bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 text-center font-semibold text-sm",
-                                  isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                                )}
-                                {...field}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <span className="text-xs text-slate-400 font-medium">SHP</span>
-                      <span className="text-slate-400 font-bold">=</span>
-                      <div className="w-16 bg-slate-100 border border-slate-200 text-center font-semibold text-sm py-2 rounded-lg text-slate-500 select-none">
-                        1
-                      </div>
-                      <span className="text-xs text-slate-400 font-medium">PLT</span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 italic font-medium">{watchShipperSize} Shipper Codes = 1 Pallet</p>
-                  </div>
-
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase block">PALLET REQUEST</label>
-                    <p className="text-xs text-slate-500 mb-1">How many pallets do you need?</p>
-                    <div className="relative">
-                      <Input 
-                        disabled={isEdit}
-                        placeholder="Enter quantity"
-                        value={palletQty}
-                        onChange={(e) => setPalletQty(e.target.value)}
-                        className={cn(
-                          "w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2 px-4 pr-12 text-sm text-slate-900 transition-all placeholder:text-slate-400",
-                          isEdit && "bg-[#F1F5F9] text-slate-500 cursor-not-allowed"
-                        )}
-                      />
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">QTY</span>
-                    </div>
-                  </div>
-
-                </div>
-              </section>
-            )}
-
-            {/* Card 4: Digital Assets */}
-            <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
-                    <CloudUpload className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[16px] font-bold text-[#0F172A]">Digital Assets</h3>
-                  {isEdit && dirtySections["Digital Assets"] && (
-                    <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                      Unsaved Changes
-                    </span>
-                  )}
-                </div>
-                {isEdit && (
-                  <Button
-                    type="button"
-                    onClick={() => handleSaveSection("Digital Assets")}
-                    className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">save</span>
-                    Save Digital Assets
-                  </Button>
-                )}
-              </div>
-
-              {/* Product Logo upload zone */}
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">PRODUCT LOGO (.SVG, .PNG)</label>
-                <FormField
-                  control={form.control}
-                  name="productLogoUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      {field.value ? (
-                        <div className="border border-slate-200 rounded-xl p-3 flex items-center justify-between bg-slate-50">
-                          <div className="flex items-center gap-2 overflow-hidden">
-                            <img src={field.value} alt="Product Logo" className="w-8 h-8 object-contain rounded border bg-white" />
-                            <span className="text-xs text-slate-600 truncate">{field.value.split("/").pop()}</span>
-                          </div>
-                          <Button 
-                            type="button" 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => field.onChange("")}
-                            className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div 
-                          onClick={() => handleUpload("productLogoUrl")}
-                          className="border-2 border-dashed border-slate-200 rounded-xl py-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-slate-50 transition-colors"
-                        >
-                          {uploadingField === "productLogoUrl" ? (
-                            <Loader2 className="h-6 w-6 animate-spin text-[#2563EB]" />
-                          ) : (
-                            <CloudUpload className="h-6 w-6 text-slate-400" />
+                              <FormMessage />
+                            </FormItem>
                           )}
-                          <span className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                            {uploadingField === "productLogoUrl" ? "Uploading..." : "DRAG OR CLICK TO UPLOAD"}
-                          </span>
-                        </div>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                        />
 
-              {/* Label PDF file block */}
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">LABEL PDF</label>
-                <FormField
-                  control={form.control}
-                  name="labelPdfUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      {field.value ? (
-                        <div className="border border-slate-200 rounded-xl p-3 flex items-center justify-between bg-slate-50">
-                          <div className="flex items-center gap-2 overflow-hidden">
-                            <span className="material-symbols-outlined text-red-500">picture_as_pdf</span>
-                            <div className="flex flex-col overflow-hidden">
-                              <span className="text-xs font-semibold text-slate-700 truncate">{field.value.split("/").pop()}</span>
-                              <span className="text-[10px] text-slate-400 font-medium">Uploaded</span>
+                        <FormField
+                          control={form.control}
+                          name="skuId"
+                          render={({ field }) => (
+                            <FormItem className="ff">
+                              <FormLabel className="fl">SKU ID</FormLabel>
+                              <div className="in">
+                                <FormControl><input className="mono" readOnly placeholder="Automatically generated from product name" {...field} /></FormControl>
+                              </div>
+                              {form.formState.errors.skuId && form.watch("name") ? <FormMessage /> : <p className="hlp">Generated from the product name.</p>}
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="unit"
+                          render={({ field }) => (
+                            <FormItem className="ff">
+                              <FormLabel className="fl">Packaging type</FormLabel>
+                              <div className="sel in">
+                                <FormControl>
+                                  <select value={field.value || "Piece"} onChange={(e) => field.onChange(e.target.value)} ref={field.ref} name={field.name} onBlur={field.onBlur}>
+                                    {UNIT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                  </select>
+                                </FormControl>
+                                <ChevronDown />
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <div className="ff">
+                          <label className="fl" htmlFor="pf-wval">Weight / volume</label>
+                          <div className="in grp">
+                            <FormField
+                              control={form.control}
+                              name="weightValue"
+                              render={({ field }) => (
+                                <input id="pf-wval" type="number" inputMode="decimal" placeholder="e.g. 500" {...field} value={field.value ?? ""} />
+                              )}
+                            />
+                            <div className="gsel">
+                              <FormField
+                                control={form.control}
+                                name="weightUnit"
+                                render={({ field }) => (
+                                  <select aria-label="Weight / volume unit" value={field.value || "g"} onChange={(e) => field.onChange(e.target.value)} ref={field.ref} name={field.name} onBlur={field.onBlur}>
+                                    {WEIGHT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                  </select>
+                                )}
+                              />
+                              <ChevronDown />
                             </div>
                           </div>
-                          <Button 
-                            type="button" 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => field.onChange("")}
-                            className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div 
-                          onClick={() => handleUpload("labelPdfUrl")}
-                          className="border border-[#E2E8F0] rounded-xl p-3 flex items-center justify-between bg-[#F8FAFC] hover:bg-slate-50 cursor-pointer transition-colors"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-slate-400">picture_as_pdf</span>
-                            <span className="text-xs text-slate-400">No file selected</span>
-                          </div>
-                          {uploadingField === "labelPdfUrl" ? (
-                            <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
-                          ) : (
-                            <Plus className="h-4 w-4 text-slate-400" />
+                          {(form.formState.errors.weightValue || form.formState.errors.weightUnit) && (
+                            <p className="erm"><Info /> {String(form.formState.errors.weightValue?.message || form.formState.errors.weightUnit?.message || "")}</p>
                           )}
                         </div>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
 
-              {/* Leaflet PDF file block */}
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">LEAFLET PDF</label>
-                {leafletPdf ? (
-                  <div className="border border-slate-200 rounded-xl p-3 flex items-center justify-between bg-slate-50">
-                    <div className="flex items-center gap-2 overflow-hidden">
-                      <span className="material-symbols-outlined text-red-500">picture_as_pdf</span>
-                      <div className="flex flex-col overflow-hidden">
-                        <span className="text-xs font-semibold text-slate-700 truncate">{leafletPdf.name}</span>
-                        <span className="text-[10px] text-slate-400 font-medium">Uploaded</span>
+                        <FormField
+                          control={form.control}
+                          name="mrp"
+                          render={({ field }) => (
+                            <FormItem className={cn("ff", fieldErr("mrp") && "er")}>
+                              <FormLabel className="fl">MRP (unit price) <i className="rq">*</i></FormLabel>
+                              <div className="in pre">
+                                <span className="af">₹</span><FormControl><input type="number" inputMode="decimal" placeholder="0.00" {...field} /></FormControl>
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        {sapField(true)}
                       </div>
                     </div>
-                    <Button 
-                      type="button" 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => setLeafletPdf(null)}
-                      className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div 
-                    onClick={() => handleUpload("leafletPdf")}
-                    className="border border-[#E2E8F0] rounded-xl p-3 flex items-center justify-between bg-[#F8FAFC] hover:bg-slate-50 cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-slate-400">picture_as_pdf</span>
-                      <span className="text-xs text-slate-400">No file selected</span>
-                    </div>
-                    {uploadingField === "leafletPdf" ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
-                    ) : (
-                      <Plus className="h-4 w-4 text-slate-400" />
-                    )}
-                  </div>
-                )}
-              </div>
+                  </section>
 
-            </section>
+                  {/* 2 — Regulatory information */}
+                  <section className="card fs" id="pf-reg">
+                    <SectionHead n={2} title="Regulatory information" sub="Registration, marketing entity and safety information" />
+                    <div className="fs-b">
+                      <div className="grid2">
+                        <FormField
+                          control={form.control}
+                          name="registrationNo"
+                          render={({ field }) => (
+                            <FormItem className="ff">
+                              <FormLabel className="fl">Registration no.</FormLabel>
+                              <div className="in">
+                                <FormControl><input placeholder="ISO/REG/9920/1" {...field} value={field.value ?? ""} /></FormControl>
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="marketedBy"
+                          render={({ field }) => (
+                            <FormItem className={cn("ff", fieldErr("marketedBy") && "er")}>
+                              <FormLabel className="fl">Marketed by <i className="rq">*</i></FormLabel>
+                              <div className="sel in">
+                                <FormControl>
+                                  <select value={field.value || ""} onChange={(e) => field.onChange(e.target.value)} ref={field.ref} name={field.name} onBlur={field.onBlur}>
+                                    <option value="" disabled hidden>Select marketed by entity</option>
+                                    {marketedByList.map((m: any) => <option key={m.id} value={m.name}>{m.name}</option>)}
+                                    {field.value && !marketedByList.some((m: any) => m.name === field.value) && <option value={field.value}>{field.value}</option>}
+                                  </select>
+                                </FormControl>
+                                <ChevronDown />
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <div className="ff full">
+                          <label className="fl" htmlFor="pf-antidote">Antidote statement</label>
+                          <div className="in ta">
+                            <textarea id="pf-antidote" rows={3} placeholder="Specify emergency procedures and antidote requirements for hazardous handling..." value={antidote} onChange={(e) => setAntidote(e.target.value)} />
+                          </div>
+                        </div>
+                        {cautionTiles}
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* 3 — Tax & packaging */}
+                  <section className="card fs" id="pf-pack">
+                    <SectionHead n={3} title="Tax & packaging" sub={hidePackagingHierarchy ? "HSN classification" : "HSN classification and packing ratio"} />
+                    <div className="fs-b">
+                      <div className="grid2">
+                        <FormField
+                          control={form.control}
+                          name="hsnCode"
+                          render={({ field }) => (
+                            <FormItem className="ff">
+                              <FormLabel className="fl">HSN code (tax classification)</FormLabel>
+                              <div className="in">
+                                <FormControl><input className="mono" placeholder="e.g. 38089190" {...field} value={field.value ?? ""} /></FormControl>
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      {!hidePackagingHierarchy && (
+                        <>
+                          <div className="sub">
+                            <h4>Packing ratio</h4>
+                            <p className="subp">How QR codes group into shippers, and shippers into pallets.</p>
+                            {packingRatio}
+                          </div>
+                          {qrCalculator}
+                        </>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* 4 — Digital assets */}
+                  <section className="card fs" id="pf-assets">
+                    <SectionHead n={4} title="Digital assets" sub="Logo and documents used on labels" />
+                    <div className="fs-b">
+                      {logoUpload}
+                      <div className="grid2 mt">
+                        {labelRow}
+                        {leafletRow}
+                      </div>
+                    </div>
+                  </section>
+                </>
+              ) : (
+                <>
+                  {/* EDIT — editable sections first (owner decision: only these can change after creation) */}
+                  <div className="edh"><PencilLine /><b>You can change these</b></div>
+
+                  <section className="card fs" id="pf-ident">
+                    <SectionHead title="SAP description" saveAs="Product Identification" />
+                    <div className="fs-b">{sapField(false)}</div>
+                  </section>
+
+                  <section className="card fs" id="pf-reg">
+                    <SectionHead title="Caution logo" sub="Printed on the product label" saveAs="Regulatory Information" />
+                    <div className="fs-b">{cautionTiles}</div>
+                  </section>
+
+                  {!hidePackagingHierarchy && (
+                    <section className="card fs" id="pf-pack">
+                      <SectionHead title="Packing ratio" sub="How QR codes group into shippers, and shippers into pallets" saveAs="Packaging Hierarchy" />
+                      <div className="fs-b">
+                        {packingRatio}
+                        {qrCalculator}
+                      </div>
+                    </section>
+                  )}
+
+                  <section className="card fs" id="pf-assets">
+                    <SectionHead title="Digital assets" sub="Logo and label file" saveAs="Digital Assets" />
+                    <div className="fs-b">
+                      {logoUpload}
+                      <div className="mt">{labelRow}</div>
+                    </div>
+                  </section>
+
+                  {/* EDIT — locked details (read-only) */}
+                  <section className="card fs lockc">
+                    <div className="fs-h">
+                      <span className="fs-ic lk"><Lock /></span>
+                      <div className="fs-t">
+                        <h3>Locked details</h3>
+                        <p>Set when the product was created. These can't be changed, so printed codes and labels stay correct.</p>
+                      </div>
+                    </div>
+                    <div className="fs-b">
+                      <div className="dlg">
+                        <h5>Identification</h5>
+                        <dl>
+                          {dd("Company", isMaster ? selectedCompany?.name : myCompany?.name || (currentUser as any)?.companyName)}
+                          {dd("Company GST", companyGstValue, { mono: true })}
+                          {dd("Serialization mode", form.watch("isGs1Compliant") ? "Official GS1 compliant" : "Standardized compliance")}
+                          {dd("Product name", form.watch("name"))}
+                          {dd("SKU ID", form.watch("skuId"), { mono: true })}
+                          {dd("Packaging type", optLabel(UNIT_OPTIONS, form.watch("unit")))}
+                          {dd("Weight / volume", form.watch("weightValue") ? `${form.watch("weightValue")} ${form.watch("weightUnit") || ""}` : "")}
+                          {dd("MRP (unit price)", form.watch("mrp") ? `₹ ${Number(form.watch("mrp")).toFixed(2)}` : "")}
+                        </dl>
+                      </div>
+                      <div className="dlg">
+                        <h5>Regulatory</h5>
+                        <dl>
+                          {dd("Registration no.", form.watch("registrationNo"), { mono: true })}
+                          {dd("Marketed by", form.watch("marketedBy"))}
+                          {dd("Antidote statement", antidote, { full: true })}
+                        </dl>
+                      </div>
+                      <div className="dlg">
+                        <h5>Tax &amp; documents</h5>
+                        <dl>
+                          {dd("HSN code", form.watch("hsnCode"), { mono: true })}
+                          {dd("Leaflet PDF", leafletPdf?.name)}
+                        </dl>
+                      </div>
+                    </div>
+                  </section>
+                </>
+              )}
+            </div>
+
+            {/* Right rail */}
+            <aside className="rail" aria-label="Form summary">
+              {isEdit ? (
+                <div className="card rc">
+                  <div className="rc-h"><span>Editable fields</span></div>
+                  <div className="edl">
+                    {["SAP description", "Caution logo", ...(!hidePackagingHierarchy ? ["Packing ratio"] : []), "Product logo", "Label PDF"].map((t) => (
+                      <span key={t} className="edc"><Check />{t}</span>
+                    ))}
+                  </div>
+                  <p className="rfoot">Everything else is locked after creation.</p>
+                </div>
+              ) : (
+                <nav className="card steps" aria-label="Form sections">
+                  {SECTIONS.map(([key, title], i) => (
+                    <a key={key} href={`#pf-${key}`} className={cn("st", sectionDone[key] && "done")} onClick={(e) => { e.preventDefault(); goTo(key); }}>
+                      <span className="sn">{sectionDone[key] ? <Check /> : i + 1}</span>
+                      {title}
+                    </a>
+                  ))}
+                </nav>
+              )}
+              {!hidePackagingHierarchy && qrCard}
+            </aside>
           </div>
-        </div>
+        </section>
       </form>
     </Form>
   );
