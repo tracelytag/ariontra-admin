@@ -134,6 +134,14 @@ These go beyond a pure UI change and were explicitly approved.
   - The Dashboard redesign preview already uses `india-soi.geojson`.
   - The switch is done in the Dashboard code commit, because the current file also holds the state shapes used by the ECharts map.
 
+- [ ] **Product edit locks (owner decision, 2026-11-22). Backend must enforce them.**
+  - After a product is created, **only these can be edited:** SAP Description, Product Logo, Caution Logo, Label PDF.
+  - **Everything else is locked:** Product Name, SKU ID, GTIN, MRP, Company, Serialization mode (GS1 / non-GS1), Unit, Weight value/unit, L1/Shipper sizes, Marketed By, Registration No, HSN Code and caution text.
+  - Why: batches and codes reference the product *live* (no snapshot). Editing name, MRP or GTIN rewrites the history of codes that are already printed, and changing company, serialization mode or pack sizes breaks aggregation and code formats.
+  - Today the edit form disables only some of these fields, and `PUT /api/products/:id` accepts **every** field. The API must reject changes to locked fields.
+  - Future (if MRP revisions are needed): store MRP per batch instead of editing the product.
+  - Related: `DELETE /api/products/:id` cascades to all batches and codes (`onDelete: cascade`). The UI has no delete button today; keep it that way unless the backend blocks deletion of products that have codes.
+
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
 - [ ] Does any device or app outside this repo (for example the mobile app in `MOBILE_API_SYNC_GUIDE.md`, or scanners and terminals) use the device-code login (`/api/auth/device/*` + `/activate`)? If yes, `/activate` must stay.
