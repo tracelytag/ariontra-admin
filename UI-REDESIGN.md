@@ -1,0 +1,152 @@
+# ARIONTRA Admin Panel: UI Redesign Log
+
+This file is the single place to see what the UI redesign has changed, what is still pending, and what other teams need to decide or do. **Update it with every push to `ui-redesign`.**
+
+- **Branch:** `ui-redesign`. `main` is the untouched baseline. Nothing is merged or deployed.
+- **Scope (project rule):** UI/UX only. No backend, API, database or business-logic changes, no new modules, no removal of functionality. Any exception is listed under "Scope exceptions" below with the owner's approval.
+- **Frontend:** `artifacts/traclytag` (React 19, Vite, Tailwind v4, shadcn/Radix).
+- **Locked design reference:** https://claude.ai/artifact/WK4VEPRt2yF2z2L6BtW651
+
+---
+
+## 1. Status by screen
+
+| Screen | Design | Approved | In code (branch) | Tested locally |
+|---|---|---|---|---|
+| Login: Sign In | ✅ | ✅ | ✅ `defe463` | ⏳ not yet |
+| Login: Company Registration | ✅ | ✅ | ✅ `defe463` | ⏳ not yet |
+| Login: OTP / Security Code | ✅ [preview](https://claude.ai/artifact/X1S1SgusepUgw5Gg3aq24R) | ✅ | ❌ (old look, inside new card) | – |
+| Forgot Password popup + Reset Password page | ✅ [preview](https://claude.ai/artifact/9uzdSL9XgrwvKKf5pnYDvC) | ✅ | ❌ | – |
+| Passkey popup + Device Code drawer | ✅ [preview](https://claude.ai/artifact/EfVQPnBmwbhhK6kzpqf1CX) | ⏸ on hold (to be hidden, see §5) | ❌ | – |
+| Activate Device page (`/activate`) | ✅ [preview](https://claude.ai/artifact/LuzUEgzew8G5gTjrjLX5B2) | ⏸ on hold (purpose to confirm, see §5) | ❌ | – |
+| App Shell: Sidebar + Header | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | 🔄 in review | ❌ | – |
+| Dashboard and all inner screens | – | – | – | – |
+
+---
+
+## 2. What is in the code so far
+
+### Commit `defe463`: Login & Company Registration redesign
+Files:
+- `src/pages/login.tsx`: new split-card layout, field order, new fields, validation.
+- `src/pages/login-redesign.css` (new): all styles, scoped to `.ari-login` so no other page is affected.
+- `src/components/auth/authIllustrations.ts` (new): the two animated SVG illustrations (decorative).
+- `public/ariontra-logo.png`, `public/ariontra-symbol.png` (new): the official ARIONTRA logo files.
+
+Visual changes:
+- **Layout:** a white split card on a warm background, with the ARIONTRA logo and `#056b69` primary buttons.
+- **Fields:** labels sit above the inputs; each input has a leading icon; placeholders are 12px; errors show a red "!".
+- **Illustrations:**
+  - Sign In: an isometric conveyor and scanner, animated.
+  - Registration: a hub-and-spoke network.
+  - The two crossfade when the user switches between Sign In and Registration.
+- **Headings:** the "Terminal Access" heading and the Sign In subtitle were removed; the "Company Registration" heading was added.
+- **Forgot Password link:** moved beside the Password label.
+- **Login page only:** the dark-mode toggle was removed. Theme switching inside the app is unchanged.
+
+Behaviour kept as before: password login, OTP, passkey, device flow, forgot password, and the dev/demo options (hidden by default).
+
+### Commit `65651d4`: text fixes
+- "AES-255" → "AES-256" in the login footer.
+- Email placeholder `admin@tracelytag.com` → `admin@ariontra.com`.
+
+---
+
+## 3. Scope exceptions (approved by owner)
+
+These go beyond a pure UI change and were explicitly approved.
+
+1. **New registration fields:** User Full Name, GST Number, Company Address.
+   - ⚠️ **These are NOT saved.** The register API (`RegisterBody`) does not accept them, so the backend silently drops them. A backend + DB change is needed (see §4).
+2. **New validation:**
+   - Mobile: 10 digits starting with 6–9, shown with a fixed "+91" prefix. The number is sent as typed, without "+91".
+   - GST: 15-character format.
+   - Location: 6-digit pincode, required on Registration and optional (validated only if filled) on Sign In.
+   - ⚠️ Non-Indian phone numbers can no longer register.
+3. **Location auto-fetch:** now fills the pincode instead of a full address. The value was only written to `localStorage` (`traclytag_login_location`) and is not read anywhere else.
+
+---
+
+## 4. Needed from other teams
+
+### Backend / API
+- [ ] Add `fullName`, `gstNumber`, `companyAddress` to `RegisterBody` (OpenAPI spec → regenerate clients), the `/auth/register` route and the DB schema. Until then these fields are collected but not stored.
+- [ ] Decide whether to store the location pincode.
+- [ ] **Security:** the simulated OTP is shown to every user in a toast ("OTP sent! (Simulated: …)"). It must be removed before going live.
+
+### Product / Dev team: answers needed
+- [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
+- [ ] Does any device or app outside this repo (for example the mobile app in `MOBILE_API_SYNC_GUIDE.md`, or scanners and terminals) use the device-code login (`/api/auth/device/*` + `/activate`)? If yes, `/activate` must stay.
+- [ ] Rename the remaining visible "TracelyTag" / "TraclyTag" texts to "ARIONTRA" on redesigned screens? Text only, owner to approve. Known places:
+  - the Reset popup ("TracelyTag Security Protocol");
+  - the Passkey popup ("RP: TraclyTag");
+  - the Activate page ("your TraclyTag account");
+  - the "Feature Locked" popup ("TracelyTag website").
+
+---
+
+## 5. Planned: hide, don't delete
+
+The owner wants these hidden for now, to be brought back only if needed. The plan is to put them behind the existing developer-options switch (`useDevOptionsVisibility`, hidden by default), so no code is deleted and it is fully reversible.
+
+| Item | Today | Plan |
+|---|---|---|
+| Sign In with Passkey | already dev-only | keep dev-only |
+| Device Sim / Device Code drawer | already dev-only | keep dev-only |
+| "Use Passkey" on Company Registration | **visible to everyone** | move behind dev options, after the §4 answers |
+| `/activate` route | reachable by URL, no menu link | keep the route (removing it = removing functionality); decide after the §4 answers |
+
+---
+
+## 6. Existing bugs found (NOT fixed: outside UI scope)
+
+Found while redesigning. Reported here for the dev team.
+
+- **OTP inputs:** typing into a box out of order shifts the digits (string split/join).
+- **Forgot Password popup:**
+  - "Update Password & Sign In" only closes the popup and pre-fills the username; it does not sign in.
+  - One eye icon toggles both password fields.
+  - "Contains numbers and letters" is shown but not enforced.
+  - `forgotPasswordSuccess` is stored but never shown.
+- **Device Code drawer:**
+  - Closing it with X or the backdrop does not stop polling; only "Close Terminal" does.
+  - The link always shows `/activate`, because the API's `verification_uri` is only logged.
+- **Activate page:**
+  - "Requested By: Smart Terminal Simulator" is hard-coded.
+  - The device status returned by the API is never used.
+  - The 8-character toast can never show, because the button stays disabled until 8 characters are entered.
+- **App Shell:**
+  - The "Feature Locked" popup can never appear, because locked items are already filtered out of the list.
+  - On `/reports` the header hides username, role and Log out.
+  - "Create Tenant" and the bell show for every role.
+  - "Deployments" and "Health" do nothing.
+  - The upgrade link is hard-coded to `localhost:5000/pricing`.
+  - The impersonation banner says "client admin" while the badge says "manager".
+- **Login status line:** "GLOBAL SYSTEM STATUS: NOMINAL" and "TZ: UTC+00:00" are hard-coded text, not real status.
+
+---
+
+## 7. How to test the login changes locally (before merge)
+
+1. Check out `ui-redesign`, run `pnpm install`, then start the frontend and API as usual.
+2. **Sign In:**
+   - Log in with a demo user. Turn on dev options to see the demo credentials.
+   - Try a wrong password and check the error toast.
+   - Type a 4-digit Location and check the pincode error.
+   - Leave Location empty and check that login works.
+3. **Registration:**
+   - Submit the form empty and check that every field shows its error.
+   - Register a new company and check that the account is created and you are redirected.
+4. **Other flows:** Forgot Password popup opens; OTP screen appears for OTP users; "Use Passkey" opens the passkey flow.
+5. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
+6. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
+
+---
+
+## 8. Change log
+
+| Date | Commit | Summary |
+|---|---|---|
+| 2026-11-21 | `defe463` | Login & Company Registration redesign (ARIONTRA) |
+| 2026-11-22 | `65651d4` | Text fixes: AES-256, ARIONTRA email placeholder |
+| 2026-11-22 | (this commit) | Added this UI-REDESIGN.md log |
