@@ -21,6 +21,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | Activate Device page (`/activate`) | ✅ [preview](https://claude.ai/artifact/LuzUEgzew8G5gTjrjLX5B2) | ⏸ on hold (purpose to confirm, see §5) | ❌ | – |
 | App Shell: Sidebar | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | ✅ | ✅ `f62f1af` | ⏳ not yet |
 | App Shell: Header, "Feature Locked" popup | ✅ (same preview) | ⏸ not yet decided | ❌ | – |
+| Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 in review | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
 
@@ -115,6 +116,13 @@ These go beyond a pure UI change and were explicitly approved.
 - [ ] Add `fullName`, `gstNumber`, `companyAddress` to `RegisterBody` (OpenAPI spec → regenerate clients), the `/auth/register` route and the DB schema. Until then these fields are collected but not stored.
 - [ ] Decide whether to store the location pincode.
 - [ ] **Security:** the simulated OTP is shown to every user in a toast ("OTP sent! (Simulated: …)"). It must be removed before going live.
+
+- [ ] **India map boundary is wrong (important, legal risk in India).**
+  - The dashboard map uses `src/assets/india_states.json`, which comes from GADM-style international data. It shows Jammu & Kashmir/Ladakh cut off (PoK and Aksai Chin missing).
+  - Publishing a map that does not match the official Survey of India boundary is a legal and reputational risk in India.
+  - Fix: replace the map data with an official-boundary file, for example `india-soi.geojson` (Survey of India via Datameet, CC-BY-SA 2.5 / ODbL, attribution needed) or `india-composite.geojson` (CC-0), both from https://github.com/datameet/maps/tree/master/Country.
+  - The Dashboard redesign preview already uses `india-soi.geojson`.
+  - The switch is done in the Dashboard code commit, because the current file also holds the state shapes used by the ECharts map.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
