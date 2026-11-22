@@ -25,7 +25,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useDevOptionsVisibility } from "@/hooks/use-dev-options-visibility";
 import { SIGNIN_SCENE_SVG, SIGNUP_SCENE_SVG, OTP_SCENE_SVG } from "@/components/auth/authIllustrations";

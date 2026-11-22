@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Monitor, CheckCircle2, ShieldAlert, KeyRound } from "lucide-react";
 import { toast } from "sonner";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Activate() {
@@ -108,9 +107,6 @@ export default function Activate() {
 
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-background p-6">
-      <div className="absolute top-4 right-4 z-20">
-        <ThemeToggle />
-      </div>
 
       <AnimatePresence mode="wait">
         {!isValidCode ? (

@@ -3,7 +3,6 @@ import { Link, useLocation } from "wouter";
 import { useGetCurrentUser, useLogout, getGetCurrentUserQueryKey, customFetch } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "./ThemeToggle";
 import { useMappingCodeVisibility } from "@/hooks/use-mapping-code-visibility";
 import "./sidebar-redesign.css";
 import { 
@@ -364,11 +363,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   alt="User Avatar"
                   className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 object-cover shadow-sm"
                 />
-                <ThemeToggle />
               </>
             ) : (
               <>
-                <ThemeToggle />
                 <div className="flex items-center gap-3 border-l pl-4 border-slate-200 dark:border-slate-800">
                   <Link href="/profile" className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer">
                     <div className="flex flex-col items-end">
