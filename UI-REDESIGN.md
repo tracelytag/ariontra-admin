@@ -82,13 +82,21 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - the impersonation banner (on hold);
   - the "Feature Locked" popup;
   - the mobile `Sheet` menu (the admin panel is desktop only).
-- ⚠️ **Dark mode:** the sidebar is now always light. If someone switches the app to dark theme (the header still has the theme toggle), a white sidebar will sit next to dark pages. Decide later: drop dark mode or design a dark version.
+- Dark mode: resolved, it was removed in the next commit.
+
+### Commit `94d32dd`: Dark mode removed (owner decision)
+- The owner decided the admin panel has **no dark mode anywhere**.
+- Removed the theme toggle from the app header and from the Activate Device page, and deleted `ThemeToggle.tsx`.
+- Toasts are always light now.
+- Finding: the app never had a `ThemeProvider`, so the toggle did not actually work. The leftover `.dark` CSS and `dark:` classes can no longer be activated. They can be cleaned up page by page during the redesign.
 
 ---
 
 ## 3. Scope exceptions (approved by owner)
 
 These go beyond a pure UI change and were explicitly approved.
+
+0. **Dark mode removed** from the whole admin panel. The toggle is gone and the app is light only.
 
 1. **New registration fields:** User Full Name, GST Number, Company Address.
    - ⚠️ **These are NOT saved.** The register API (`RegisterBody`) does not accept them, so the backend silently drops them. A backend + DB change is needed (see §4).
@@ -209,3 +217,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-22 | `aa67c62` | OTP / Security Code view redesign |
 | 2026-11-22 | `3ecc898` | Forgot Password popup + Reset Password page redesign |
 | 2026-11-22 | `f62f1af` | Desktop sidebar redesign (App Shell) |
+| 2026-11-22 | `94d32dd` | Dark mode removed (theme toggle deleted, toasts light) |
