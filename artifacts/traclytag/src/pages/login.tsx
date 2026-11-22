@@ -11,7 +11,7 @@ import {
   Building2, Globe, Fingerprint, Laptop, X, Check, 
   ExternalLink, RefreshCw, Terminal, TerminalSquare, ShieldAlert,
   Eye, EyeOff, KeyRound, Sparkles, CheckCircle2,
-  ArrowRight, FileText, House, LocateFixed, ShieldCheck
+  ArrowRight, FileText, House, LocateFixed, ShieldCheck, Clock
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useDevOptionsVisibility } from "@/hooks/use-dev-options-visibility";
-import { SIGNIN_SCENE_SVG, SIGNUP_SCENE_SVG } from "@/components/auth/authIllustrations";
+import { SIGNIN_SCENE_SVG, SIGNUP_SCENE_SVG, OTP_SCENE_SVG } from "@/components/auth/authIllustrations";
 import "./login-redesign.css";
 
 const PINCODE_RE = /^[1-9][0-9]{5}$/;
@@ -253,6 +253,22 @@ export default function Login() {
     if (name.length <= 3) return `${name[0]}***@${domain}`;
     return `${name.slice(0, 3)}***@${domain}`;
   };
+
+  // Decorative only: mirror the OTP timer and typed digits in the illustration.
+  const otpSceneRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = otpSceneRef.current;
+    if (!svg) return;
+    const left = Math.min(Math.max(timer, 0), 300) / 300;
+    for (let i = 1; i <= 6; i++) {
+      svg.querySelector(`.sc${i}`)?.classList.toggle("on", !!enteredOtp[i - 1]);
+    }
+    svg.querySelector(".ari-otp-prog")?.setAttribute("width", (138 * left).toFixed(1));
+    const ring = svg.querySelector<SVGCircleElement>(".ari-otp-ring");
+    if (ring) ring.style.strokeDashoffset = (106.8 * (1 - left)).toFixed(2);
+    const time = svg.querySelector(".ari-otp-time");
+    if (time) time.textContent = formatTime(Math.max(timer, 0));
+  }, [timer, enteredOtp, otpRequired]);
 
   const handleOtpChange = (val: string, index: number) => {
     if (val && !/^[0-9]$/.test(val)) return;
@@ -825,7 +841,7 @@ export default function Login() {
   return (
     <div className={`ari-login relative h-screen w-full flex flex-col overflow-y-auto overflow-x-hidden`}>
       <div className="ari-wrap">
-        <div className={`ari-box${authMode === "signup" && !otpRequired ? " wide" : ""}`}>
+        <div className={`ari-box${authMode === "signup" && !otpRequired ? " wide" : ""}${otpRequired ? " otp" : ""}`}>
           {/* ---------- Form side ---------- */}
           <section className="ari-side">
             {!hideDevOptions && (
@@ -856,73 +872,72 @@ export default function Login() {
 
               {otpRequired ? (
                 <div className="ari-form">
-                    <motion.div
-                      key="otp-card"
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      className="space-y-6"
-                    >
-                      <div className="text-center space-y-2">
-                        <div className="w-12 h-12 rounded-full bg-safety-blue/10 border border-safety-blue/20 flex items-center justify-center text-safety-blue mx-auto">
-                          <span className="material-symbols-outlined text-[24px]">lock</span>
-                        </div>
-                        <h2 className="text-lg font-bold text-midnight-navy dark:text-white">Enter Verification Code</h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          We sent a 6-digit OTP code to <span className="font-semibold text-midnight-navy dark:text-slate-200">{maskEmail(userEmail)}</span>. It will expire in 5 minutes.
+                    <div className="ari-otp ari-enter">
+                      <div className="ari-otp-head">
+                        <span className="ari-badge"><Lock /></span>
+                        <h2>Enter Verification Code</h2>
+                        <p className="ari-hint">
+                          We sent a 6-digit OTP code to <b>{maskEmail(userEmail)}</b>. It will expire in 5 minutes.
                         </p>
                       </div>
 
-                      <form onSubmit={handleOtpSubmit} className="space-y-6">
-                        <div className="flex justify-center gap-2">
+                      <form onSubmit={handleOtpSubmit} className="ari-otp-form">
+                        <div className="ari-cells">
                           {Array.from({ length: 6 }).map((_, idx) => (
                             <input
                               key={idx}
                               id={`otp-${idx}`}
                               type="text"
+                              inputMode="numeric"
+                              autoComplete={idx === 0 ? "one-time-code" : "off"}
+                              aria-label={`Digit ${idx + 1}`}
+                              autoFocus={idx === 0}
                               maxLength={1}
                               value={enteredOtp[idx] || ""}
                               onChange={(e) => handleOtpChange(e.target.value, idx)}
                               onKeyDown={(e) => handleOtpKeyDown(e, idx)}
-                              className="w-11 h-12 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-center font-mono font-bold text-lg text-midnight-navy dark:text-white focus:border-safety-blue focus:ring-1 focus:ring-safety-blue outline-none transition-all"
+                              className={`ari-cell${enteredOtp[idx] ? " on" : ""}`}
                             />
                           ))}
                         </div>
 
-                        <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
-                          <span>Expires in: <span className="font-mono text-safety-blue font-semibold">{formatTime(timer)}</span></span>
+                        <div className="ari-meta">
+                          <span className={`ari-exp${timer <= 0 ? " out" : ""}`}>
+                            <Clock />
+                            Expires in: <b>{formatTime(Math.max(timer, 0))}</b>
+                          </span>
                           <button
                             type="button"
                             onClick={handleResendOtp}
                             disabled={timer > 0 || isVerifyingOtp}
-                            className="text-safety-blue hover:text-safety-blue/80 font-bold transition-all disabled:opacity-40"
+                            className="ari-link sm ari-resend"
                           >
+                            <RefreshCw />
                             Resend Code
                           </button>
                         </div>
 
-                        <div className="flex flex-col gap-2.5">
-                          <Button
+                        <div className="ari-btns">
+                          <button
                             type="submit"
                             disabled={isVerifyingOtp || enteredOtp.length < 6}
-                            className="w-full h-12 rounded-lg text-white bg-safety-blue hover:bg-primary transition-all shadow-sm text-sm font-semibold cursor-pointer active:scale-[0.98]"
+                            className="ari-btn"
                           >
-                            {isVerifyingOtp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Verify & Authenticate"}
-                          </Button>
-                          <Button
+                            {isVerifyingOtp ? <Loader2 className="ari-spin" /> : (<><span>Verify &amp; Authenticate</span><ArrowRight className="arr" /></>)}
+                          </button>
+                          <button
                             type="button"
-                            variant="outline"
                             onClick={() => {
                               setOtpRequired(false);
                               setEnteredOtp("");
                             }}
-                            className="w-full h-12 rounded-lg border-slate-200 dark:border-slate-800 bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-midnight-navy dark:hover:text-white font-medium text-xs cursor-pointer"
+                            className="ari-btn-o"
                           >
                             Cancel
-                          </Button>
+                          </button>
                         </div>
                       </form>
-                    </motion.div>
+                    </div>
                 </div>
               ) : authMode === "login" ? (
                 <Form {...loginForm}>
@@ -1299,6 +1314,7 @@ export default function Login() {
             <div className="ari-scene">
               <svg className="scene1" viewBox="30 24 546 372" dangerouslySetInnerHTML={{ __html: SIGNIN_SCENE_SVG }} />
               <svg className="scene2" viewBox="0 -64 600 548" dangerouslySetInnerHTML={{ __html: SIGNUP_SCENE_SVG }} />
+              <svg ref={otpSceneRef} className="scene3" viewBox="30 24 546 372" dangerouslySetInnerHTML={{ __html: OTP_SCENE_SVG }} />
             </div>
             <div className="ari-status">
               <span><i className="ari-dot" />GLOBAL SYSTEM STATUS: NOMINAL</span>
