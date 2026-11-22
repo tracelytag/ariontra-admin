@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import {
   useListProducts,
@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Trash2, Plus, Package, CalendarIcon, Upload, Loader2, ChevronRight, Search, Filter, Download, Edit, X } from "lucide-react";
+import { Trash2, Plus, Package, CalendarIcon, Upload, Loader2, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Edit, X } from "lucide-react";
 import { format } from "date-fns";
 import { exportXlsx } from "@/lib/csv";
 
@@ -90,6 +90,9 @@ const productSchema = z.object({
 
 type ProductForm = z.infer<typeof productSchema>;
 
+type SortKey = "name" | "gst" | "mrp" | "shipperSize";
+const PER_PAGE = 10;
+
 export default function Products() {
   const [, setLocation] = useLocation();
   const { data: currentUser } = useGetCurrentUser();
@@ -110,6 +113,27 @@ export default function Products() {
   const [filterMarketedBy, setFilterMarketedBy] = useState("All");
   const [minMrp, setMinMrp] = useState("");
   const [maxMrp, setMaxMrp] = useState("");
+
+  // v2 presentation state (client-side sort + pagination; nothing is sent to the API)
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [page, setPage] = useState(1);
+  const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showFilters) return;
+    const onDown = (e: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) setShowFilters(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowFilters(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showFilters]);
 
   // Dynamically derive categories and marketed-by values from existing products
   const availableCategories = Array.from(
@@ -311,239 +335,291 @@ export default function Products() {
     );
   };
 
+  // ---- v2 presentation helpers (client-side only: sort + paginate the same filtered list) ----
+  const gstOf = (product: any) =>
+    (product as any).companyGstin ||
+    companies.find((c: any) => c.id === product.companyId)?.gstin ||
+    (currentUser as any)?.companyGstin ||
+    (currentUser as any)?.company?.gstin;
+
+  const sortedProducts = sortKey
+    ? [...filteredProducts].sort((a: any, b: any) => {
+        const va = sortKey === "gst" ? String(gstOf(a) || a.gtin || "") : sortKey === "name" ? String(a.name || "") : Number(a[sortKey] ?? 0);
+        const vb = sortKey === "gst" ? String(gstOf(b) || b.gtin || "") : sortKey === "name" ? String(b.name || "") : Number(b[sortKey] ?? 0);
+        return (typeof va === "string" ? va.localeCompare(vb as string) : (va as number) - (vb as number)) * sortDir;
+      })
+    : filteredProducts;
+  const totalPages = Math.max(1, Math.ceil(sortedProducts.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sortedProducts.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const advancedCount = [filterMarketedBy !== "All", Boolean(minMrp), Boolean(maxMrp)].filter(Boolean).length;
+  const clearAdvanced = () => {
+    setFilterMarketedBy("All");
+    setMinMrp("");
+    setMaxMrp("");
+  };
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      if (sortDir === 1) setSortDir(-1);
+      else {
+        setSortKey(null);
+        setSortDir(1);
+      }
+    } else {
+      setSortKey(key);
+      setSortDir(1);
+    }
+  };
+  const SortHead = ({ k, label, right }: { k: SortKey; label: string; right?: boolean }) => (
+    <th className={right ? "r" : undefined} aria-sort={sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : undefined}>
+      <button type="button" className={cn("srt", sortKey === k && "on")} onClick={() => toggleSort(k)}>
+        {label}
+        {sortKey === k ? (sortDir === 1 ? <ChevronUp /> : <ChevronDown />) : <ChevronsUpDown />}
+      </button>
+    </th>
+  );
+  const fmt = new Intl.NumberFormat("en-IN");
+  const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   return (
-    <div className="space-y-6">
-      {/* Page Header (Breadcrumbs + Title) */}
-      <div className="mb-4 flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" href="#">Master Data</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">Products</span>
-      </div>
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-        <div>
-          <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">Products</h2>
-          <p className="text-[16px] text-slate-600 mt-1">Manage product master data and GS1 compliance parameters.</p>
-        </div>
-        <Button 
-          onClick={() => setLocation("/products/new")}
-          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white px-6 py-3 h-11 rounded-lg font-semibold hover:shadow-lg hover:shadow-safety-blue/20 transition-all transform active:scale-95 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" /> ADD PRODUCT
-        </Button>
-      </div>
+    <div className="ari-pg sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
 
-      {/* Filters Section */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 mb-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[220px]">
-            <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Search Product</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#737686]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none transition-all h-10"
-                placeholder="Search by SKU, Name, GTIN or GST..."
-              />
-            </div>
+      <header className="ph ent">
+        <nav className="bc" aria-label="Breadcrumb">
+          <a href="#">Master Data</a>
+          <ChevronRight />
+          <span>Products</span>
+        </nav>
+        <div className="ph-r">
+          <div>
+            <h1>Products</h1>
+            <p>Manage product master data and GS1 compliance parameters.</p>
           </div>
-          <div className="w-[200px]">
-            <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Category</label>
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg h-10 focus:ring-0 focus:ring-offset-0 text-sm text-[#0F172A]">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Categories">All Categories</SelectItem>
-                {availableCategories.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="ph-a">
+            <button type="button" className="btn" onClick={() => setLocation("/products/new")}>
+              <Plus /> Add product
+            </button>
           </div>
-          <div className="flex items-center gap-2">
-            <Button 
+        </div>
+      </header>
+
+      <section className="body ent">
+        <div className="tb">
+          <label className="srch">
+            <Search />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by SKU, Name, GTIN or GST..."
+              aria-label="Search products"
+            />
+          </label>
+          <div className="sel">
+            <select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Category"
+            >
+              <option value="All Categories">All Categories</option>
+              {availableCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </div>
+          <div className="pop" ref={popRef}>
+            <button
               type="button"
-              variant={showFilters ? "default" : "outline"}
+              className={cn("btn2", (showFilters || advancedCount > 0) && "on")}
               onClick={() => setShowFilters(!showFilters)}
-              className={cn(
-                "h-10 px-3.5 border border-[#E2E8F0] transition-all flex items-center gap-2 cursor-pointer",
-                showFilters ? "bg-[#2563EB] text-white hover:bg-[#2563EB]/90" : "bg-white text-[#434655] hover:bg-slate-50"
-              )}
               title="Toggle Advanced Filters"
+              aria-expanded={showFilters}
             >
-              <Filter className="h-4 w-4" />
-              {activeFilterCount > 0 && (
-                <span className="bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-            <Button 
-              onClick={handleExportXlsx}
-              variant="outline" 
-              className="flex items-center gap-2 h-10 border border-[#E2E8F0] bg-white hover:bg-slate-50 font-bold text-[#0F172A] px-4 cursor-pointer"
-            >
-              <Download className="h-4 w-4 text-[#2563EB]" /> Export XLSX ({filteredProducts.length})
-            </Button>
-          </div>
-        </div>
-
-        {/* Collapsible Advanced Filters */}
-        {showFilters && (
-          <div className="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-end animate-in fade-in-50 duration-200">
-            <div>
-              <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Marketed By</label>
-              <Select value={filterMarketedBy} onValueChange={setFilterMarketedBy}>
-                <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg h-10 focus:ring-0 focus:ring-offset-0 text-sm text-[#0F172A]">
-                  <SelectValue placeholder="All" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">All Marketed Entities</SelectItem>
-                  {availableMarketedBy.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Min MRP (₹)</label>
-                <input
-                  type="number"
-                  value={minMrp}
-                  onChange={(e) => setMinMrp(e.target.value)}
-                  placeholder="Min"
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 px-3 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none h-10"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Max MRP (₹)</label>
-                <input
-                  type="number"
-                  value={maxMrp}
-                  onChange={(e) => setMaxMrp(e.target.value)}
-                  placeholder="Max"
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 px-3 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none h-10"
-                />
-              </div>
-            </div>
-            {activeFilterCount > 0 && (
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={clearAllFilters}
-                  className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 flex items-center gap-1.5 h-10 px-3 rounded-lg cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" /> Clear All Filters
-                </Button>
+              <Filter /> Filters {advancedCount > 0 && <span className="cnt">{advancedCount}</span>}
+            </button>
+            {showFilters && (
+              <div className="popm" role="dialog" aria-label="Advanced filters">
+                <h4>Advanced filters</h4>
+                <div className="fld">
+                  <label htmlFor="flt-mb">Marketed By</label>
+                  <div className="sel">
+                    <select id="flt-mb" value={filterMarketedBy} onChange={(e) => { setFilterMarketedBy(e.target.value); setPage(1); }}>
+                      <option value="All">All Marketed Entities</option>
+                      {availableMarketedBy.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown />
+                  </div>
+                </div>
+                <div className="two">
+                  <div className="fld">
+                    <label htmlFor="flt-min">Min MRP (₹)</label>
+                    <input id="flt-min" className="inp" type="number" value={minMrp} onChange={(e) => { setMinMrp(e.target.value); setPage(1); }} placeholder="Min" />
+                  </div>
+                  <div className="fld">
+                    <label htmlFor="flt-max">Max MRP (₹)</label>
+                    <input id="flt-max" className="inp" type="number" value={maxMrp} onChange={(e) => { setMaxMrp(e.target.value); setPage(1); }} placeholder="Max" />
+                  </div>
+                </div>
+                <div className="pf">
+                  {advancedCount > 0 ? (
+                    <button type="button" className="lnk" onClick={clearAdvanced}>
+                      <X /> Clear All Filters
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <button type="button" className="btn" style={{ height: 36 }} onClick={() => setShowFilters(false)}>
+                    Done
+                  </button>
+                </div>
               </div>
             )}
           </div>
-        )}
-      </div>
-
-      {/* Data Table Container */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 border-b border-[#E2E8F0] bg-[#faf8ff] flex items-center justify-between py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[18px] font-semibold text-[#0F172A]">Product Master</span>
-            <span className="bg-[#ededf9] text-slate-600 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest">Active</span>
-          </div>
+          <span className="sp" />
+          <button type="button" className="btn2" onClick={handleExportXlsx}>
+            <Download /> <span>Export XLSX ({filteredProducts.length})</span>
+          </button>
         </div>
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left table-fixed">
-            <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead className="text-slate-500 tracking-wider w-[18%] text-[11px] font-bold px-6 py-4 uppercase">SKU</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[22%] text-[11px] font-bold px-6 py-4 uppercase">NAME</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[20%] text-[11px] font-bold px-6 py-4 uppercase">GST / GTIN</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[12%] text-[11px] font-bold px-6 py-4 uppercase text-right">MRP</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[18%] text-[11px] font-bold px-6 py-4 uppercase">PACK (L1/SHIPPER)</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[10%] text-[11px] font-bold px-6 py-4 uppercase text-right">ACTIONS</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#E2E8F0]">
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-[#434655]">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#2563EB] mb-2" />
-                    <span>Loading products master...</span>
-                  </TableCell>
-                </TableRow>
-              ) : filteredProducts.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-slate-400">
-                    <div className="flex flex-col items-center gap-2">
-                      <Package className="h-8 w-8 text-slate-300" />
-                      <p className="text-[14px] font-semibold text-slate-500">No products found matching criteria</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredProducts.map((product) => {
-                  const companyGstin = (product as any).companyGstin || 
-                    companies.find((c: any) => c.id === product.companyId)?.gstin || 
-                    (currentUser as any)?.companyGstin || 
-                    (currentUser as any)?.company?.gstin;
-                  const displayGstGtin = companyGstin || product.gtin || "-";
 
+        {advancedCount > 0 && (
+          <div className="chips">
+            {filterMarketedBy !== "All" && (
+              <span className="chip">
+                <em>Marketed By:</em> {filterMarketedBy}
+                <button type="button" onClick={() => setFilterMarketedBy("All")} title="Remove"><X /></button>
+              </span>
+            )}
+            {minMrp && (
+              <span className="chip">
+                <em>Min MRP (₹):</em> {minMrp}
+                <button type="button" onClick={() => setMinMrp("")} title="Remove"><X /></button>
+              </span>
+            )}
+            {maxMrp && (
+              <span className="chip">
+                <em>Max MRP (₹):</em> {maxMrp}
+                <button type="button" onClick={() => setMaxMrp("")} title="Remove"><X /></button>
+              </span>
+            )}
+            <button type="button" className="lnk" onClick={clearAdvanced}>
+              <X /> Clear All Filters
+            </button>
+          </div>
+        )}
+
+        <div className="tw">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <SortHead k="name" label="Name · SKU" />
+                <SortHead k="gst" label="GST / GTIN" />
+                <SortHead k="mrp" label="MRP" right />
+                <SortHead k="shipperSize" label="Pack (L1/Shipper)" right />
+                <th className="r"><span className="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td><div className="nm"><div><span className="sk" style={{ width: 200 }} /><span className="sk" style={{ width: 90, height: 8, marginTop: 8 }} /></div></div></td>
+                    <td><span className="sk" style={{ width: 120 }} /></td>
+                    <td className="r"><span className="sk" style={{ width: 64, marginLeft: "auto" }} /></td>
+                    <td className="r"><span className="sk" style={{ width: 54, marginLeft: "auto" }} /></td>
+                    <td />
+                  </tr>
+                ))
+              ) : products.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="et">
+                    <div className="empty">
+                      <div className="ei"><Package /></div>
+                      <p>No products yet</p>
+                      <span>Add your first product to start generating GS1 codes.</span>
+                      <button type="button" className="btn" onClick={() => setLocation("/products/new")}><Plus /> Add product</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No products found matching criteria</p>
+                      <span>Try a different search or remove a filter.</span>
+                      <button type="button" className="btn2" onClick={clearAllFilters}><X /> Clear filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((product: any) => {
+                  const displayGstGtin = gstOf(product) || product.gtin || "-";
+                  const open = () => setLocation(`/products/${product.id}/edit`);
                   return (
-                    <TableRow key={product.id} className="hover:bg-slate-50 transition-colors group border-0">
-                      <TableCell className="align-middle px-6 py-5">
-                        <span className="font-semibold text-[#2563EB] text-[14px]">{product.skuId}</span>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5">
-                        <span className="font-bold text-[#0F172A] text-[14px] block">{product.name}</span>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5">
-                        <span className="font-mono text-[13px] font-semibold tracking-wider text-slate-600">
-                          {displayGstGtin}
-                        </span>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5 text-right">
-                        <span className="font-bold text-[#0F172A] text-[14px]">₹{Number(product.mrp).toFixed(2)}</span>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5">
-                        <span className="text-[14px] font-medium text-slate-600">{product.l1Size ?? 0} / {product.shipperSize ?? 0}</span>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5 text-right flex items-center justify-end gap-1">
-                        <button 
-                          onClick={() => setLocation(`/products/${product.id}/edit`)}
-                          className="p-2 text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
-                          title="Edit product"
-                        >
-                          <Edit className="h-5 w-5" />
-                        </button>
-                      </TableCell>
-                    </TableRow>
+                    <tr key={product.id} className="rw" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
+                      <td>
+                        <div className="nm">
+                          {product.productLogoUrl && <img className="lg" src={product.productLogoUrl} alt="" />}
+                          <div>
+                            <b>{product.name}</b>
+                            <span className="sku">{product.skuId}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span className="mono">{displayGstGtin}</span></td>
+                      <td className="r">₹{inr.format(Number(product.mrp))}</td>
+                      <td className="r"><span className="pk">{fmt.format(product.l1Size ?? 0)}<i>/</i>{fmt.format(product.shipperSize ?? 0)}</span></td>
+                      <td>
+                        <div className="ra">
+                          <button type="button" className="ib" title="Edit product" aria-label={`Edit ${product.name}`} onClick={(e) => { e.stopPropagation(); open(); }}>
+                            <Edit />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
+
+          {!isLoading && filteredProducts.length > 0 && (
+            <div className="pgr">
+              <span>
+                Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sortedProducts.length, safePage * PER_PAGE)}</b> of <b>{fmt.format(sortedProducts.length)}</b> products
+              </span>
+              <div className="pgb">
+                <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>
+                    {n}
+                  </button>
+                ))}
+                <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-      
-      {/* Technical Footnote */}
-      <div className="mt-8 flex items-center justify-between border-t border-[#E2E8F0] pt-6 text-[10px] text-[#737686] uppercase tracking-widest font-semibold">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] inline-block animate-pulse"></span>
-            <span>System Status: Optimal</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span>Last Sync: 2m ago</span>
-          </div>
-        </div>
-        <div>© 2026 TracelyTag Systems Inc. Confidential Industrial Interface</div>
-      </div>
+      </section>
+
+      {/* Technical footnote (static text: "System Status: Optimal", "Last Sync: 2m ago", "© 2026 TracelyTag Systems Inc.") — hidden in redesign.
+      <div className="mt-8 flex items-center justify-between border-t border-[#E2E8F0] pt-6 text-[10px] text-[#737686] uppercase tracking-widest font-semibold">…</div>
+      */}
     </div>
   );
 }
