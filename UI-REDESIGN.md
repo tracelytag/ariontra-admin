@@ -19,8 +19,11 @@ This file is the single place to see what the UI redesign has changed, what is s
 | Forgot Password popup + Reset Password page | ✅ [preview](https://claude.ai/artifact/9uzdSL9XgrwvKKf5pnYDvC) | ✅ | ✅ `3ecc898` | ⏳ not yet |
 | Passkey popup + Device Code drawer | ✅ [preview](https://claude.ai/artifact/EfVQPnBmwbhhK6kzpqf1CX) | ⏸ on hold (to be hidden, see §5) | ❌ | – |
 | Activate Device page (`/activate`) | ✅ [preview](https://claude.ai/artifact/LuzUEgzew8G5gTjrjLX5B2) | ⏸ on hold (purpose to confirm, see §5) | ❌ | – |
-| App Shell: Sidebar | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | ✅ | ✅ `f62f1af` | ⏳ not yet |
-| App Shell: Header, "Feature Locked" popup | ✅ (same preview) | ⏸ not yet decided | ❌ | – |
+| App Shell: Sidebar | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | ✅ | ✅ `f62f1af` → replaced by frame v2 | ⏳ not yet |
+| **App frame v2** (light sidebar + workspace + user block, floating white sheet, top header removed on desktop) | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `a493ae2` | ⏳ not yet |
+| **Products list** | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `77a4be6` | ⏳ not yet |
+| **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp) | ✅ | ✅ `a2649d7` | ⏳ not yet |
+| "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
@@ -91,6 +94,40 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - Toasts are always light now.
 - Finding: the app never had a `ThemeProvider`, so the toggle did not actually work. The leftover `.dark` CSS and `dark:` classes can no longer be activated. They can be cleaned up page by page during the redesign.
 
+### Commit `a493ae2`: App frame v2 (AppLayout)
+- New shared stylesheet `src/styles/ari-v2.css`. Two scopes so old pages are not touched: `.ari-v2` = the app frame (AppLayout root), `.ari-pg` = the root of a page that is already redesigned.
+- Desktop sidebar restyled: light sidebar on a cool grey background, active item = white pill with teal bar. **Same items, order, icons, role/module/plan rules, locked items + "Feature Locked" popup, collapse (and its localStorage key).**
+- Collapse button moved from the old top header into the sidebar (next to the logo); in collapsed mode the symbol expands it again.
+- **Workspace block** in the sidebar shows what the old header showed ("Company: …" / "Global Admin").
+- **User block** at the bottom of the sidebar: username + role badge (link to `/profile`, as before) and the Logout button (same `handleLogout`).
+- **Top header removed on desktop** (its content moved to the sidebar). Kept on mobile, and kept on desktop for `/reports` because that page puts extra controls there.
+- Content sits in a floating white "sheet" that scrolls on its own. Pages not yet redesigned render inside it with the same padding and max width as before.
+- Hidden (commented out, not deleted): the `v2.4` version tag.
+- Old `sidebar-redesign.css` (from `f62f1af`) deleted; its rules are replaced by `ari-v2.css`.
+- Impersonation banner: unchanged (on hold).
+
+### Commit `77a4be6`: Products list (`pages/products.tsx`)
+- New page header (breadcrumb, title, "Add product"), toolbar (search, category, Filters popover, Export XLSX), active-filter chips, flush table, empty/loading states.
+- **Same data, same search/category/Marketed By/MRP filters, same Export XLSX columns, same edit route.** Whole row now opens Edit (the edit icon still works).
+- Category and Marketed By use native selects (same options).
+- Client-side only additions (approved in the preview): column sorting and pagination (10 per page). Nothing new is sent to the API.
+- Hidden (commented out): the static footer ("System Status: Optimal", "Last Sync: 2m ago", "© 2026 TracelyTag Systems Inc.").
+- The unused create-dialog code and delete handler in this file are untouched (still not shown anywhere).
+
+### Commit `a2649d7`: Add / Edit Product (`pages/new-product.tsx`)
+- **Add:** single-column form with numbered sections (1 Product identification, 2 Regulatory information, 3 Tax & packaging, 4 Digital assets), a sticky header with Discard / Save Product, and a right rail with a section list (ticks when filled) and the **QR codes needed** card.
+- Serialization mode: radio cards for super_master (same values); other roles see it read-only, as before.
+- Weight value + unit shown as one field group (still two fields).
+- Packaging hierarchy split into **Packing ratio** (`l1Size` = QR per shipper, `shipperSize` = shippers per pallet) and **QR calculator** (shipper/pallet request quantities). Still hidden when `usePackagingHierarchyVisibility` hides it.
+- **QR codes needed** (display only, not saved): shippers are inside pallets, so QR codes are counted once — total = the larger of (shippers × QR per shipper) and (pallets × shippers per pallet × QR per shipper).
+- Uploads keep the same `/api/upload` flow, spinners, and the remove (trash) buttons.
+- Validation unchanged (same zod schema). Asterisks now shown on every field the schema already requires: Company (master), Product name, Marketed by, MRP.
+- **Edit:** editable sections first (each with its section Save, same `handleSaveSection` + confirmations), then a read-only **Locked details** list. Right rail: editable-field chips + QR codes needed.
+- Edit-mode locks now follow the owner decision (see §4): editable = SAP description, Caution logo, **Packing ratio**, Product logo, Label PDF. Company, Serialization mode and MRP are now locked too (they were editable before).
+- The shipper/pallet **request quantities** can be typed in Edit too (they were disabled); they are never saved, they only feed the calculator.
+- The section save button "Save Tax & Physical Metrics" is no longer shown: every field in that section is locked in Edit, so it had nothing to save.
+- "Unsaved changes" badge: same logic as before (set after an upload in Edit).
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -117,6 +154,10 @@ These go beyond a pure UI change and were explicitly approved.
    - Location: 6-digit pincode, required on Registration and optional (validated only if filled) on Sign In.
    - ⚠️ Non-Indian phone numbers can no longer register.
 3. **Location auto-fetch:** now fills the pincode instead of a full address. The value was only written to `localStorage` (`traclytag_login_location`) and is not read anywhere else.
+4. **Products list:** client-side column sorting and pagination (10 per page); whole row opens Edit.
+5. **Add / Edit Product:**
+   - QR calculator "QR codes needed" (display only, not saved).
+   - Edit locks changed per owner decision: Company, Serialization mode and MRP locked; Packing ratio editable; request quantities typeable in Edit.
 
 ---
 
@@ -134,13 +175,18 @@ These go beyond a pure UI change and were explicitly approved.
   - The Dashboard redesign preview already uses `india-soi.geojson`.
   - The switch is done in the Dashboard code commit, because the current file also holds the state shapes used by the ECharts map.
 
-- [ ] **Product edit locks (owner decision, 2026-11-22). Backend must enforce them.**
-  - After a product is created, **only these can be edited:** SAP Description, Product Logo, Caution Logo, Label PDF.
-  - **Everything else is locked:** Product Name, SKU ID, GTIN, MRP, Company, Serialization mode (GS1 / non-GS1), Unit, Weight value/unit, L1/Shipper sizes, Marketed By, Registration No, HSN Code and caution text.
-  - Why: batches and codes reference the product *live* (no snapshot). Editing name, MRP or GTIN rewrites the history of codes that are already printed, and changing company, serialization mode or pack sizes breaks aggregation and code formats.
-  - Today the edit form disables only some of these fields, and `PUT /api/products/:id` accepts **every** field. The API must reject changes to locked fields.
+- [ ] **Product edit locks (owner decision, updated 2026-11-22). Backend must enforce them.**
+  - After a product is created, **only these can be edited:** SAP Description, Caution Logo, **Packing ratio (`l1Size`, `shipperSize`)**, Product Logo, Label PDF.
+  - **Everything else is locked:** Product Name, SKU ID, GTIN, MRP, Company, Serialization mode (GS1 / non-GS1), Unit, Weight value/unit, Marketed By, Registration No, HSN Code and antidote text.
+  - Why: batches and codes reference the product *live* (no snapshot). Editing name, MRP or GTIN rewrites the history of codes that are already printed, and changing company or serialization mode breaks code formats.
+  - The redesigned edit form already follows this. `PUT /api/products/:id` still accepts **every** field: the API must reject changes to locked fields.
+  - ⚠️ **Packing ratio is editable by owner decision, but it is risky:** if it changes after codes were generated, existing shipper/pallet mappings and reports no longer match the product. Suggested backend rule: allow changing `l1Size`/`shipperSize` only while the product has no generated codes, or store the ratio per batch.
   - Future (if MRP revisions are needed): store MRP per batch instead of editing the product.
   - Related: `DELETE /api/products/:id` cascades to all batches and codes (`onDelete: cascade`). The UI has no delete button today; keep it that way unless the backend blocks deletion of products that have codes.
+
+- [ ] **Product fields shown in the form but never saved** (existing behaviour, not changed by the redesign): Antidote statement, Leaflet PDF, Shipper request and Pallet request quantities. They live only in page state. Either connect them to the API/DB or hide them.
+
+- [ ] **Packaging field meaning mismatch:** the API/DB describe `l1Size` as "units per 1st level inner pack" and `shipperSize` as "2nd level packs per shipper", and there is an `l2Size` the form never shows. The form uses `l1Size` = QR codes per shipper and `shipperSize` = shippers per pallet. Please align the schema descriptions (or the form) so both mean the same thing.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -194,7 +240,7 @@ Found while redesigning. Reported here for the dev team.
 
 ---
 
-## 7. How to test the login changes locally (before merge)
+## 7. How to test locally (before merge)
 
 1. Check out `ui-redesign`, run `pnpm install`, then start the frontend and API as usual.
 2. **Sign In:**
@@ -228,6 +274,27 @@ Found while redesigning. Reported here for the dev team.
    - Collapse/expand works and survives a page reload.
    - In collapsed mode, the tooltips show on hover.
    - A company on a lower plan sees locked items with the amber lock, and clicking one opens "Feature Locked".
+8b. **App frame v2** (log in as super_master, master, admin and a manager/client_admin user):
+   - Sidebar items per role are the same as on `main`; locked items still open "Feature Locked".
+   - Collapse/expand (button next to the logo, or click the symbol when collapsed) works and survives a reload.
+   - The workspace block shows "Global Admin" or the company name; clicking the user block opens `/profile`; Logout works.
+   - Old pages (Batches, Users, …) still look and scroll as before inside the white sheet.
+   - `/reports` still shows its own top bar (search, alerts, Create Tenant). On mobile the old header + menu still work.
+8c. **Products list:**
+   - Search, Category, Filters (Marketed By, Min/Max MRP), chips and "Clear All Filters" give the same results as on `main`.
+   - Export XLSX exports the filtered list with the same columns.
+   - Sorting (click a column header: asc → desc → off) and pagination work; clicking a row or the edit icon opens Edit.
+   - Empty list and "no match" states show correctly.
+8d. **Add Product:**
+   - Submit empty: Company (master), Product name, Marketed by and MRP show errors; nothing is created.
+   - Create a product as super_master (GS1 radio cards) and as admin (read-only mode); check the saved values on `main`'s API/DB match what was typed.
+   - Uploads: product logo, Label PDF, Leaflet PDF (spinner, then file name; trash removes it).
+   - QR calculator: 1 shipper = 2 QR, 1 pallet = 1 shipper, request 1 shipper + 1 pallet → total 2. 12 / 24 with 10 shippers + 5 pallets → total 1,440.
+   - Toggle the packaging-hierarchy visibility option: Packing ratio, calculator and the QR card hide.
+8e. **Edit Product:**
+   - Only SAP description, Caution logo, Packing ratio, Product logo and Label PDF can be changed; the rest is in "Locked details".
+   - Each section Save asks for the configured confirmations and saves; "Update Product" saves and returns to the list.
+   - After an upload, "Unsaved changes" shows and leaving the page asks for confirmation (same as before).
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -244,3 +311,6 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-22 | `3ecc898` | Forgot Password popup + Reset Password page redesign |
 | 2026-11-22 | `f62f1af` | Desktop sidebar redesign (App Shell) |
 | 2026-11-22 | `94d32dd` | Dark mode removed (theme toggle deleted, toasts light) |
+| 2026-11-22 | `a493ae2` | App frame v2: sidebar + workspace + user block, floating sheet, desktop header removed (except /reports) |
+| 2026-11-22 | `77a4be6` | Products list redesign (sorting + pagination client-side) |
+| 2026-11-22 | `a2649d7` | Add / Edit Product redesign, QR calculator, owner edit locks (packing ratio editable) |
