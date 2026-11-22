@@ -1,16 +1,18 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Lock, Eye, EyeOff, KeyRound, ShieldCheck, 
-  ArrowLeft, CheckCircle2, AlertCircle, Loader2, Sparkles 
+import {
+  Lock, Eye, EyeOff, KeyRound, ShieldCheck,
+  ArrowLeft, CheckCircle2, AlertCircle, Loader2,
+  ArrowRight, Check, Mail, QrCode
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useDevOptionsVisibility } from "@/hooks/use-dev-options-visibility";
+import { RESET_SCENE_SVG } from "@/components/auth/authIllustrations";
+import "./login-redesign.css";
 
 export default function ResetPassword() {
   const [, setLocation] = useLocation();
+  const { hideDevOptions } = useDevOptionsVisibility();
 
   const [token, setToken] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -92,226 +94,184 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between selection:bg-blue-600 selection:text-white font-sans antialiased relative overflow-hidden">
-      {/* Background Gradients */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(37,99,235,0.15),transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_80%,rgba(16,185,129,0.08),transparent_40%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none" />
+    <div className="ari-login relative h-screen w-full flex flex-col overflow-y-auto overflow-x-hidden">
+      <div className="ari-wrap">
+        <div className="ari-box">
+          {/* ---------- Form side ---------- */}
+          <section className="ari-side">
+            <button type="button" onClick={() => setLocation("/login")} className="ari-back">
+              <ArrowLeft />
+              Back to Sign In
+            </button>
+            <div className="ari-col">
+              <img
+                src="/ariontra-logo.png"
+                alt="ARIONTRA"
+                className="ari-logo"
+                onClick={() => setLocation("/login")}
+                style={{ cursor: "pointer" }}
+              />
 
-      {/* Header */}
-      <header className="relative z-10 px-6 py-6 max-w-7xl mx-auto w-full flex items-center justify-between">
-        <div 
-          onClick={() => setLocation("/login")}
-          className="flex items-center gap-3 cursor-pointer group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform duration-200">
-            <span className="font-mono font-black text-xl tracking-tighter">tt</span>
-          </div>
-          <span className="text-xl font-bold tracking-tight text-white group-hover:text-blue-400 transition-colors">
-            Tracely <span className="text-blue-500">Tag</span>
-          </span>
-        </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setLocation("/login")}
-          className="text-slate-400 hover:text-white hover:bg-slate-900 border border-slate-800"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Sign In
-        </Button>
-      </header>
-
-      {/* Main Content */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-        <motion.div 
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="w-full max-w-md"
-        >
-          <div className="bg-slate-900/90 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/60 relative overflow-hidden">
-            {/* Subtle Top Accent */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500" />
-
-            <AnimatePresence mode="wait">
               {isSuccess ? (
-                <motion.div
-                  key="success-screen"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="text-center py-6 space-y-6"
-                >
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto shadow-inner shadow-emerald-500/20">
-                    <CheckCircle2 className="w-9 h-9" />
-                  </div>
-
-                  <div className="space-y-2">
-                    <h2 className="text-2xl font-bold text-white tracking-tight">
-                      Password Successfully Reset
-                    </h2>
-                    <p className="text-slate-400 text-sm leading-relaxed max-w-xs mx-auto">
-                      Your security credentials have been updated. You can now securely access the TracelyTag terminal.
-                    </p>
-                  </div>
-
-                  <Button
-                    onClick={() => setLocation("/login")}
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium h-12 rounded-xl shadow-lg shadow-blue-600/25 transition-all text-sm tracking-wide"
-                  >
-                    Proceed to Sign In
-                  </Button>
-                </motion.div>
+                <div key="success-screen" className="ari-done ari-enter">
+                  <div className="ari-okc"><CheckCircle2 /></div>
+                  <h1 className="ari-title">Password Successfully Reset</h1>
+                  <p className="ari-sub">
+                    Your security credentials have been updated. You can now securely access the TracelyTag terminal.
+                  </p>
+                  <button type="button" onClick={() => setLocation("/login")} className="ari-btn">
+                    <span>Proceed to Sign In</span>
+                    <ArrowRight className="arr" />
+                  </button>
+                </div>
               ) : (
-                <motion.form
-                  key="reset-form"
-                  onSubmit={handleSubmit}
-                  className="space-y-6"
-                >
-                  {/* Title & Badge */}
-                  <div className="space-y-2 text-center">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-mono uppercase tracking-wider mb-2">
-                      <KeyRound className="w-3.5 h-3.5" />
-                      Credential Recovery
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">
-                      Set New Password
-                    </h1>
-                    <p className="text-xs text-slate-400">
-                      Configure new authorization credentials for your account
-                    </p>
-                  </div>
+                <div key="reset-form" className="ari-enter">
+                  <span className="ari-pill"><KeyRound />Credential Recovery</span>
+                  <h1 className="ari-title">Set New Password</h1>
+                  <p className="ari-sub">Configure new authorization credentials for your account</p>
 
-                  {errorMessage && (
-                    <motion.div 
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5"
-                    >
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-                      <div className="leading-relaxed">{errorMessage}</div>
-                    </motion.div>
-                  )}
+                  <form onSubmit={handleSubmit} className="ari-form">
+                    {errorMessage && (
+                      <div className="ari-alert bad" role="alert">
+                        <span className="ari-ai">!</span>
+                        <span>{errorMessage}</span>
+                      </div>
+                    )}
 
-                  {/* Token / Code Input (if no token in URL) */}
-                  {!token && (
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase flex items-center justify-between">
-                        <span>Verification Token or OTP Code</span>
-                        <span className="text-slate-500 font-normal">Check your email</span>
-                      </label>
-                      <div className="relative">
-                        <Input
-                          type="text"
-                          placeholder="e.g. 6-digit code or reset token"
-                          value={otpCode}
-                          onChange={(e) => setOtpCode(e.target.value)}
-                          className="bg-slate-950/80 border-slate-800 text-white placeholder-slate-500 font-mono text-sm h-11 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    {/* Token / Code Input (if no token in URL) */}
+                    {!token && (
+                      <div className="ari-f">
+                        <div className="ari-lbr">
+                          <label className="ari-lb" htmlFor="ari-rp-code">Verification Token or OTP Code</label>
+                          <span className="ari-lhint">Check your email</span>
+                        </div>
+                        <div className="ari-fl">
+                          <span className="ari-ic"><Mail /></span>
+                          <input
+                            id="ari-rp-code"
+                            type="text"
+                            className="ari-mono"
+                            autoComplete="one-time-code"
+                            placeholder="e.g. 6-digit code or reset token"
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* New Password */}
+                    <div className="ari-f">
+                      <label className="ari-lb" htmlFor="ari-rp-new">New Password</label>
+                      <div className="ari-fl has-act">
+                        <span className="ari-ic"><Lock /></span>
+                        <input
+                          id="ari-rp-new"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          placeholder="••••••••••••"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
                           required
+                          minLength={6}
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="ari-act"
+                          title={showPassword ? "Hide password" : "Show password"}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? <EyeOff /> : <Eye />}
+                        </button>
                       </div>
                     </div>
-                  )}
 
-                  {/* New Password */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1">
-                      <Lock className="w-3.5 h-3.5 text-slate-500" />
-                      New Password
-                    </label>
-                    <div className="relative flex items-center bg-slate-950/80 border border-slate-800 rounded-xl overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all">
-                      <Input
-                        type={showPassword ? "text" : "password"}
-                        placeholder="••••••••••••"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="bg-transparent border-0 shadow-none outline-none focus-visible:ring-0 text-white font-mono text-sm h-11 flex-1 px-3.5"
-                        required
-                        minLength={6}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="text-slate-400 hover:text-slate-200 p-2.5 transition-colors focus:outline-none"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                    {/* Confirm Password */}
+                    <div className="ari-f">
+                      <label className="ari-lb" htmlFor="ari-rp-confirm">Confirm New Password</label>
+                      <div className="ari-fl has-act">
+                        <span className="ari-ic"><ShieldCheck /></span>
+                        <input
+                          id="ari-rp-confirm"
+                          type={showConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          placeholder="••••••••••••"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          required
+                          minLength={6}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="ari-act"
+                          title={showConfirmPassword ? "Hide password" : "Show password"}
+                          aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                        >
+                          {showConfirmPassword ? <EyeOff /> : <Eye />}
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Confirm Password */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-                      Confirm New Password
-                    </label>
-                    <div className="relative flex items-center bg-slate-950/80 border border-slate-800 rounded-xl overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all">
-                      <Input
-                        type={showConfirmPassword ? "text" : "password"}
-                        placeholder="••••••••••••"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="bg-transparent border-0 shadow-none outline-none focus-visible:ring-0 text-white font-mono text-sm h-11 flex-1 px-3.5"
-                        required
-                        minLength={6}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="text-slate-400 hover:text-slate-200 p-2.5 transition-colors focus:outline-none"
-                      >
-                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
+                    {/* Password Guidelines / Validation */}
+                    <ul className="ari-rules" aria-live="polite">
+                      <li className={hasMinLength ? "on" : ""}><i><Check /></i>At least 6 characters</li>
+                      <li className={hasMixedChars ? "on" : ""}><i><Check /></i>Contains numbers and letters</li>
+                      <li className={passwordsMatch ? "on" : ""}><i><Check /></i>Passwords match</li>
+                    </ul>
 
-                  {/* Password Guidelines / Validation */}
-                  <div className="p-3 bg-slate-950/50 rounded-xl border border-slate-800/80 space-y-1.5 text-[11px]">
-                    <div className={`flex items-center gap-2 ${hasMinLength ? "text-emerald-400" : "text-slate-500"}`}>
-                      <div className={`w-1.5 h-1.5 rounded-full ${hasMinLength ? "bg-emerald-400" : "bg-slate-600"}`} />
-                      <span>At least 6 characters</span>
-                    </div>
-                    <div className={`flex items-center gap-2 ${hasMixedChars ? "text-emerald-400" : "text-slate-500"}`}>
-                      <div className={`w-1.5 h-1.5 rounded-full ${hasMixedChars ? "bg-emerald-400" : "bg-slate-600"}`} />
-                      <span>Contains numbers and letters</span>
-                    </div>
-                    <div className={`flex items-center gap-2 ${passwordsMatch ? "text-emerald-400" : "text-slate-500"}`}>
-                      <div className={`w-1.5 h-1.5 rounded-full ${passwordsMatch ? "bg-emerald-400" : "bg-slate-600"}`} />
-                      <span>Passwords match</span>
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting || !hasMinLength || !passwordsMatch}
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium h-12 rounded-xl shadow-lg shadow-blue-600/25 transition-all text-sm tracking-wide disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Updating Credentials...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4" />
-                        Reset Password
-                      </>
-                    )}
-                  </Button>
-                </motion.form>
+                    {/* Submit Button */}
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || !hasMinLength || !passwordsMatch}
+                      className="ari-btn"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="ari-spin" />
+                          Updating Credentials...
+                        </>
+                      ) : (
+                        <>
+                          <span>Reset Password</span>
+                          <ArrowRight className="arr" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
               )}
-            </AnimatePresence>
-          </div>
-        </motion.div>
-      </main>
+            </div>
+          </section>
 
-      {/* Footer */}
-      <footer className="relative z-10 py-6 text-center text-xs text-slate-500 border-t border-slate-900">
-        <p>TracelyTag Industrial Security Panel • End-to-End Cryptographic Protection</p>
-      </footer>
+          {/* ---------- Illustration panel (decorative) ---------- */}
+          <aside className={`ari-art${isSuccess ? " ok" : ""}`} aria-hidden="true">
+            <span className="ari-glow a" /><span className="ari-glow b" /><span className="ari-glow c" />
+            <div className="ari-chips">
+              {!hideDevOptions && (
+                <>
+                  <span className="ari-chip"><ShieldCheck />AES-256 ENCRYPTED</span>
+                  <span className="ari-chip"><QrCode />GS1 COMPLIANT</span>
+                </>
+              )}
+            </div>
+            <div className="ari-scene">
+              <svg className="scene-reset" viewBox="0 0 600 440" dangerouslySetInnerHTML={{ __html: RESET_SCENE_SVG }} />
+            </div>
+            <div className="ari-status">
+              <span><i className="ari-dot" />GLOBAL SYSTEM STATUS: NOMINAL</span>
+              <span>TZ: UTC+00:00</span>
+            </div>
+          </aside>
+        </div>
+
+        {/* Footer */}
+        <footer className="ari-foot c">
+          <span>TracelyTag Industrial Security Panel • End-to-End Cryptographic Protection</span>
+        </footer>
+      </div>
     </div>
   );
 }

@@ -1567,195 +1567,193 @@ export default function Login() {
       {/* Forgot / Reset Password Modal */}
       <AnimatePresence>
         {isForgotPasswordOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="ari-ovl">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl text-white relative"
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.2 }}
+              className="ari-dlg"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ari-fp-title"
             >
-              <div className="h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500" />
-              
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
-                      <KeyRound className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-bold text-white">Password Recovery</h3>
-                      <p className="text-[11px] text-slate-400">TracelyTag Security Protocol</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsForgotPasswordOpen(false)}
-                    className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+              <div className="ari-dh">
+                <span className="ari-kt"><KeyRound /></span>
+                <div>
+                  <h3 id="ari-fp-title">Password Recovery</h3>
+                  <p>TracelyTag Security Protocol</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsForgotPasswordOpen(false)}
+                  className="ari-x"
+                  aria-label="Close"
+                >
+                  <X />
+                </button>
+              </div>
+              <div className="ari-prog2" aria-hidden="true">
+                <i className="on" /><i className={forgotPasswordStep === "verify" ? "on" : ""} />
+              </div>
 
-                {forgotPasswordError && (
-                  <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
-                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-                    <span className="leading-relaxed">{forgotPasswordError}</span>
-                  </div>
-                )}
+              {forgotPasswordError && (
+                <div className="ari-alert bad" role="alert">
+                  <span className="ari-ai">!</span>
+                  <span>{forgotPasswordError}</span>
+                </div>
+              )}
 
-                {forgotPasswordStep === "request" ? (
-                  <form onSubmit={handleRequestPasswordReset} className="space-y-4">
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      Enter the username or email address associated with your account. We will send you recovery instructions and a secure authorization code.
-                    </p>
+              {forgotPasswordStep === "request" ? (
+                <form onSubmit={handleRequestPasswordReset} className="ari-dform">
+                  <p className="ari-dtext">
+                    Enter the username or email address associated with your account. We will send you recovery instructions and a secure authorization code.
+                  </p>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                        Email or Username
-                      </label>
-                      <Input
+                  <div className="ari-f">
+                    <label className="ari-lb" htmlFor="ari-fp-id">Email or Username</label>
+                    <div className="ari-fl">
+                      <span className="ari-ic"><User /></span>
+                      <input
+                        id="ari-fp-id"
                         type="text"
                         placeholder="e.g. supermaster or admin@company.com"
                         value={resetIdentifier}
                         onChange={(e) => setResetIdentifier(e.target.value)}
-                        className="bg-slate-950 border-slate-800 text-white placeholder-slate-500 font-mono text-sm h-11 rounded-xl focus:border-blue-500"
+                        autoComplete="username"
                         required
                         autoFocus
                       />
                     </div>
+                  </div>
 
-                    <div className="pt-2 flex gap-3">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setIsForgotPasswordOpen(false)}
-                        className="flex-1 text-slate-400 hover:text-white border border-slate-800 rounded-xl h-11 text-xs"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={isSendingReset}
-                        className="flex-1 bg-blue-600 hover:bg-blue-500 text-white rounded-xl h-11 text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20"
-                      >
-                        {isSendingReset ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Dispatching...
-                          </>
-                        ) : (
-                          <>
-                            <Mail className="w-4 h-4" />
-                            Send Instructions
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
-                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-2.5 text-xs text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-                      <div>
-                        Reset instructions sent{resetMaskedEmail ? ` to ${resetMaskedEmail}` : ""}. 
-                        You can reset directly below using your 6-digit code or click the email link.
-                      </div>
-                    </div>
+                  <div className="ari-dbtns">
+                    <button type="button" onClick={() => setIsForgotPasswordOpen(false)} className="ari-btn-o">
+                      Cancel
+                    </button>
+                    <button type="submit" disabled={isSendingReset} className="ari-btn">
+                      {isSendingReset ? (
+                        <>
+                          <Loader2 className="ari-spin" />
+                          Dispatching...
+                        </>
+                      ) : (
+                        <>
+                          <Mail className="lead" />
+                          <span>Send Instructions</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleResetPasswordSubmit} className="ari-dform">
+                  <div className="ari-alert ok">
+                    <span className="ari-ai"><Check /></span>
+                    <span>
+                      Reset instructions sent{resetMaskedEmail ? ` to ${resetMaskedEmail}` : ""}.
+                      {" "}You can reset directly below using your 6-digit code or click the email link.
+                    </span>
+                  </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                        6-Digit Confirmation Code
-                      </label>
-                      <Input
+                  <div className="ari-f">
+                    <label className="ari-lb" htmlFor="ari-fp-code">6-Digit Confirmation Code</label>
+                    <div className="ari-fl">
+                      <input
+                        id="ari-fp-code"
                         type="text"
+                        className="ari-code"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
                         placeholder="e.g. 583921"
                         value={resetOtpCode}
                         onChange={(e) => setResetOtpCode(e.target.value)}
-                        className="bg-slate-950 border-slate-800 text-white placeholder-slate-500 font-mono text-center tracking-widest text-lg h-11 rounded-xl focus:border-blue-500"
                         required
                         maxLength={6}
                       />
                     </div>
+                  </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                        New Password
-                      </label>
-                      <div className="relative flex items-center bg-slate-950 border border-slate-800 rounded-xl overflow-hidden focus-within:border-blue-500">
-                        <Input
-                          type={showResetNewPassword ? "text" : "password"}
-                          placeholder="••••••••••••"
-                          value={resetNewPassword}
-                          onChange={(e) => setResetNewPassword(e.target.value)}
-                          className="bg-transparent border-0 text-white font-mono text-sm h-11 flex-1 px-3.5"
-                          required
-                          minLength={6}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowResetNewPassword(!showResetNewPassword)}
-                          className="text-slate-400 hover:text-slate-200 p-2.5 transition-colors focus:outline-none"
-                        >
-                          {showResetNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
+                  <div className="ari-f">
+                    <label className="ari-lb" htmlFor="ari-fp-new">New Password</label>
+                    <div className="ari-fl has-act">
+                      <span className="ari-ic"><Lock /></span>
+                      <input
+                        id="ari-fp-new"
+                        type={showResetNewPassword ? "text" : "password"}
+                        placeholder="••••••••••••"
+                        value={resetNewPassword}
+                        onChange={(e) => setResetNewPassword(e.target.value)}
+                        autoComplete="new-password"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetNewPassword(!showResetNewPassword)}
+                        className="ari-act"
+                        title={showResetNewPassword ? "Hide password" : "Show password"}
+                        aria-label={showResetNewPassword ? "Hide password" : "Show password"}
+                      >
+                        {showResetNewPassword ? <EyeOff /> : <Eye />}
+                      </button>
                     </div>
+                  </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                        Confirm New Password
-                      </label>
-                      <Input
+                  <div className="ari-f">
+                    <label className="ari-lb" htmlFor="ari-fp-confirm">Confirm New Password</label>
+                    <div className="ari-fl">
+                      <span className="ari-ic"><ShieldCheck /></span>
+                      <input
+                        id="ari-fp-confirm"
                         type={showResetNewPassword ? "text" : "password"}
                         placeholder="••••••••••••"
                         value={resetConfirmPassword}
                         onChange={(e) => setResetConfirmPassword(e.target.value)}
-                        className="bg-slate-950 border-slate-800 text-white font-mono text-sm h-11 rounded-xl focus:border-blue-500"
+                        autoComplete="new-password"
                         required
                         minLength={6}
                       />
                     </div>
+                  </div>
 
-                    <div className="pt-2 flex flex-col gap-2">
-                      <Button
-                        type="submit"
-                        disabled={isSubmittingReset || resetNewPassword.length < 6 || resetNewPassword !== resetConfirmPassword}
-                        className="w-full bg-blue-600 hover:bg-blue-500 text-white rounded-xl h-11 text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50"
-                      >
-                        {isSubmittingReset ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Updating Password...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-4 h-4" />
-                            Update Password & Sign In
-                          </>
-                        )}
-                      </Button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingReset || resetNewPassword.length < 6 || resetNewPassword !== resetConfirmPassword}
+                    className="ari-btn"
+                  >
+                    {isSubmittingReset ? (
+                      <>
+                        <Loader2 className="ari-spin" />
+                        Updating Password...
+                      </>
+                    ) : (
+                      <>
+                        <span>Update Password &amp; Sign In</span>
+                        <ArrowRight className="arr" />
+                      </>
+                    )}
+                  </button>
 
-                      <div className="flex justify-between items-center text-[11px] pt-1 text-slate-400">
-                        <button
-                          type="button"
-                          onClick={() => setForgotPasswordStep("request")}
-                          className="hover:text-white underline cursor-pointer"
-                        >
-                          Didn't get code? Resend
-                        </button>
-                        <a
-                          href={`/reset-password${resetOtpCode ? `?code=${encodeURIComponent(resetOtpCode)}` : ""}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-400 hover:text-blue-300 flex items-center gap-1 hover:underline"
-                        >
-                          Open Reset Page <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
-                  </form>
-                )}
-              </div>
+                  <div className="ari-dfoot">
+                    <button
+                      type="button"
+                      onClick={() => setForgotPasswordStep("request")}
+                      className="ari-link mu"
+                    >
+                      Didn't get code? Resend
+                    </button>
+                    <a
+                      href={`/reset-password${resetOtpCode ? `?code=${encodeURIComponent(resetOtpCode)}` : ""}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ari-link sm ari-ext"
+                    >
+                      Open Reset Page <ExternalLink />
+                    </a>
+                  </div>
+                </form>
+              )}
             </motion.div>
           </div>
         )}

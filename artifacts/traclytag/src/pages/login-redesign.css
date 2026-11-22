@@ -197,3 +197,81 @@
 .ari-login .scene3 .ari-otp-prog{transition:width .9s linear}
 .ari-login .scene3 .ari-otp-ring{transition:stroke-dashoffset .9s linear}
 @media (prefers-reduced-motion:reduce){.ari-login *{animation:none!important;transition:none!important}}
+
+/* ---------- Forgot / Reset Password popup + Reset Password page ---------- */
+.ari-alert{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.5;text-align:left}
+.ari-ai{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;margin-top:1px}
+.ari-ai svg{width:12px;height:12px;stroke-width:3}
+.ari-alert.bad{background:#FEF3F2;border:1px solid #FDD3CF;color:#B42318}
+.ari-alert.bad .ari-ai{background:#D92D20}
+.ari-alert.ok{background:#EEF8F6;border:1px solid #C5E8E3;color:#0E4E4D}
+.ari-alert.ok .ari-ai{background:#079F9D}
+.ari-ovl{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgba(7,26,56,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ari-dlg{width:100%;max-width:460px;background:#fff;border-radius:20px;padding:24px 26px 26px;box-shadow:0 2px 6px rgba(7,26,56,.08),0 24px 64px rgba(7,26,56,.28);color:var(--ari-body)}
+.ari-dh{display:flex;align-items:center;gap:12px}
+.ari-kt{width:40px;height:40px;border-radius:12px;background:#E6F4F3;color:var(--ari-sec);display:grid;place-items:center;flex:none}
+.ari-kt svg{width:19px;height:19px}
+.ari-dh h3{margin:0;font-size:17px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ari-ink)}
+.ari-dh p{margin:2px 0 0;font-size:12.5px;color:#646E84}
+.ari-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:#646E84;display:grid;place-items:center;cursor:pointer}
+.ari-x:hover{background:#EEF2F8;color:var(--ari-ink)}
+.ari-x svg{width:18px;height:18px}
+.ari-prog2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0}
+.ari-prog2 i{height:4px;border-radius:99px;background:#EAEEF4;transition:background .25s}
+.ari-prog2 i.on{background:var(--ari-teal)}
+.ari-dlg .ari-alert{margin-bottom:16px}
+.ari-dform{display:grid;gap:16px;text-align:left}
+.ari-dtext{margin:0;font-size:14px;line-height:1.6;color:var(--ari-body)}
+.ari-dbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.ari-btn .lead{width:17px;height:17px}
+.ari-dfoot{display:flex;justify-content:space-between;align-items:center;margin-top:-2px}
+.ari-link.mu{color:var(--ari-body);font-weight:500;font-size:13px}
+.ari-link.mu:hover{color:var(--ari-ink)}
+.ari-ext{display:inline-flex;align-items:center;gap:5px}
+.ari-ext svg{width:13px;height:13px}
+.ari-login .ari-fl input.ari-code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:18px;letter-spacing:.45em;text-align:center;font-weight:600;color:var(--ari-ink);padding-left:.45em}
+.ari-login .ari-fl input.ari-code::placeholder{font-family:Inter,system-ui,sans-serif;letter-spacing:.005em;font-weight:400}
+.ari-login .ari-fl input.ari-mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.ari-lhint{font-size:12.5px;color:#646E84;font-weight:400}
+.ari-back{position:absolute;top:16px;left:16px;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 10px;border-radius:999px;border:1px solid var(--ari-line);background:#fff;color:var(--ari-on);font-size:13px;font-weight:600;cursor:pointer;transition:border-color .16s,background .16s}
+.ari-back svg{width:16px;height:16px;color:var(--ari-sec)}
+.ari-back:hover{border-color:var(--ari-sec);background:#F6FBFB}
+.ari-pill{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:999px;background:#E6F4F3;color:var(--ari-sec);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-top:28px}
+.ari-pill svg{width:14px;height:14px}
+.ari-pill+.ari-title{margin-top:14px}
+.ari-rules{list-style:none;margin:0;padding:12px 14px;border-radius:10px;background:#F7F9FB;border:1px solid var(--ari-soft);display:grid;gap:7px;font-size:12.5px;color:#646E84}
+.ari-rules li{display:flex;align-items:center;gap:9px;transition:color .16s}
+.ari-rules li i{width:16px;height:16px;border-radius:50%;border:1.5px solid #BFC9DA;display:grid;place-items:center;flex:none;transition:.16s}
+.ari-rules li i svg{width:10px;height:10px;stroke-width:3;color:#fff;opacity:0;transition:opacity .16s}
+.ari-rules li.on{color:#0B6B3E}
+.ari-rules li.on i{background:var(--ari-ok);border-color:var(--ari-ok)}
+.ari-rules li.on i svg{opacity:1}
+.ari-done{text-align:center;padding:8px 0}
+.ari-okc{width:72px;height:72px;margin:30px auto 0;border-radius:50%;background:#E7F7EE;display:grid;place-items:center;box-shadow:0 0 0 10px rgba(18,161,80,.07)}
+.ari-okc svg{width:34px;height:34px;color:var(--ari-ok);stroke-width:2.2}
+.ari-done .ari-title{margin-top:24px}
+.ari-done .ari-sub{max-width:36ch}
+.ari-done .ari-btn{margin-top:28px}
+.ari-foot.c{justify-content:center}
+.ari-loading{min-height:60vh;display:grid;place-items:center;color:var(--ari-sec)}
+
+/* Reset Password page illustration */
+.ari-login .scene-reset .cd{animation:ari-cd 4.8s ease-in-out infinite;opacity:0}
+.ari-login .scene-reset .cd2{animation-delay:.25s}
+.ari-login .scene-reset .cd3{animation-delay:.5s}
+.ari-login .scene-reset .cd4{animation-delay:.75s}
+.ari-login .scene-reset .cd5{animation-delay:1s}
+.ari-login .scene-reset .cd6{animation-delay:1.25s}
+@keyframes ari-cd{0%,8%{opacity:0}16%,78%{opacity:1}90%,100%{opacity:0}}
+.ari-login .scene-reset .sb{transform-box:fill-box;transform-origin:left;animation:ari-sb 4.8s ease-in-out infinite;transform:scaleX(0)}
+.ari-login .scene-reset .sb2{animation-delay:.35s}
+.ari-login .scene-reset .sb3{animation-delay:.7s}
+@keyframes ari-sb{0%,25%{transform:scaleX(0)}45%,80%{transform:scaleX(1)}95%,100%{transform:scaleX(0)}}
+.ari-login .scene-reset .lead{animation:ari-dash 4s linear infinite}
+.ari-login .scene-reset .ripple{transform-box:fill-box;transform-origin:center;animation:ari-ripple 3.6s ease-out infinite}
+.ari-login .scene-reset .lockg,.ari-login .scene-reset .okg{transition:opacity .3s ease}
+.ari-login .scene-reset .okg{opacity:0}
+.ari-art.ok .scene-reset .lockg{opacity:0}
+.ari-art.ok .scene-reset .okg{opacity:1}
+.ari-art.ok .scene-reset .cd,.ari-art.ok .scene-reset .sb{animation:none;opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.ari-login *{animation:none!important;transition:none!important}.ari-login .scene-reset .cd{opacity:1}.ari-login .scene-reset .sb{transform:none}}
