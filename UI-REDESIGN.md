@@ -29,6 +29,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
+| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label) | 🔄 [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) | 🔄 in review | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -193,6 +194,15 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - **Export all scans** (header) and **Export filtered (n)** (toolbar): CSV, one line per scan event, full mobile numbers, Excel-safe (UTF-8 BOM, formula guard). New on this page — see §3 item 12.
 - Removed because they had no handler: "More Filters", "Generate Audit Report", "View N previous events".
 
+### Customer Verify page (`pages/public-verify.tsx`): decisions so far (not in code yet)
+- **What it is (owner):** the page a customer sees after scanning the QR on a pack. ARIONTRA is a **service**: the page belongs to the **client company** (white-label). The QR link opens on the company's own domain (e.g. `companyname.com/code/<code>`, built from `companies.companyUrl`), so the customer can see that the address bar and the company website in the product details are the same. ARIONTRA appears only as a small "Verification service by ARIONTRA" line.
+- **Flow:** 0. Check the website address (arrow to the address bar; "Yes, it shows <domain>" / "No, something else" → "Don't enter your details here") → 1. Form → 2. Checking (address-bar highlight + step ticks, starting with "Website is <domain>") → 3. Result: Genuine / Scanned before / Genuine but expired / Not found.
+- **Domain check:** frontend only, uses the existing `GET /api/companies/public/by-domain?domain=<hostname>`. The green "Official website of <company>" strip shows only when the hostname belongs to that product's company; otherwise a neutral "Verification for <company>, checked by ARIONTRA".
+- **Form (owner decisions, 2026-11-23):** Full name, Mobile (+91), **Email optional**, **City + Pincode** (filled by "Use my current location", or typed). The location is sent as `"City, Pincode"` in the existing `zipCode` parameter so the server stores the right city without a backend change (see §4).
+- **Hidden (commented out, owner):** "Terminal Login" / "Admin Sign In" links, "Verify Another Package" (re-submitting counted another scan of the same code and made genuine packs look "Repeated"). Removed fake/dead items: "AES-256 BIT / Scan session" line, footer links with `href="#"`.
+- **Product details (owner):** show **every product detail entered in the admin** + the last 6 characters of the QR code. **No shipper/pallet / packing ratio** on the customer page.
+- Open: email optional makes the email OTP easy to skip; "Genuine but expired" result; mobile rule (10 digits, 6–9, +91).
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -289,6 +299,25 @@ These go beyond a pure UI change and were explicitly approved.
 - [ ] **Customer scans: pincode is stored (`zipCode`) but not returned** by `/api/codes/scans`. Add it if the page should show or filter by pincode (to be decided with the public verify page).
 - [ ] **Customer scans: no paging on the server** — `/api/codes/scans` returns every scan of the company in one response, and `scanDate` is a text field ("15 Jun 2024"), so date filtering happens in the browser. Fine for now; needs server paging + a real date column as volume grows.
 
+- [ ] **🔴 Product details must be SAVED and SHOWN — everything entered in the admin (owner requirement, 2026-11-23).**
+  - Owner rule: every product detail added in the admin must be stored in the DB and shown on the customer verify page (except packing ratio / shipper / pallet).
+  - **Entered in the admin but NEVER saved** (page state only, lost on save): **Antidote statement**, **Leaflet PDF**. Add columns to `products` + `POST/PUT /api/products` + OpenAPI.
+  - **Saved but NOT sent by the verify API** (`GET /api/codes/public/:serial`): `skuId`, `unit` (packaging type), `weightValue` + `weightUnit`, `hsnCode`, `cautionLogoUrl`, `labelPdfUrl`. Add them to the select.
+  - **Product logo is never sent:** the verify API returns `productLogoUrl` as a hard-coded SQL `null` (comment says "older deployed database"). Return `productsTable.productLogoUrl`.
+  - **Company website not sent:** add `companiesTable.companyUrl` to the verify response so the page can show "Made by … · <website>".
+  - **Company has no logo field.** The white-label page has no brand logo for the company itself; today it can only use the product logo or the company initials. Add `companies.logoUrl` (+ upload in Company settings) if the owner wants a company logo.
+  - Until this is done the redesigned page **hides** missing fields (no "N/A").
+- [ ] **🔴 Customer city is guessed wrongly by the server.** `getCityFromZip()` in `api-server/src/routes/codes.ts`:
+  - only knows 7 city names and 7 pincode prefixes;
+  - **any other 6-digit pincode is saved as "Singapore"** (e.g. 302001 Jaipur → Singapore);
+  - unknown text gets a **random city** from Mumbai / Singapore / Dubai / New Delhi / Pune (string hash);
+  - a full address uses its first comma part (often a street/area, not the city).
+  - So every city already stored in `customer_scans` (Customer Scan page, Dashboard scan map) is unreliable. Fix: accept `city` and `pincode` as separate parameters and store them as sent (or use a real pincode lookup). The redesigned page sends `"City, Pincode"` meanwhile, which the current function parses correctly. Old rows cannot be fixed.
+- [ ] **Customer email is sent but not stored** (`logCustomerScan` ignores it). Store it, or stop asking for it.
+- [ ] **Email OTP becomes optional** with the owner's "email optional" decision: a customer can skip it by leaving email empty. Decide if OTP is still needed.
+- [ ] **Custom company domains (white-label) need hosting setup:** each client domain (or subdomain) must point to the app with SSL, and `companies.companyUrl` must be filled, otherwise the QR link falls back to the ARIONTRA domain. Infra task, not UI.
+- [ ] **Every page open counts a scan:** `GET /api/codes/check/:serial` runs on page open, and the verify call writes a scan + increments the counter. A refresh or a second submit by the same customer makes a genuine pack "Repeated". Suggest counting once per code + mobile within a short window.
+
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
 - [ ] Does any device or app outside this repo (for example the mobile app in `MOBILE_API_SYNC_GUIDE.md`, or scanners and terminals) use the device-code login (`/api/auth/device/*` + `/activate`)? If yes, `/activate` must stay.
@@ -337,6 +366,7 @@ Found while redesigning. Reported here for the dev team.
   - "Deployments" and "Health" do nothing.
   - The upgrade link is hard-coded to `localhost:5000/pricing`.
   - The impersonation banner says "client admin" while the badge says "manager".
+- **Customer verify page (existing):** "Verify Another Package" re-opens the form for the same code and logs another scan; footer links (Contact Support, Privacy Policy, Report Issue) go to `#`; "SCAN SESSION #TT-…" and "AES-256 BIT" lines are decoration; "Location Access" toggle is not sent anywhere; the result screen says "Verified dynamically via TraclyTag GS1 Registry".
 - **Login status line:** "GLOBAL SYSTEM STATUS: NOMINAL" and "TZ: UTC+00:00" are hard-coded text, not real status.
 
 ---
@@ -436,3 +466,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `ec86f64` | Generate Codes form: one product field, 1 lakh limit, no double submit, level hidden |
 | 2026-11-23 | `153d495` | Mapping Code: monitoring only, admin Map wizard hidden, status popup with search + Load more |
 | 2026-11-23 | `c6aeff9` | Customer Scan Log redesign: KPI filter cards, top cities, real date range + pagination, masked mobile, export all / filtered |
+| 2026-11-23 | (docs) | Customer Verify page decisions; product details must be saved + shown; city-guess bug; verify API gaps |
