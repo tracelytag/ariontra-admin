@@ -27,6 +27,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview) | ✅ | ✅ `f05ae86` | ⏳ not yet |
 | **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz) | ✅ | ✅ `7089d69` | ⏳ not yet |
 | **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
+| **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -172,6 +173,13 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - Right rail **Request summary** (quantity, product, SKU, batch, mfg/expiry, batch status, ≈ shippers/pallets from the product's packing ratio).
 - "GS1 Standards" card and the external "Frankfurt Facility" photo commented out (owner approved).
 
+### Commit `153d495`: Mapping Code (`pages/mapping-code.tsx`) — monitoring only
+- How it works (owner): codes are printed on the line (PLC + Domino printer driven by an EXE), checked by a verify sensor, and **mapped QR → shipper → pallet on the mobile app or the mapping device**. The EXE sends the data to the admin panel. Example: 12 QR → 1 shipper, 5 shippers → 1 pallet = 60 of 5,000 QR mapped. One product can run several batches at the same time.
+- So this page **only shows the result**. The admin-side **"Map" wizard** (fake operator login with pre-filled `OP-82914` / `password123`, fake Touch/Face ID, fixed "10 QR" shipper config, camera/scanner) is **hidden** (owner decision) behind `SHOW_ADMIN_MAPPING_WIZARD = false` — code kept, not deleted.
+- List: summary boxes that follow the filters; search, product/batch filters, reset, Export CSV (was labelled XLSX); status chips (All / In progress / Not started / Fully mapped); **Group by product** (product header with totals, its batches below; single-batch products in one row) or All batches; newest first; Refresh + "Updated … ago"; expired batch tag.
+- **View status** opens the mapping status popup (the old "Mapping Audit Log", which existed but was never opened): totals, All/Mapped/Pending tabs, serial search, Load more (50 at a time). It now loads **all codes of the batch** (was capped at 5,000).
+- Date fallback "Oct 12, 2023" (fake) replaced by "—".
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -209,6 +217,7 @@ These go beyond a pure UI change and were explicitly approved.
 7. **Date fields can be typed** (`DD/MM/YYYY`) as well as picked; the calendar opens on the current month and has Today / Clear. Same date rules as before.
 8. **Searchable product dropdown** on Batches (filter + Add Batch).
 9. **"GS1 Aggregation" card hidden** on Add Batch (text was not meaningful).
+11. **Mapping Code is monitoring only** (owner): admin Map wizard hidden; status popup opened by "View status"; status chips, group by product, refresh.
 10. **Generate Codes (owner decisions, 2026-11-23):** Product + SKU in one field; Packaging Level hidden (level stays `unit`); quantity limit 1,00,000 in the form; per-run CSV download has no 5,000 cap; Run tags + newest first; GS1 Standards card and stock photo hidden.
 
 ---
@@ -259,6 +268,9 @@ These go beyond a pure UI change and were explicitly approved.
   - Until then the form accepts up to 1,00,000 but requests above 5,000 return the API error (shown as a toast).
 - [ ] **Downloading very large runs:** the CSV download now asks `/api/codes` for all codes of a run in one response (up to 1,00,000 rows). Consider streaming or paging on the server for big runs.
 - [ ] **View codes popup renders up to 5,000 barcodes at once** (`limit=5000`, unchanged). Large runs can make the browser slow. Suggest paging ("Load more") in a later UI pass or a server-side page size.
+
+- [ ] **QR → shipper → pallet links are not stored.** `codes` has only `mapped`, `mappedAt`, `mappedByUserId`, `locationId`. There is no parent/child link, so "which 12 QR are in shipper X" cannot be shown. Please confirm where the mobile app / mapping device / EXE saves the aggregation, and expose shipper/pallet counts and printed/verified counts per batch (the owner says this comes from the EXE). The Mapping page will add those columns once the API has them.
+- [ ] **Mapping status popup loads all codes of a batch in one request** (`/api/codes?batchId=…&limit=1000000`). For very large batches consider server-side paging.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -377,6 +389,7 @@ Found while redesigning. Reported here for the dev team.
    - Create a batch and check it appears in the list with the right dates.
 8h. **Generate Codes list:** same rows as `main`; a batch generated twice shows Run 1 / Run 2; newest first; batch filter shows only batches with codes; Download gives **all** codes of that run (check a run above 5,000); View popup Grid/List/columns/copy/links work and its footer download works.
 8i. **Generate Codes form:** one Product field (search by name or SKU); batch auto-select rules as before; expired batch shows the warning; quantity 0 / 1,00,001 show errors; while generating the button is disabled and pressing Enter again does nothing; on success it goes to the list. Above 5,000 the API currently returns an error (see §4).
+8j. **Mapping Code:** same numbers as `main`; chips and group/all toggle; filters change the summary boxes ("· filtered"); a product with 2+ batches shows a header row that opens/closes; Refresh reloads; **View status** opens the popup with all codes (check a batch above 5,000), tabs, serial search and Load more; no "Map" button anywhere.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -403,3 +416,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `06ac66a` | ComboBox footer count ignores the "All …" option |
 | 2026-11-23 | `7089d69` | Generate Codes list + View popup redesign; full CSV download per run |
 | 2026-11-23 | `ec86f64` | Generate Codes form: one product field, 1 lakh limit, no double submit, level hidden |
+| 2026-11-23 | `153d495` | Mapping Code: monitoring only, admin Map wizard hidden, status popup with search + Load more |
