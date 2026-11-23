@@ -29,7 +29,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
-| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ (this commit) | ⏳ not yet |
+| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -487,4 +487,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `153d495` | Mapping Code: monitoring only, admin Map wizard hidden, status popup with search + Load more |
 | 2026-11-23 | `c6aeff9` | Customer Scan Log redesign: KPI filter cards, top cities, real date range + pagination, masked mobile, export all / filtered |
 | 2026-11-23 | (docs) | Customer Verify page decisions; product details must be saved + shown; city-guess bug; verify API gaps |
-| 2026-11-23 | (this commit) | Customer Verify page redesign: white-label, website check, City + Pincode, email optional, +91 rule, English/Hindi labels |
+| 2026-11-23 | `e8cfbfa` | Customer Verify page redesign: white-label, website check, City + Pincode, email optional, +91 rule, English/Hindi labels |
