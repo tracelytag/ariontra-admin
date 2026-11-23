@@ -28,6 +28,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz) | ✅ | ✅ `7089d69` | ⏳ not yet |
 | **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
+| **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -180,6 +181,18 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - **View status** opens the mapping status popup (the old "Mapping Audit Log", which existed but was never opened): totals, All/Mapped/Pending tabs, serial search, Load more (50 at a time). It now loads **all codes of the batch** (was capped at 5,000).
 - Date fallback "Oct 12, 2023" (fake) replaced by "—".
 
+### Commit `c6aeff9`: Customer Scan Log (`pages/customer-scan.tsx`)
+- What the page is (owner): when a customer scans the QR on a product, they verify it on the public page by entering name, mobile and location. Every verification is stored. This page shows those scans so the brand can spot **repeated** and **suspicious** codes.
+- Same API as before (`GET /api/codes/scans`), one row per QR code with its scan events. No backend change.
+- **4 KPI cards that are also filters:** Scanned codes (+ total scans), Repeated (2–5 scans), Suspicious (6+), Multiple cities (the same code scanned in more than one city — derived from the events the API already returns). Cards count inside the product + date filter.
+- Thresholds are the server's own (`count > 5`, `count > 1`). Only the labels changed: the old drawer called a 2–5 count **"FAILED SCAN"**, which was wrong — now "Repeated scan".
+- **Top cities** strip from the real scan events replaces the old "Geographical Scan Distribution" map (a static picture with no data).
+- Searchable product filter, **working date range** on the last scan date (typed `DD/MM/YYYY`, quick 7/30/90 days), Reset, **real pagination** (10 per page; the old one was fixed text "1–15 of 1,248").
+- Mobile numbers **masked by default** (`98•••••210`) with a "Show numbers" toggle.
+- History drawer restyled; the made-up first-scan date "14 Jun 2024" (shown when a code had no event list) is gone.
+- **Export all scans** (header) and **Export filtered (n)** (toolbar): CSV, one line per scan event, full mobile numbers, Excel-safe (UTF-8 BOM, formula guard). New on this page — see §3 item 12.
+- Removed because they had no handler: "More Filters", "Generate Audit Report", "View N previous events".
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -217,8 +230,9 @@ These go beyond a pure UI change and were explicitly approved.
 7. **Date fields can be typed** (`DD/MM/YYYY`) as well as picked; the calendar opens on the current month and has Today / Clear. Same date rules as before.
 8. **Searchable product dropdown** on Batches (filter + Add Batch).
 9. **"GS1 Aggregation" card hidden** on Add Batch (text was not meaningful).
-11. **Mapping Code is monitoring only** (owner): admin Map wizard hidden; status popup opened by "View status"; status chips, group by product, refresh.
 10. **Generate Codes (owner decisions, 2026-11-23):** Product + SKU in one field; Packaging Level hidden (level stays `unit`); quantity limit 1,00,000 in the form; per-run CSV download has no 5,000 cap; Run tags + newest first; GS1 Standards card and stock photo hidden.
+11. **Mapping Code is monitoring only** (owner): admin Map wizard hidden; status popup opened by "View status"; status chips, group by product, refresh.
+12. **Customer Scan export (owner, 2026-11-23):** new "Export all scans" + "Export filtered" CSV buttons. Frontend only, uses data the page already loads. Also: Repeated / Suspicious / Multiple cities labels, masked mobile numbers, Top cities instead of the fake map.
 
 ---
 
@@ -271,6 +285,9 @@ These go beyond a pure UI change and were explicitly approved.
 
 - [ ] **QR → shipper → pallet links are not stored.** `codes` has only `mapped`, `mappedAt`, `mappedByUserId`, `locationId`. There is no parent/child link, so "which 12 QR are in shipper X" cannot be shown. Please confirm where the mobile app / mapping device / EXE saves the aggregation, and expose shipper/pallet counts and printed/verified counts per batch (the owner says this comes from the EXE). The Mapping page will add those columns once the API has them.
 - [ ] **Mapping status popup loads all codes of a batch in one request** (`/api/codes?batchId=…&limit=1000000`). For very large batches consider server-side paging.
+- [ ] **Customer scans: QR is sent only as the last 6 characters** (`...ABC123`), so the export cannot contain the full serial. Expose the full serial (or code id) in `/api/codes/scans` if the brand needs it in the CSV.
+- [ ] **Customer scans: pincode is stored (`zipCode`) but not returned** by `/api/codes/scans`. Add it if the page should show or filter by pincode (to be decided with the public verify page).
+- [ ] **Customer scans: no paging on the server** — `/api/codes/scans` returns every scan of the company in one response, and `scanDate` is a text field ("15 Jun 2024"), so date filtering happens in the browser. Fine for now; needs server paging + a real date column as volume grows.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -390,6 +407,7 @@ Found while redesigning. Reported here for the dev team.
 8h. **Generate Codes list:** same rows as `main`; a batch generated twice shows Run 1 / Run 2; newest first; batch filter shows only batches with codes; Download gives **all** codes of that run (check a run above 5,000); View popup Grid/List/columns/copy/links work and its footer download works.
 8i. **Generate Codes form:** one Product field (search by name or SKU); batch auto-select rules as before; expired batch shows the warning; quantity 0 / 1,00,001 show errors; while generating the button is disabled and pressing Enter again does nothing; on success it goes to the list. Above 5,000 the API currently returns an error (see §4).
 8j. **Mapping Code:** same numbers as `main`; chips and group/all toggle; filters change the summary boxes ("· filtered"); a product with 2+ batches shows a header row that opens/closes; Refresh reloads; **View status** opens the popup with all codes (check a batch above 5,000), tabs, serial search and Load more; no "Map" button anywhere.
+8k. **Customer Scan Log:** same codes and counts as `main`; each KPI card filters the table and shows as selected; Multiple cities lists only codes seen in 2+ cities; date range (type and pick, quick 7/30/90) filters by last scan; pagination moves 10 at a time; Show numbers toggles the mobile mask in the table and the drawer; History opens the drawer (2–5 scans say "Repeated scan", not "FAILED SCAN"); Export all = every scan, Export filtered = only the current filter; open the CSV in Excel and check names/cities with Hindi text.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -417,3 +435,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `7089d69` | Generate Codes list + View popup redesign; full CSV download per run |
 | 2026-11-23 | `ec86f64` | Generate Codes form: one product field, 1 lakh limit, no double submit, level hidden |
 | 2026-11-23 | `153d495` | Mapping Code: monitoring only, admin Map wizard hidden, status popup with search + Load more |
+| 2026-11-23 | `c6aeff9` | Customer Scan Log redesign: KPI filter cards, top cities, real date range + pagination, masked mobile, export all / filtered |
