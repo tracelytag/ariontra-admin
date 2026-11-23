@@ -23,6 +23,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **App frame v2** (light sidebar + workspace + user block, floating white sheet, top header removed on desktop) | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `a493ae2` | ⏳ not yet |
 | **Products list** | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `77a4be6` | ⏳ not yet |
 | **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp) | ✅ | ✅ `a2649d7` | ⏳ not yet |
+| **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR) | ✅ | ✅ `c993ada` | ⏳ not yet |
+| **Add Batch** (no edit: batches are never edited) | ✅ (same preview) | ✅ | ✅ `f05ae86` | ⏳ not yet |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -128,6 +130,27 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - The section save button "Save Tax & Physical Metrics" is no longer shown: every field in that section is locked in Edit, so it had nothing to save.
 - "Unsaved changes" badge: same logic as before (set after an upload in Edit).
 
+### Commit `5bff63a`: Shared pickers (`components/ari/pickers.tsx`)
+- **DateField:** type the date as `DD/MM/YYYY` (slashes added automatically, checked on Enter/blur) or open the calendar from the icon. The calendar keeps the same 4 steps as the old hierarchical picker (Range › Year › Month › Day) but **opens on the day view of the current month**, adds **Today** and **Clear**, and greys out dates the page's existing rule does not allow. Typed dates go through the same rule and show a clear message (e.g. "Manufacturing date can't be in the future").
+- **ComboBox:** searchable dropdown (type name or SKU, ↑ ↓ Enter Esc, count of matches).
+- **SelectMenu:** styled dropdown for short lists.
+- Small in-house components (no new npm package). Popovers render inline so the `.ari-pg` styles apply. Styles are in `ari-v2.css`.
+- `components/ui/hierarchical-date-picker.tsx` is no longer used by any page but is left in place (not deleted).
+
+### Commit `c993ada`: Batches list (`pages/production/batches.tsx`)
+- Same page header / toolbar / table / pagination pattern as Products.
+- Same data, search, product filter (now a searchable dropdown), Mfg/Expiry date range filters (now DateFields in a "Date filters" popover with chips) and Export XLSX.
+- **Status from the expiry date** (owner decision, see §3): Expired (red, expiry date also red) or Activated. Export XLSX uses the same value (`EXPIRED` / `ACTIVATED`).
+- Product column shows the SKU under the name (looked up from the products list already loaded on this page).
+- Client-side sorting + pagination (10/page). No row action: batches are never edited or deleted.
+- Static footer commented out.
+
+### Commit `f05ae86`: Add Batch (`pages/production/new-batch.tsx`)
+- Same fields, validation (zod), payload and create call. Product = searchable dropdown; Mfg/Expiry = DateField with the same rules as before (mfg not in the future, expiry not before mfg); Facility location = SelectMenu.
+- Right rail: **Selected product** (name, SKU, GTIN, MRP, Marketed by, packing ratio — from the products list already loaded) and **Batch preview** (what you typed).
+- Compliance note kept. **"GS1 Aggregation" card hidden** (commented out, owner approved): its text was not meaningful ("…cryptographically inside node 04 registers").
+- The old edit-mode code in this file is unreachable (no route, API returns 403) and is kept as it was.
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -162,6 +185,9 @@ These go beyond a pure UI change and were explicitly approved.
    - Before: every batch showed a fixed "Activated" (also in Export XLSX).
    - Now (frontend only, no DB change): expiry date before today → **Expired**, otherwise **Activated**. Only these two states (no "expiring soon").
    - Export XLSX uses the same status.
+7. **Date fields can be typed** (`DD/MM/YYYY`) as well as picked; the calendar opens on the current month and has Today / Clear. Same date rules as before.
+8. **Searchable product dropdown** on Batches (filter + Add Batch).
+9. **"GS1 Aggregation" card hidden** on Add Batch (text was not meaningful).
 
 ---
 
@@ -202,6 +228,8 @@ These go beyond a pure UI change and were explicitly approved.
   - Backend: `PUT /api/batches/:id` and `DELETE /api/batches/:id` already return 403 ("Batches cannot be edited/deleted once created").
   - Frontend: there is no edit route and no delete button. The redesigned Batches list has no edit/delete action and rows do not open anything.
   - `pages/production/new-batch.tsx` still contains old edit-mode code (section save buttons, `PUT` calls). It is unreachable (no route) and the API rejects it anyway. It is left untouched (no removal of code); the redesign only styles the Add batch form.
+
+- [ ] **Batch "Facility location" is shown but never saved** (existing behaviour): it lives only in page state and is not in the create payload. Either add it to `POST /api/batches` + DB, or hide it.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -310,6 +338,14 @@ Found while redesigning. Reported here for the dev team.
    - Only SAP description, Caution logo, Packing ratio, Product logo and Label PDF can be changed; the rest is in "Locked details".
    - Each section Save asks for the configured confirmations and saves; "Update Product" saves and returns to the list.
    - After an upload, "Unsaved changes" shows and leaving the page asks for confirmation (same as before).
+8f. **Batches list:**
+   - Search, product dropdown (type to search), Date filters (type `DD/MM/YYYY` or pick; "To" can't be before "From"), chips and Clear give the same results as on `main`.
+   - A batch whose expiry date is before today shows **Expired** (red); others **Activated**. Export XLSX shows the same.
+   - Sorting and pagination work; rows have no actions.
+8g. **Add Batch:**
+   - Submit empty: product, batch number, mfg and expiry show the existing errors.
+   - Type a future mfg date → "Manufacturing date can't be in the future"; type `31/02/2026` → "Enter a valid date"; expiry before mfg → error. Calendar greys out the same dates.
+   - Create a batch and check it appears in the list with the right dates.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -329,3 +365,7 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-22 | `a493ae2` | App frame v2: sidebar + workspace + user block, floating sheet, desktop header removed (except /reports) |
 | 2026-11-22 | `77a4be6` | Products list redesign (sorting + pagination client-side) |
 | 2026-11-22 | `a2649d7` | Add / Edit Product redesign, QR calculator, owner edit locks (packing ratio editable) |
+| 2026-11-23 | `f783ae7`, `a536ffe` | README: batch status from expiry, expired-batch validation missing (backend), batches never edited/deleted |
+| 2026-11-23 | `5bff63a` | Shared pickers: typed DateField, searchable ComboBox, SelectMenu |
+| 2026-11-23 | `c993ada` | Batches list redesign + status from expiry date |
+| 2026-11-23 | `f05ae86` | Add Batch redesign (typed dates, searchable product) |
