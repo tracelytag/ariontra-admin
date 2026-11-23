@@ -272,6 +272,7 @@ export default function NewBatch() {
                             placeholder="Choose a registered product..."
                             searchPlaceholder="Search by name or SKU..."
                             countNoun="products"
+                            countNounOne="product"
                             emptyText="No products found"
                             invalid={Boolean(errs.productId)}
                           />

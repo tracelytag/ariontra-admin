@@ -220,7 +220,7 @@ export default function Batches() {
       </span>
     ) : null;
   const productOptions = [
-    { value: "all", label: "All Products" },
+    { value: "all", label: "All Products", isAll: true },
     ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId })),
   ];
 
@@ -269,6 +269,7 @@ export default function Batches() {
               placeholder="All Products"
               searchPlaceholder="Search by name or SKU..."
               countNoun="products"
+              countNounOne="product"
               emptyText="No products found"
             />
           </div>

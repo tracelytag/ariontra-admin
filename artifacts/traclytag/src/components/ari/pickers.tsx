@@ -292,15 +292,20 @@ export interface PickOption {
   label: string;
   sub?: string;
   tag?: string;
+  /** "bad" = red tag (e.g. Expired) */
+  tagTone?: "bad";
+  /** The "All …" option: not counted in the footer */
+  isAll?: boolean;
 }
 
-export function ComboBox({ options, value, onChange, placeholder, searchPlaceholder = "Search...", countNoun = "items", emptyText = "No results found", invalid, ariaLabel, className }: {
+export function ComboBox({ options, value, onChange, placeholder, searchPlaceholder = "Search...", countNoun = "items", countNounOne, emptyText = "No results found", invalid, ariaLabel, className }: {
   options: PickOption[];
   value?: string;
   onChange: (v: string) => void;
   placeholder: string;
   searchPlaceholder?: string;
   countNoun?: string;
+  countNounOne?: string;
   emptyText?: string;
   invalid?: boolean;
   ariaLabel?: string;
@@ -327,11 +332,16 @@ export function ComboBox({ options, value, onChange, placeholder, searchPlacehol
     setOpen(false);
     onChange(v);
   };
+  // Footer count ignores the "All …" option: "3 batches" or "1 of 3 batches"
+  const realTotal = options.filter((o) => !o.isAll).length;
+  const realShown = list.filter((o) => !o.isAll).length;
+  const noun = (n: number) => (n === 1 ? countNounOne || countNoun : countNoun);
+  const footer = realShown === realTotal ? `${realTotal} ${noun(realTotal)}` : `${realShown} of ${realTotal} ${countNoun}`;
   return (
     <div className={cn("pkr", open && "open", className)} ref={wrap}>
       <button type="button" className={cn("in trg", invalid && "bad")} onClick={() => { setQ(""); setOpen(!open); }} aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}>
         {cur ? (
-          <span className="v cv"><b>{cur.label}</b>{cur.sub && <i>{cur.sub}</i>}</span>
+          <span className="v cv"><b>{cur.label}</b>{cur.tag && <em className={cn("pk-tag", cur.tagTone)}>{cur.tag}</em>}{cur.sub && <i>{cur.sub}</i>}</span>
         ) : (
           <span className="phd">{placeholder}</span>
         )}
@@ -357,7 +367,7 @@ export function ComboBox({ options, value, onChange, placeholder, searchPlacehol
             {list.length ? (
               list.map((o, i) => (
                 <button type="button" role="option" aria-selected={o.value === value} key={o.value} className={cn("cb-o", o.value === value && "sel", i === act && "act")} onMouseEnter={() => setAct(i)} onClick={() => pick(o.value)}>
-                  <span><b>{o.label}</b>{o.sub && <i>{o.sub}</i>}</span>
+                  <span><b>{o.label}{o.tag && <em className={cn("pk-tag", o.tagTone)}>{o.tag}</em>}</b>{o.sub && <i>{o.sub}</i>}</span>
                   {o.value === value && <Check />}
                 </button>
               ))
@@ -365,7 +375,7 @@ export function ComboBox({ options, value, onChange, placeholder, searchPlacehol
               <div className="cb-e">{emptyText}</div>
             )}
           </div>
-          <div className="cb-f">{list.length} of {options.length} {countNoun}</div>
+          <div className="cb-f">{footer}</div>
         </div>
       )}
     </div>
