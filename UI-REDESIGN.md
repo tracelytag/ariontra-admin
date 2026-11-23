@@ -201,7 +201,10 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - **Form (owner decisions, 2026-11-23):** Full name, Mobile (+91), **Email optional**, **City + Pincode** (filled by "Use my current location", or typed). The location is sent as `"City, Pincode"` in the existing `zipCode` parameter so the server stores the right city without a backend change (see §4).
 - **Hidden (commented out, owner):** "Terminal Login" / "Admin Sign In" links, "Verify Another Package" (re-submitting counted another scan of the same code and made genuine packs look "Repeated"). Removed fake/dead items: "AES-256 BIT / Scan session" line, footer links with `href="#"`.
 - **Product details (owner):** show **every product detail entered in the admin** + the last 6 characters of the QR code. **No shipper/pallet / packing ratio** on the customer page.
-- Open: email optional makes the email OTP easy to skip; "Genuine but expired" result; mobile rule (10 digits, 6–9, +91).
+- **Owner decisions (2026-11-23):**
+  - Email optional is accepted, knowing the email OTP can then be skipped by leaving email empty (OTP asked only when an email is typed and the setting is ON).
+  - **No separate "expired" result screen** (removed from the design). The page shows the expiry / best-before date as it does today.
+  - **Mobile:** 10 digits starting with 6–9, fixed "+91" prefix (same rule as Company Registration). The number is sent without "+91".
 
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
@@ -314,7 +317,7 @@ These go beyond a pure UI change and were explicitly approved.
   - a full address uses its first comma part (often a street/area, not the city).
   - So every city already stored in `customer_scans` (Customer Scan page, Dashboard scan map) is unreliable. Fix: accept `city` and `pincode` as separate parameters and store them as sent (or use a real pincode lookup). The redesigned page sends `"City, Pincode"` meanwhile, which the current function parses correctly. Old rows cannot be fixed.
 - [ ] **Customer email is sent but not stored** (`logCustomerScan` ignores it). Store it, or stop asking for it.
-- [ ] **Email OTP becomes optional** with the owner's "email optional" decision: a customer can skip it by leaving email empty. Decide if OTP is still needed.
+- [ ] **Email OTP can be skipped** (owner accepted "email optional"): OTP only runs when an email is typed. If OTP must protect every scan, the backend needs another factor (e.g. mobile OTP).
 - [ ] **Custom company domains (white-label) need hosting setup:** each client domain (or subdomain) must point to the app with SSL, and `companies.companyUrl` must be filled, otherwise the QR link falls back to the ARIONTRA domain. Infra task, not UI.
 - [ ] **Every page open counts a scan:** `GET /api/codes/check/:serial` runs on page open, and the verify call writes a scan + increments the counter. A refresh or a second submit by the same customer makes a genuine pack "Repeated". Suggest counting once per code + mobile within a short window.
 
