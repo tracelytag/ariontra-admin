@@ -25,6 +25,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp) | ✅ | ✅ `a2649d7` | ⏳ not yet |
 | **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR) | ✅ | ✅ `c993ada` | ⏳ not yet |
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview) | ✅ | ✅ `f05ae86` | ⏳ not yet |
+| **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz) | ✅ | ✅ `7089d69` | ⏳ not yet |
+| **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -151,6 +153,25 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - Compliance note kept. **"GS1 Aggregation" card hidden** (commented out, owner approved): its text was not meaningful ("…cryptographically inside node 04 registers").
 - The old edit-mode code in this file is unreachable (no route, API returns 403) and is kept as it was.
 
+### Commit `7089d69`: Generate Codes list + View popup (`pages/production/codes.tsx`)
+- How it works (owner): codes are always generated **per batch**; one batch can be generated several times (e.g. 500 today, 700 later). Each generation is its **own row** with its date and time.
+- Same report data, search, product/batch filters, reset, per-row View and Download, summary export.
+- **Run tag:** when a batch has more than one generation, its rows show "Run 1", "Run 2"… (oldest = Run 1). Default order is **newest first**; columns are sortable. 10 rows per page.
+- Search label now says what it searches ("product, SKU or batch no."). Batch filter lists **only batches that already have generated codes** (and only the chosen product's). Expired batches show a red tag.
+- Summary export button now says **Export CSV** (it always produced a CSV).
+- **Download per run = all codes** (owner decision): was capped at 5,000 (`limit=5000`); now asks for the run's total. The `/codes` API has no upper cap. Only the clicked run shows a spinner ("Preparing CSV…").
+- View popup restyled (same Data Matrix rendering, GS1 text, copy, verification links, Grid/List, columns slider). Header shows the run and generation time; footer has **Download all N codes (CSV)**.
+- The unused "Generate New" dialog code in this file is left untouched.
+
+### Commit `ec86f64`: Generate Codes form (`pages/production/generate-codes.tsx`)
+- **Product Name + SKU ID merged into one searchable field** (both always set the same `productId`). Same product↔batch sync rules (single batch auto-selected; choosing a batch selects its product).
+- Batch list shows each batch's expiry; expired batches have a red tag and a **warning** is shown if one is picked (not blocked — see §4).
+- **Quantity limit 1,00,000** per request (owner decision; was 50,000 in the form).
+- **Packaging Level hidden** (owner decision). Requests keep the default level `unit`.
+- **No double submit:** while the request runs, the button shows "Generating…", Cancel and the form are disabled, a status box explains it, and a second submit (e.g. Enter) is ignored.
+- Right rail **Request summary** (quantity, product, SKU, batch, mfg/expiry, batch status, ≈ shippers/pallets from the product's packing ratio).
+- "GS1 Standards" card and the external "Frankfurt Facility" photo commented out (owner approved).
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -188,6 +209,7 @@ These go beyond a pure UI change and were explicitly approved.
 7. **Date fields can be typed** (`DD/MM/YYYY`) as well as picked; the calendar opens on the current month and has Today / Clear. Same date rules as before.
 8. **Searchable product dropdown** on Batches (filter + Add Batch).
 9. **"GS1 Aggregation" card hidden** on Add Batch (text was not meaningful).
+10. **Generate Codes (owner decisions, 2026-11-23):** Product + SKU in one field; Packaging Level hidden (level stays `unit`); quantity limit 1,00,000 in the form; per-run CSV download has no 5,000 cap; Run tags + newest first; GS1 Standards card and stock photo hidden.
 
 ---
 
@@ -230,6 +252,13 @@ These go beyond a pure UI change and were explicitly approved.
   - `pages/production/new-batch.tsx` still contains old edit-mode code (section save buttons, `PUT` calls). It is unreachable (no route) and the API rejects it anyway. It is left untouched (no removal of code); the redesign only styles the Add batch form.
 
 - [ ] **Batch "Facility location" is shown but never saved** (existing behaviour): it lives only in page state and is not in the create payload. Either add it to `POST /api/batches` + DB, or hide it.
+
+- [ ] **Code generation limit: API allows only 5,000 per request (important).**
+  - `lib/api-spec` (`GenerateCodesBody.quantity.maximum: 5000`) and the generated `generateCodesBodyQuantityMax = 5000`. The old form said 50,000, so anything above 5,000 already failed.
+  - Owner wants **1,00,000 per request**. Needed: raise the max in the OpenAPI spec (regenerate clients) and **insert codes in chunks** in `POST /api/codes` (e.g. 5,000 rows per insert) — one insert of 1,00,000 rows exceeds PostgreSQL's 65,535 bind-parameter limit and will fail.
+  - Until then the form accepts up to 1,00,000 but requests above 5,000 return the API error (shown as a toast).
+- [ ] **Downloading very large runs:** the CSV download now asks `/api/codes` for all codes of a run in one response (up to 1,00,000 rows). Consider streaming or paging on the server for big runs.
+- [ ] **View codes popup renders up to 5,000 barcodes at once** (`limit=5000`, unchanged). Large runs can make the browser slow. Suggest paging ("Load more") in a later UI pass or a server-side page size.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -346,6 +375,8 @@ Found while redesigning. Reported here for the dev team.
    - Submit empty: product, batch number, mfg and expiry show the existing errors.
    - Type a future mfg date → "Manufacturing date can't be in the future"; type `31/02/2026` → "Enter a valid date"; expiry before mfg → error. Calendar greys out the same dates.
    - Create a batch and check it appears in the list with the right dates.
+8h. **Generate Codes list:** same rows as `main`; a batch generated twice shows Run 1 / Run 2; newest first; batch filter shows only batches with codes; Download gives **all** codes of that run (check a run above 5,000); View popup Grid/List/columns/copy/links work and its footer download works.
+8i. **Generate Codes form:** one Product field (search by name or SKU); batch auto-select rules as before; expired batch shows the warning; quantity 0 / 1,00,001 show errors; while generating the button is disabled and pressing Enter again does nothing; on success it goes to the list. Above 5,000 the API currently returns an error (see §4).
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -369,3 +400,6 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `5bff63a` | Shared pickers: typed DateField, searchable ComboBox, SelectMenu |
 | 2026-11-23 | `c993ada` | Batches list redesign + status from expiry date |
 | 2026-11-23 | `f05ae86` | Add Batch redesign (typed dates, searchable product) |
+| 2026-11-23 | `06ac66a` | ComboBox footer count ignores the "All …" option |
+| 2026-11-23 | `7089d69` | Generate Codes list + View popup redesign; full CSV download per run |
+| 2026-11-23 | `ec86f64` | Generate Codes form: one product field, 1 lakh limit, no double submit, level hidden |
