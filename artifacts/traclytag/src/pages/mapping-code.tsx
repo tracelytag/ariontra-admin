@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { Link } from "wouter";
 import { 
   ChevronRight, Search, Filter, Download, Eye, ChevronLeft, QrCode, Maximize2, Loader2,
   Lock, EyeOff, ShieldCheck, Fingerprint, Smartphone, CheckCircle2, AlertCircle, ArrowRight, Printer, Check,
-  Camera, Volume2, RefreshCw, Wifi, Keyboard, ClipboardList, Info, Clock, CheckCircle, ChevronDown, SlidersHorizontal
+  Camera, Volume2, RefreshCw, Wifi, Keyboard, ClipboardList, Info, Clock, CheckCircle, ChevronDown, SlidersHorizontal, RotateCcw
 } from "lucide-react";
+import { ComboBox } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -17,6 +19,11 @@ import {
   getGetProductReportQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+
+// Admin-side mapping wizard is not shown (mapping happens on the mobile app / device). Set to true to bring it back.
+const SHOW_ADMIN_MAPPING_WIZARD = false;
+const V2_PER_PAGE = 10;
+const DETAIL_PAGE = 50;
 
 export default function MappingCode() {
   const queryClient = useQueryClient();
@@ -41,6 +48,20 @@ export default function MappingCode() {
   const [detailCodesList, setDetailCodesList] = useState<any[]>([]);
   const [loadingDetailCodes, setLoadingDetailCodes] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "mapped" | "pending">("all");
+  // v2 presentation state
+  const [statusFilter, setStatusFilter] = useState<"all" | "progress" | "none" | "full">("all");
+  const [groupByProduct, setGroupByProduct] = useState(true);
+  const [closedGroups, setClosedGroups] = useState<Record<number, boolean>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(() => new Date());
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const [detailRow, setDetailRow] = useState<any | null>(null);
+  const [detailSearch, setDetailSearch] = useState("");
+  const [detailShown, setDetailShown] = useState(DETAIL_PAGE);
 
   // Wizard state
   const [isWizardOpen, setIsWizardOpen] = useState(false);
@@ -350,8 +371,11 @@ export default function MappingCode() {
     setDetailBatchNumber(batchNumber);
     setLoadingDetailCodes(true);
     setActiveTab("all");
+    setDetailSearch("");
+    setDetailShown(DETAIL_PAGE);
     try {
-      const response = await fetch(`/api/codes?batchId=${batchId}&limit=5000`);
+      // Owner decision (2026-11-23): load ALL codes of the batch (was capped at 5,000). The list shows them in pages ("Load more").
+      const response = await fetch(`/api/codes?batchId=${batchId}&limit=1000000`);
       if (!response.ok) throw new Error("Failed to fetch codes");
       const codes = await response.json();
       setDetailCodesList(codes || []);
@@ -425,379 +449,419 @@ export default function MappingCode() {
     toast.success("Mapping code report exported successfully");
   };
 
-  return (
-    <div className="space-y-6 font-sans text-midnight-navy">
-      {/* Page Header */}
-      <div className="flex items-end justify-between mb-8">
-        <div>
-          <nav className="flex items-center gap-2 text-outline font-bold text-[10px] mb-2 uppercase tracking-widest text-[#737686]">
-            <span>INDUSTRIAL PANEL</span>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-safety-blue">MAPPING CODE</span>
-          </nav>
-          <h2 className="text-3xl font-bold tracking-tight">Mapping Code Module</h2>
-          <p className="text-sm text-slate-500 mt-1">Manage and audit QR code mapping across production batches.</p>
-        </div>
-      </div>
+  // ---------- v2 presentation: monitoring only (owner decision 2026-11-23) ----------
+  // Mapping (QR → shipper → pallet) happens on the mobile app / mapping device at the line.
+  // This page shows the result. The admin "Map" wizard below is kept in code but not shown.
+  const nfmt = new Intl.NumberFormat("en-IN");
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const batchOf = (id: number) => (batches as any[]).find((b) => b.id === id);
+  const isExpiredBatch = (id: number) => {
+    const b = batchOf(id);
+    return Boolean(b?.expiryDate && String(b.expiryDate).slice(0, 10) < todayIso);
+  };
+  const skuOf = (productId: number) => (products as any[]).find((p) => p.id === productId)?.skuId || "";
+  const pctOf = (r: any) => (r.total ? Math.round((r.mapped / r.total) * 100) : 0);
+  const statusOk = (r: any) => {
+    const p = pctOf(r);
+    return statusFilter === "all" || (statusFilter === "full" ? p === 100 : statusFilter === "none" ? Number(r.mapped) === 0 : p > 0 && p < 100);
+  };
+  const v2Rows = [...filteredReport.filter(statusOk)].sort((x: any, y: any) => String(y.createdAt || "").localeCompare(String(x.createdAt || "")));
+  const totals = v2Rows.reduce((acc: any, r: any) => ({ t: acc.t + Number(r.total || 0), m: acc.m + Number(r.mapped || 0) }), { t: 0, m: 0 });
+  const totalPct = totals.t ? Math.round((totals.m / totals.t) * 100) : 0;
+  const isFiltered = Boolean(searchTerm) || filterProductId !== "all" || filterBatchId !== "all" || statusFilter !== "all";
+  const groupsAll = (() => {
+    const g: { productId: number; name: string; rows: any[] }[] = [];
+    v2Rows.forEach((r: any) => {
+      let x = g.find((y) => y.productId === r.productId);
+      if (!x) g.push((x = { productId: r.productId, name: r.productName, rows: [] }));
+      x.rows.push(r);
+    });
+    return g;
+  })();
+  const units = groupByProduct ? groupsAll : v2Rows;
+  const v2Pages = Math.max(1, Math.ceil(units.length / V2_PER_PAGE));
+  const v2Page = Math.min(currentPage, v2Pages);
+  const pageUnits = units.slice((v2Page - 1) * V2_PER_PAGE, v2Page * V2_PER_PAGE);
+  const chipCount = (k: string) =>
+    (filteredReport as any[]).filter((r) => {
+      const p = pctOf(r);
+      return k === "all" || (k === "full" ? p === 100 : k === "none" ? Number(r.mapped) === 0 : p > 0 && p < 100);
+    }).length;
+  const fmtGen = (d?: string) => {
+    if (!d) return "—";
+    const x = new Date(d);
+    return isNaN(x.getTime()) ? "—" : x.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  };
+  const Progress = ({ r }: { r: { total: number; mapped: number } }) => {
+    const p = r.total ? Math.round((r.mapped / r.total) * 100) : 0;
+    const full = p === 100;
+    return (
+      <>
+        <div className={cn("prg", full && "full")}><i style={{ width: `${p}%` }} /></div>
+        <span className={cn("pct", full && "full")}>{full && <Check />}{p}%</span>
+      </>
+    );
+  };
+  const statusBtn = (r: any) => (
+    <div className="ra on">
+      <button type="button" className="btn2 sm" title="See which codes are mapped or pending" onClick={(e) => { e.stopPropagation(); setDetailRow(r); handleViewDetails(r.batchId, r.batchNumber); }}>
+        <Eye /> View status
+      </button>
+    </div>
+  );
+  const batchCell = (r: any, small?: boolean) => (
+    <>
+      <span className={cn("bno", small && "sm")}>{r.batchNumber}</span>
+      {isExpiredBatch(r.batchId) && <span className="pill bad sm">Expired</span>}
+    </>
+  );
+  const rowKey = (r: any) => `${r.batchId}|${r.createdAt || ""}`;
+  const productOptions = [{ value: "all", label: "All Products", isAll: true }, ...(products as any[]).map((p) => ({ value: p.id.toString(), label: p.name, sub: p.skuId }))];
+  const batchOptions = [
+    { value: "all", label: "All Batches", isAll: true },
+    ...(batches as any[])
+      .filter((b) => filterProductId === "all" || b.productId?.toString() === filterProductId)
+      .map((b) => ({ value: b.id.toString(), label: b.batchNumber, tag: isExpiredBatch(b.id) ? "Expired" : undefined, tagTone: "bad" as const })),
+  ];
+  const resetAll = () => {
+    setSearchTerm("");
+    setFilterProductId("all");
+    setFilterBatchId("all");
+    setStatusFilter("all");
+    setCurrentPage(1);
+  };
+  const doRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await queryClient.invalidateQueries({ queryKey: getGetProductReportQueryKey() });
+      setUpdatedAt(new Date());
+    } finally {
+      setRefreshing(false);
+    }
+  };
+  const updatedLabel = (() => {
+    const mins = Math.floor((nowTick - updatedAt.getTime()) / 60000);
+    return mins < 1 ? "just now" : mins === 1 ? "1 min ago" : `${mins} min ago`;
+  })();
 
-      {/* Filter Container matching design */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 flex flex-wrap items-end gap-4 shadow-sm">
-        <div className="flex-1 min-w-[240px]">
-          <label className="font-bold text-[10px] text-[#737686] mb-1.5 block uppercase tracking-wider">
-            SEARCH PRODUCTS/BATCHES
-          </label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737686] h-4 w-4" />
-            <Input
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 pl-9 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-safety-blue focus:bg-white outline-none transition-all h-10 shadow-none"
-              placeholder="Filter by name or ID..."
+  return (
+    <div className="ari-pg sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
+
+      <header className="ph ent">
+        <nav className="bc" aria-label="Breadcrumb">
+          <a href="#">Production</a>
+          <ChevronRight />
+          <span>Mapping code</span>
+        </nav>
+        <div className="ph-r">
+          <div>
+            <h1>Mapping Code</h1>
+            <p>Track how many QR codes of each batch are mapped into shippers and pallets.</p>
+          </div>
+          <div className="ph-a">
+            <span className="upd">{refreshing ? "Refreshing…" : `Updated ${updatedLabel}`}</span>
+            <button type="button" className="btn2" onClick={doRefresh} disabled={refreshing}>
+              {refreshing ? <span className="spin" /> : <RefreshCw />} Refresh
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section className="body ent">
+        {!isLoadingReport && v2Rows.length > 0 && (
+          <div className="kp">
+            <div><span>Total QR codes{isFiltered ? " · filtered" : ""}</span><b>{nfmt.format(totals.t)}</b></div>
+            <div><span>Mapped</span><b className="ok">{nfmt.format(totals.m)}</b></div>
+            <div><span>Remaining</span><b className="wa">{nfmt.format(totals.t - totals.m)}</b></div>
+            <div><span>Overall mapped</span><b>{totalPct}%</b><div className="prg"><i style={{ width: `${totalPct}%` }} /></div></div>
+          </div>
+        )}
+
+        <div className="tb">
+          <label className="srch">
+            <Search />
+            <input
+              type="text"
+              placeholder="Search by product or batch no..."
               value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              aria-label="Search by product or batch"
+            />
+          </label>
+          <div className="tbp">
+            <ComboBox
+              ariaLabel="Product"
+              options={productOptions}
+              value={filterProductId}
+              onChange={(v) => { setFilterProductId(v); setFilterBatchId("all"); setCurrentPage(1); }}
+              placeholder="All Products"
+              searchPlaceholder="Search by name or SKU..."
+              countNoun="products"
+              countNounOne="product"
+              emptyText="No products found"
             />
           </div>
-        </div>
-
-        <div className="w-[200px]">
-          <label className="font-bold text-[10px] text-[#737686] mb-1.5 block uppercase tracking-wider">
-            PRODUCT NAME
-          </label>
-          <div className="relative">
-            <select 
-              value={filterProductId}
-              onChange={(e) => {
-                setFilterProductId(e.target.value);
-                setFilterBatchId("all");
-                setCurrentPage(1);
-              }}
-              className="w-full appearance-none bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 pl-3 pr-8 text-sm text-slate-800 focus:border-safety-blue focus:bg-white outline-none transition-all h-10 cursor-pointer"
-            >
-              <option value="all">All Products</option>
-              {products.map(p => (
-                <option key={p.id} value={p.id.toString()}>{p.name}</option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737686] h-4 w-4 pointer-events-none" />
-          </div>
-        </div>
-
-        <div className="w-[200px]">
-          <label className="font-bold text-[10px] text-[#737686] mb-1.5 block uppercase tracking-wider">
-            BATCH NAME
-          </label>
-          <div className="relative">
-            <select 
+          <div className="tbp">
+            <ComboBox
+              ariaLabel="Batch"
+              options={batchOptions}
               value={filterBatchId}
-              onChange={(e) => {
-                setFilterBatchId(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full appearance-none bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 pl-3 pr-8 text-sm text-slate-800 focus:border-safety-blue focus:bg-white outline-none transition-all h-10 cursor-pointer"
-            >
-              <option value="all">All Batches</option>
-              {batches
-                .filter(b => filterProductId === "all" || b.productId?.toString() === filterProductId)
-                .map(b => (
-                  <option key={b.id} value={b.id.toString()}>{b.batchNumber}</option>
-                ))
-              }
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737686] h-4 w-4 pointer-events-none" />
+              onChange={(v) => { setFilterBatchId(v); setCurrentPage(1); }}
+              placeholder="All Batches"
+              searchPlaceholder="Search batch no..."
+              countNoun="batches"
+              countNounOne="batch"
+              emptyText="No batches found"
+            />
+          </div>
+          <button type="button" className="btn2" onClick={resetAll} title="Reset Filters"><RotateCcw /> Reset</button>
+          <span className="sp" />
+          <button type="button" className="btn2" onClick={handleExportXLSX}>
+            <Download /> <span>Export CSV ({filteredReport.length})</span>
+          </button>
+        </div>
+
+        <div className="fbar">
+          <div className="chips2" role="group" aria-label="Mapping status">
+            {([["all", "All"], ["progress", "In progress"], ["none", "Not started"], ["full", "Fully mapped"]] as const).map(([k, t]) => (
+              <button type="button" key={k} className={cn(statusFilter === k && "on")} onClick={() => { setStatusFilter(k); setCurrentPage(1); }}>
+                {t} <em>{chipCount(k)}</em>
+              </button>
+            ))}
+          </div>
+          <div className="sg sm" role="group" aria-label="View">
+            <button type="button" className={cn(groupByProduct && "on")} onClick={() => { setGroupByProduct(true); setCurrentPage(1); }}>Group by product</button>
+            <button type="button" className={cn(!groupByProduct && "on")} onClick={() => { setGroupByProduct(false); setCurrentPage(1); }}>All batches</button>
           </div>
         </div>
 
-        <Button 
-          variant="outline" 
-          onClick={() => {
-            setSearchTerm("");
-            setFilterProductId("all");
-            setFilterBatchId("all");
-            setCurrentPage(1);
-          }}
-          title="Reset Filters"
-          className="h-10 w-10 p-0 border border-[#E2E8F0] rounded-lg hover:bg-slate-50 flex items-center justify-center shrink-0 cursor-pointer"
-        >
-          <SlidersHorizontal className="h-4 w-4 text-[#434655]" />
-        </Button>
-
-        <Button 
-          variant="outline" 
-          onClick={handleExportXLSX}
-          className="flex items-center gap-2 h-10 px-4 border border-[#E2E8F0] rounded-lg font-bold text-midnight-navy hover:bg-slate-50 ml-auto shrink-0 cursor-pointer"
-        >
-          <Download className="h-4 w-4" />
-          Export XLSX
-        </Button>
-      </div>
-
-      {/* Table Container */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="tw">
+          <table className="tbl">
             <thead>
-              <tr className="border-b border-[#E2E8F0]">
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">PRODUCT NAME</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">BATCH NAME</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">GENERATE DATE</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-right">TOTAL QR</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-right">MAPPED QR</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-right">REMAINING QR</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-center">EFFICIENCY</th>
-                <th className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-right">ACTION</th>
+              <tr>
+                {groupByProduct ? <th>Product / batch</th> : (<><th>Product · SKU</th><th>Batch</th></>)}
+                <th>Generated</th>
+                <th className="r">Total QR</th>
+                <th className="r">Mapped</th>
+                <th className="r">Remaining</th>
+                <th>Mapped %</th>
+                <th className="r"><span className="vh">Actions</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody>
               {isLoadingReport ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td colSpan={groupByProduct ? 7 : 8}><span className="sk" style={{ width: "60%" }} /></td>
+                  </tr>
+                ))
+              ) : (reportData as any[]).length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-safety-blue" />
+                  <td colSpan={groupByProduct ? 7 : 8} className="et">
+                    <div className="empty">
+                      <div className="ei"><QrCode /></div>
+                      <p>No codes generated yet</p>
+                      <span>Once codes are generated and mapped on the line, batches show up here.</span>
+                    </div>
                   </td>
                 </tr>
-              ) : paginatedReport.length === 0 ? (
+              ) : pageUnits.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-slate-500 text-sm">
-                    No active batch serialization data found matching criteria.
+                  <td colSpan={groupByProduct ? 7 : 8} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No active batch serialization data found matching criteria.</p>
+                      <span>Try a different search, status or reset the filters.</span>
+                      <button type="button" className="btn2" onClick={resetAll}><RotateCcw /> Reset filters</button>
+                    </div>
                   </td>
                 </tr>
-              ) : (
-                paginatedReport.map((row) => {
-                  const efficiency = row.total ? Math.round((row.mapped / row.total) * 100) : 0;
-                  const isFull = efficiency === 100;
+              ) : groupByProduct ? (
+                (pageUnits as typeof groupsAll).map((g) => {
+                  if (g.rows.length === 1) {
+                    const r = g.rows[0];
+                    return (
+                      <tr key={rowKey(r)} className="one">
+                        <td>
+                          <div className="nm">
+                            <span className="gsp" />
+                            <div><b>{r.productName}</b><span className="sku">{skuOf(r.productId)}{skuOf(r.productId) ? " · " : ""}{batchCell(r, true)}</span></div>
+                          </div>
+                        </td>
+                        <td><span className="muted">{fmtGen(r.createdAt)}</span></td>
+                        <td className="r"><span className="qn">{nfmt.format(Number(r.total))}</span></td>
+                        <td className="r"><b>{nfmt.format(Number(r.mapped))}</b></td>
+                        <td className="r rem">{nfmt.format(Number(r.total) - Number(r.mapped))}</td>
+                        <td><Progress r={r} /></td>
+                        <td>{statusBtn(r)}</td>
+                      </tr>
+                    );
+                  }
+                  const t = g.rows.reduce((a, r) => a + Number(r.total || 0), 0);
+                  const m = g.rows.reduce((a, r) => a + Number(r.mapped || 0), 0);
+                  const open = !closedGroups[g.productId];
+                  const latest = g.rows.map((r) => String(r.createdAt || "")).sort().pop();
                   return (
-                    <tr key={row.batchId} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-6 py-4.5 text-sm font-bold text-slate-900 leading-tight">
-                        {row.productName}
-                      </td>
-                      <td className="px-6 py-4.5 text-sm font-normal text-slate-800">
-                        {row.batchNumber}
-                      </td>
-                      <td className="px-6 py-4.5 text-sm text-slate-600 whitespace-nowrap">
-                        {formatGenerateDate(row.createdAt)}
-                      </td>
-                      <td className="px-6 py-4.5 text-sm text-right font-medium text-slate-900">
-                        {Number(row.total).toLocaleString()}
-                      </td>
-                      <td className="px-6 py-4.5 text-sm text-right font-bold text-emerald-600">
-                        {Number(row.mapped).toLocaleString()}
-                      </td>
-                      <td className={`px-6 py-4.5 text-sm text-right font-bold ${row.unmapped > 0 ? 'text-rose-500' : 'text-slate-900'}`}>
-                        {Number(row.unmapped).toLocaleString()}
-                      </td>
-                      <td className="px-6 py-4.5 text-center">
-                        <div className="w-14 h-1.5 bg-slate-200/80 rounded-full overflow-hidden mx-auto flex">
-                          <div 
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              isFull 
-                                ? 'bg-emerald-500' 
-                                : efficiency >= 50 
-                                  ? 'bg-amber-500' 
-                                  : 'bg-safety-blue'
-                            }`}
-                            style={{ width: `${Math.max(efficiency, efficiency > 0 ? 10 : 0)}%` }}
-                          />
-                        </div>
-                      </td>
-                      <td className="px-6 py-4.5 text-right">
-                        <div className="flex justify-end items-center gap-1.5">
-                          <button 
-                            type="button"
-                            className="p-1.5 text-slate-400 hover:text-safety-blue transition-colors cursor-pointer rounded-lg hover:bg-slate-100"
-                            title="Start scan mapping process"
-                            onClick={() => {
-                              setSelectedRow({
-                                product: row.productName,
-                                batch: row.batchNumber,
-                                batchId: row.batchId,
-                                total: row.total,
-                                mapped: row.mapped
-                              });
-                              setWizardStep("login");
-                              setIsWizardOpen(true);
-                            }}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                    <Fragment key={g.productId}>
+                      <tr className={cn("gh", open && "open")} onClick={() => setClosedGroups((c) => ({ ...c, [g.productId]: !c[g.productId] }))}>
+                        <td>
+                          <div className="nm">
+                            <button type="button" className="gt" aria-expanded={open} title={open ? "Hide batches" : "Show batches"}><ChevronRight /></button>
+                            <div><b>{g.name}</b><span className="sku">{skuOf(g.productId)} · {g.rows.length} batches</span></div>
+                          </div>
+                        </td>
+                        <td><span className="muted">Latest {fmtGen(latest)}</span></td>
+                        <td className="r"><span className="qn">{nfmt.format(t)}</span></td>
+                        <td className="r"><b>{nfmt.format(m)}</b></td>
+                        <td className="r rem">{nfmt.format(t - m)}</td>
+                        <td><Progress r={{ total: t, mapped: m }} /></td>
+                        <td />
+                      </tr>
+                      {open &&
+                        g.rows.map((r) => (
+                          <tr key={rowKey(r)} className="ch">
+                            <td><span className="tree" />{batchCell(r)}</td>
+                            <td><span className="muted">{fmtGen(r.createdAt)}</span></td>
+                            <td className="r"><span className="qn">{nfmt.format(Number(r.total))}</span></td>
+                            <td className="r">{nfmt.format(Number(r.mapped))}</td>
+                            <td className="r rem">{nfmt.format(Number(r.total) - Number(r.mapped))}</td>
+                            <td><Progress r={r} /></td>
+                            <td>{statusBtn(r)}</td>
+                          </tr>
+                        ))}
+                    </Fragment>
                   );
                 })
+              ) : (
+                (pageUnits as any[]).map((r) => (
+                  <tr key={rowKey(r)}>
+                    <td><div className="nm"><div><b>{r.productName}</b><span className="sku">{skuOf(r.productId)}</span></div></div></td>
+                    <td>{batchCell(r)}</td>
+                    <td><span className="muted">{fmtGen(r.createdAt)}</span></td>
+                    <td className="r"><span className="qn">{nfmt.format(Number(r.total))}</span></td>
+                    <td className="r">{nfmt.format(Number(r.mapped))}</td>
+                    <td className="r rem">{nfmt.format(Number(r.total) - Number(r.mapped))}</td>
+                    <td><Progress r={r} /></td>
+                    <td>{statusBtn(r)}</td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
+
+          {!isLoadingReport && units.length > 0 && (
+            <div className="pgr">
+              <span>
+                Showing <b>{(v2Page - 1) * V2_PER_PAGE + 1}–{Math.min(units.length, v2Page * V2_PER_PAGE)}</b> of <b>{units.length}</b> {groupByProduct ? "products" : "batches"}
+              </span>
+              <div className="pgb">
+                <button type="button" className="pgn" disabled={v2Page === 1} onClick={() => setCurrentPage(v2Page - 1)} title="Previous"><ChevronLeft /></button>
+                {Array.from({ length: v2Pages }, (_, i) => i + 1)
+                  .filter((n) => v2Pages <= 7 || n === 1 || n === v2Pages || Math.abs(n - v2Page) <= 1)
+                  .map((n, i, arr) => (
+                    <Fragment key={n}>
+                      {i > 0 && n - arr[i - 1] > 1 && <span className="pge">…</span>}
+                      <button type="button" className={cn("pgn", n === v2Page && "on")} onClick={() => setCurrentPage(n)} aria-current={n === v2Page ? "page" : undefined}>{n}</button>
+                    </Fragment>
+                  ))}
+                <button type="button" className="pgn" disabled={v2Page === v2Pages} onClick={() => setCurrentPage(v2Page + 1)} title="Next"><ChevronRight /></button>
+              </div>
+            </div>
+          )}
         </div>
+        <p className="srcn"><Info /> Mapping (QR → shipper → pallet) is done on the mobile app or the mapping device at the line. This page shows the result.</p>
+      </section>
 
-        {/* Pagination Footer */}
-        <div className="px-6 py-4 bg-white border-t border-[#E2E8F0] flex items-center justify-between">
-          <span className="text-sm text-[#737686]">
-            Showing <span className="font-semibold text-slate-800">{filteredReport.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0} to {Math.min(currentPage * itemsPerPage, filteredReport.length)}</span> of <span className="font-semibold text-slate-800">{filteredReport.length}</span> batches
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button 
-              variant="outline" 
-              size="icon" 
-              onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
-              disabled={currentPage === 1}
-              className="h-8 w-8 rounded-lg border border-[#E2E8F0] disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4 text-slate-600" />
-            </Button>
-            
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter(page => page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1)
-              .reduce<(number | string)[]>((acc, page, idx, arr) => {
-                if (idx > 0 && (page as number) - (arr[idx - 1] as number) > 1) {
-                  acc.push("...");
-                }
-                acc.push(page);
-                return acc;
-              }, [])
-              .map((item, idx) => (
-                item === "..." ? (
-                  <span key={`dots-${idx}`} className="px-1 text-xs text-slate-400 font-semibold">...</span>
-                ) : (
-                  <Button
-                    key={item}
-                    onClick={() => setCurrentPage(Number(item))}
-                    className={`w-8 h-8 p-0 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      currentPage === item 
-                        ? "bg-safety-blue hover:bg-safety-blue/90 text-white shadow-sm" 
-                        : "bg-transparent hover:bg-slate-100 text-slate-700 border border-transparent"
-                    }`}
-                  >
-                    {item}
-                  </Button>
-                )
-              ))
-            }
-
-            <Button 
-              variant="outline" 
-              size="icon" 
-              onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-              disabled={currentPage === totalPages || totalPages === 0}
-              className="h-8 w-8 rounded-lg border border-[#E2E8F0] disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4 text-slate-600" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Dialog for Mapping Status Details (Mapped vs Pending Popup) */}
+      {/* Mapping status popup (was "Mapping Audit Log": built but never opened; now opened by "View status") */}
       <Dialog open={detailBatchId !== null} onOpenChange={(open) => !open && setDetailBatchId(null)}>
-        <DialogContent className="sm:max-w-[550px] max-h-[85vh] flex flex-col bg-white border border-[#E2E8F0] text-midnight-navy font-sans p-6 rounded-2xl shadow-2xl">
-          <DialogHeader className="border-b border-[#E2E8F0] pb-4 shrink-0">
-            <DialogTitle className="text-xl font-bold tracking-tight">Mapping Audit Log</DialogTitle>
-            <DialogDescription className="text-slate-500 text-sm">
-              Batch: <span className="font-mono font-bold text-slate-800">{detailBatchNumber}</span> • Code mapping status tracker.
-            </DialogDescription>
+        <DialogContent className="ari-pg ari-dlg sm:max-w-[820px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <DialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              <DialogTitle asChild>
+                <h3>Mapping status <span className="bno">{detailBatchNumber}</span></h3>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <p>Code mapping status tracker for this batch.</p>
+              </DialogDescription>
+            </div>
           </DialogHeader>
-
-          {/* Quick stats dashboard */}
-          <div className="grid grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl mt-3 shrink-0">
-            <div className="text-center border-r border-slate-200">
-              <div className="text-[10px] text-slate-400 font-bold uppercase">Total Codes</div>
-              <div className="text-lg font-extrabold text-slate-800">{detailCodesList.length}</div>
-            </div>
-            <div className="text-center border-r border-slate-200">
-              <div className="text-[10px] text-emerald-600 font-bold uppercase flex items-center justify-center gap-1">
-                <CheckCircle className="h-3 w-3" /> Mapped
-              </div>
-              <div className="text-lg font-extrabold text-emerald-600">{detailCodesList.filter(c => c.mapped).length}</div>
-            </div>
-            <div className="text-center">
-              <div className="text-[10px] text-slate-500 font-bold uppercase flex items-center justify-center gap-1">
-                <Clock className="h-3 w-3 text-slate-400" /> Pending
-              </div>
-              <div className="text-lg font-extrabold text-slate-500">{detailCodesList.filter(c => !c.mapped).length}</div>
-            </div>
-          </div>
-
-          {/* Tabs header */}
-          <div className="flex border-b border-[#E2E8F0] mt-4 shrink-0 gap-1.5">
-            <button
-              onClick={() => setActiveTab("all")}
-              className={`pb-2.5 px-4 font-bold text-xs border-b-2 transition-all ${activeTab === "all" ? "border-safety-blue text-safety-blue" : "border-transparent text-slate-400 hover:text-slate-600"}`}
-            >
-              All Codes ({detailCodesList.length})
-            </button>
-            <button
-              onClick={() => setActiveTab("mapped")}
-              className={`pb-2.5 px-4 font-bold text-xs border-b-2 transition-all ${activeTab === "mapped" ? "border-safety-blue text-safety-blue" : "border-transparent text-slate-400 hover:text-slate-600"}`}
-            >
-              Mapped ({detailCodesList.filter(c => c.mapped).length})
-            </button>
-            <button
-              onClick={() => setActiveTab("pending")}
-              className={`pb-2.5 px-4 font-bold text-xs border-b-2 transition-all ${activeTab === "pending" ? "border-safety-blue text-safety-blue" : "border-transparent text-slate-400 hover:text-slate-600"}`}
-            >
-              Pending ({detailCodesList.filter(c => !c.mapped).length})
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto min-h-[220px] py-3 pr-1">
-            {loadingDetailCodes ? (
-              <div className="flex flex-col items-center justify-center h-[200px] gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-safety-blue" />
-                <span className="text-xs text-slate-500">Loading code list...</span>
-              </div>
-            ) : detailCodesList.length === 0 ? (
-              <div className="text-center py-12 text-slate-400 text-sm">
-                No codes found in this batch.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {detailCodesList
-                  .filter(c => {
-                    if (activeTab === "mapped") return c.mapped;
-                    if (activeTab === "pending") return !c.mapped;
-                    return true;
-                  })
-                  .map((code) => (
-                    <div key={code.id} className="py-3 flex items-center justify-between gap-4 text-xs">
-                      <div>
-                        <div className="font-mono font-bold text-slate-800 text-[13px] tracking-tight">
-                          {code.serialNumber || code.ssccCode}
+          {(() => {
+            const mappedN = detailCodesList.filter((c) => c.mapped).length;
+            const q = detailSearch.trim().toLowerCase();
+            const list = detailCodesList.filter((c) => {
+              if (activeTab === "mapped" && !c.mapped) return false;
+              if (activeTab === "pending" && c.mapped) return false;
+              if (q && !String(c.serialNumber || c.ssccCode || "").toLowerCase().includes(q)) return false;
+              return true;
+            });
+            return (
+              <>
+                <div className="au-k">
+                  <div><span>Total codes</span><b>{nfmt.format(detailCodesList.length)}</b></div>
+                  <div><span><CheckCircle /> Mapped</span><b className="ok">{nfmt.format(mappedN)}</b></div>
+                  <div><span><Clock /> Pending</span><b className="wa">{nfmt.format(detailCodesList.length - mappedN)}</b></div>
+                </div>
+                <div className="au-t" role="tablist">
+                  {([["all", "All codes", detailCodesList.length], ["mapped", "Mapped", mappedN], ["pending", "Pending", detailCodesList.length - mappedN]] as const).map(([k, t, n]) => (
+                    <button type="button" role="tab" aria-selected={activeTab === k} key={k} className={cn(activeTab === k && "on")} onClick={() => { setActiveTab(k); setDetailShown(DETAIL_PAGE); }}>
+                      {t} <em>{nfmt.format(n)}</em>
+                    </button>
+                  ))}
+                </div>
+                <div className="au-sr">
+                  <label className="srch">
+                    <Search />
+                    <input value={detailSearch} onChange={(e) => { setDetailSearch(e.target.value); setDetailShown(DETAIL_PAGE); }} placeholder="Search serial number..." aria-label="Search serial number" />
+                  </label>
+                  {!loadingDetailCodes && (
+                    <span className="muted">{q ? `${nfmt.format(list.length)} match${list.length === 1 ? "" : "es"}` : `Showing ${nfmt.format(Math.min(detailShown, list.length))} of ${nfmt.format(list.length)}`}</span>
+                  )}
+                </div>
+                <div className="dlg-b">
+                  {loadingDetailCodes ? (
+                    <div className="empty"><span className="spin dk" /><span>Loading code list...</span></div>
+                  ) : detailCodesList.length === 0 ? (
+                    <div className="empty"><p>No codes found in this batch.</p></div>
+                  ) : list.length === 0 ? (
+                    <p className="muted" style={{ textAlign: "center", margin: "20px 0" }}>No codes match.</p>
+                  ) : (
+                    <>
+                      {list.slice(0, detailShown).map((code) => (
+                        <div key={code.id} className="au-r">
+                          <span className="mono b">{code.serialNumber || code.ssccCode}</span>
+                          {code.mapped ? (
+                            <span className="muted">
+                              Mapped {code.mappedAt ? new Date(code.mappedAt).toLocaleString("en-IN") : ""} · by {code.mappedByUsername || "Unknown"} · {code.locationName || "Default Warehouse"}
+                            </span>
+                          ) : (
+                            <span className="muted">Not mapped yet</span>
+                          )}
+                          {code.mapped ? <span className="pill ok sm">Mapped</span> : <span className="pill wa sm">Pending</span>}
                         </div>
-                        {code.mapped && (
-                          <div className="text-[10px] text-slate-400 mt-1 flex flex-col gap-0.5">
-                            <span>Mapped At: {new Date(code.mappedAt).toLocaleString()}</span>
-                            <span>Mapped By: {code.mappedByUsername || "Unknown"} • Loc: {code.locationName || "Default Warehouse"}</span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="shrink-0">
-                        {code.mapped ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
-                            Mapped
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200">
-                            Pending
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                }
-              </div>
-            )}
-          </div>
-          <div className="border-t border-[#E2E8F0] pt-4 shrink-0 flex justify-end">
-            <Button
-              onClick={() => setDetailBatchId(null)}
-              className="bg-safety-blue hover:bg-safety-blue/90 text-white font-bold h-10 px-6 rounded-xl text-sm"
-            >
-              Dismiss audit
-            </Button>
+                      ))}
+                      {list.length > detailShown && (
+                        <button type="button" className="btn2 more2" onClick={() => setDetailShown((n) => n + DETAIL_PAGE)}>
+                          Load more ({nfmt.format(Math.min(DETAIL_PAGE, list.length - detailShown))})
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+          <div className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setDetailBatchId(null)}>Close</button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog for Mapping Process Wizard */}
+      {/* Admin "Map" wizard (operator login → configure → scan → done) — hidden in redesign (owner decision 2026-11-23):
+          mapping is done on the mobile app / mapping device, not in the admin panel. Kept in code, not deleted. */}
+      {SHOW_ADMIN_MAPPING_WIZARD && (
+        <>
       <Dialog open={isWizardOpen} onOpenChange={(open) => {
         if (!open) {
           setIsWizardOpen(false);
@@ -1300,6 +1364,8 @@ export default function MappingCode() {
           )}
         </DialogContent>
       </Dialog>
+        </>
+      )}
     </div>
   );
 }
