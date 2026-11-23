@@ -27,9 +27,16 @@ import {
   Copy,
   Grid,
   List,
-  Link as LinkIcon
+  Link as LinkIcon,
+  ChevronUp,
+  ChevronDown,
+  ChevronsUpDown,
+  QrCode,
+  X
 } from "lucide-react";
 import { format } from "date-fns";
+import { ComboBox } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
 import { useDatamatrixUrlMode } from "@/hooks/use-datamatrix-url-mode";
 import { usePackagingLevelVisibility } from "@/hooks/use-packaging-level-visibility";
 
@@ -535,6 +542,9 @@ const generateSchema = z.object({
   quantity: z.coerce.number().min(1, "Quantity must be at least 1").max(5000, "Maximum 5,000 units"),
 });
 
+type CodesSortKey = "productName" | "batchNumber" | "total" | "createdAt";
+const V2_PER_PAGE = 10;
+
 export default function Codes() {
   const { data: user } = useGetCurrentUser();
   const { datamatrixUrlMode } = useDatamatrixUrlMode();
@@ -542,7 +552,11 @@ export default function Codes() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
-  const [downloadingBatchId, setDownloadingBatchId] = useState<number | null>(null);
+  // key = "batchId|createdAt" so only the clicked run shows the spinner (a batch can have several runs)
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [viewRow, setViewRow] = useState<any | null>(null);
+  const [sortKey, setSortKey] = useState<CodesSortKey | null>(null);
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [viewCodesDialogOpen, setViewCodesDialogOpen] = useState(false);
   const [viewBatchId, setViewBatchId] = useState<number | null>(null);
   const [viewBatchNumber, setViewBatchNumber] = useState<string>("");
@@ -609,12 +623,14 @@ export default function Codes() {
   };
 
   // Handle single batch codes download as CSV
-  const handleDownloadBatch = async (batchId: number, batchNumber: string, createdAt?: string) => {
-    setDownloadingBatchId(batchId);
+  const handleDownloadBatch = async (batchId: number, batchNumber: string, createdAt?: string, total?: number) => {
+    setDownloadingKey(`${batchId}|${createdAt || ""}`);
     try {
+      // Owner decision (2026-11-23): download ALL codes of the run (was capped at 5,000).
+      // The API's /codes route has no upper cap on `limit`.
       const queryParams = new URLSearchParams({
         batchId: batchId.toString(),
-        limit: "5000"
+        limit: String(total && total > 0 ? total : 1000000)
       });
       if (createdAt) {
         queryParams.append("createdAt", createdAt);
@@ -655,7 +671,7 @@ export default function Codes() {
       console.error(err);
       toast.error("Failed to download codes for batch");
     } finally {
-      setDownloadingBatchId(null);
+      setDownloadingKey(null);
     }
   };
 
@@ -731,236 +747,263 @@ export default function Codes() {
   const endIndex = Math.min(startIndex + itemsPerPage, totalRecords);
   const currentItems = filteredReport.slice(startIndex, endIndex);
 
-  return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-end justify-between mb-8">
-        <div>
-          <nav className="flex items-center gap-2 text-outline font-bold text-[10px] mb-2 uppercase tracking-widest text-[#737686]">
-            <span>Industrial Panel</span>
-            <ChevronRight className="h-3 w-3 text-slate-400" />
-            <span className="text-safety-blue">Generate Product Codes</span>
-          </nav>
-          <h2 className="text-3xl font-bold text-midnight-navy tracking-tight">Generate Product Codes</h2>
-          <p className="text-sm text-[#434655] mt-1">Manage and track unique serialization codes for product inventory.</p>
-        </div>
-        <Button 
-          onClick={() => setLocation("/production/codes/new")}
-          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white px-6 py-3 rounded-lg font-bold shadow-md transform active:scale-95 transition-all cursor-pointer h-11"
-        >
-          <Plus className="h-4 w-4" />
-          GENERATE NEW
-        </Button>
-      </div>
+  // ---------- v2 presentation (same data and actions) ----------
+  // Each report row = one code-generation run of a batch. Run numbers are counted per batch, oldest = Run 1.
+  const runInfo = (() => {
+    const byBatch: Record<string, any[]> = {};
+    (reportData as any[]).forEach((r) => {
+      (byBatch[r.batchId] = byBatch[r.batchId] || []).push(r);
+    });
+    const info = new Map<any, { run: number; runs: number }>();
+    Object.values(byBatch).forEach((rows) => {
+      const sorted = [...rows].sort((x, y) => String(x.createdAt || "").localeCompare(String(y.createdAt || "")));
+      sorted.forEach((r, i) => info.set(r, { run: i + 1, runs: sorted.length }));
+    });
+    return info;
+  })();
+  const todayIso = format(new Date(), "yyyy-MM-dd");
+  const batchById = (id: number) => (batches as any[]).find((b) => b.id === id);
+  const isExpiredBatch = (b: any) => Boolean(b?.expiryDate && String(b.expiryDate).slice(0, 10) < todayIso);
+  const skuOfProduct = (productId: number) => (products as any[]).find((p) => p.id === productId)?.skuId;
+  const sortedReport = sortKey
+    ? [...filteredReport].sort((x: any, y: any) => {
+        const vx = x[sortKey], vy = y[sortKey];
+        return (typeof vx === "number" && typeof vy === "number" ? vx - vy : String(vx ?? "").localeCompare(String(vy ?? ""))) * sortDir;
+      })
+    : [...filteredReport].sort((x: any, y: any) => String(y.createdAt || "").localeCompare(String(x.createdAt || ""))); // newest first
+  const v2Pages = Math.max(1, Math.ceil(sortedReport.length / V2_PER_PAGE));
+  const v2Page = Math.min(currentPage, v2Pages);
+  const v2Rows = sortedReport.slice((v2Page - 1) * V2_PER_PAGE, v2Page * V2_PER_PAGE);
+  const toggleSort = (key: CodesSortKey) => {
+    if (sortKey === key) {
+      if (sortDir === 1) setSortDir(-1);
+      else {
+        setSortKey(null);
+        setSortDir(1);
+      }
+    } else {
+      setSortKey(key);
+      setSortDir(1);
+    }
+  };
+  const SortHead = ({ k, label, right }: { k: CodesSortKey; label: string; right?: boolean }) => (
+    <th className={right ? "r" : undefined} aria-sort={sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : undefined}>
+      <button type="button" className={cn("srt", sortKey === k && "on")} onClick={() => toggleSort(k)}>
+        {label}
+        {sortKey === k ? (sortDir === 1 ? <ChevronUp /> : <ChevronDown />) : <ChevronsUpDown />}
+      </button>
+    </th>
+  );
+  const pageList = (() => {
+    const out: (number | "…")[] = [];
+    for (let n = 1; n <= v2Pages; n++) {
+      if (v2Pages <= 7 || n === 1 || n === v2Pages || Math.abs(n - v2Page) <= 1) out.push(n);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  })();
+  const productOptions = [{ value: "all", label: "All Products", isAll: true }, ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId }))];
+  // Batch filter lists only batches that already have generated codes (and belong to the chosen product)
+  const reportBatchIds = new Set((reportData as any[]).map((r) => r.batchId));
+  const batchOptions = [
+    { value: "all", label: "All Batches", isAll: true },
+    ...(batches as any[])
+      .filter((b) => reportBatchIds.has(b.id) && (!filterProductId || b.productId === filterProductId))
+      .map((b) => ({
+        value: String(b.id),
+        label: b.batchNumber,
+        sub: !filterProductId ? (products as any[]).find((p) => p.id === b.productId)?.name : undefined,
+        tag: isExpiredBatch(b) ? "Expired" : undefined,
+        tagTone: "bad" as const,
+      })),
+  ];
+  const rowKey = (row: any) => `${row.batchId}|${row.createdAt || ""}`;
+  const fmtNum = (n: number) => new Intl.NumberFormat("en-IN").format(Number(n) || 0);
 
-      {/* Filters Section */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-wrap items-center gap-4 shadow-sm">
-        <div className="flex-1 min-w-[240px]">
-          <label className="font-bold text-[10px] text-[#737686] mb-1 block uppercase">Search Unit ID</label>
-          <div className="relative">
-            <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737686] h-4 w-4" />
-            <Input 
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 pl-10 pr-4 text-sm focus:border-safety-blue outline-none transition-all h-10 font-mono" 
-              placeholder="e.g. BTC-2024-X91" 
+  return (
+    <div className="ari-pg sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
+
+      <header className="ph ent">
+        <nav className="bc" aria-label="Breadcrumb">
+          <a href="#">Production</a>
+          <ChevronRight />
+          <span>Generate codes</span>
+        </nav>
+        <div className="ph-r">
+          <div>
+            <h1>Generate Product Codes</h1>
+            <p>Manage and track unique serialization codes for product inventory.</p>
+          </div>
+          <div className="ph-a">
+            <button type="button" className="btn" onClick={() => setLocation("/production/codes/new")}>
+              <Plus /> Generate new
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section className="body ent">
+        <div className="tb">
+          <label className="srch">
+            <Search />
+            <input
               type="text"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+              placeholder="Search by product, SKU or batch no..."
+              aria-label="Search by product, SKU or batch"
+            />
+          </label>
+          <div className="tbp">
+            <ComboBox
+              ariaLabel="Product"
+              options={productOptions}
+              value={filterProductId ? String(filterProductId) : "all"}
+              onChange={(v) => {
+                setFilterProductId(v === "all" ? undefined : parseInt(v));
+                setFilterBatchId(undefined); // Reset batch when product changes
                 setCurrentPage(1);
               }}
+              placeholder="All Products"
+              searchPlaceholder="Search by name or SKU..."
+              countNoun="products"
+              countNounOne="product"
+              emptyText="No products found"
             />
           </div>
-        </div>
-
-        <div className="flex-1 min-w-[240px]">
-          <label className="font-bold text-[10px] text-[#737686] mb-1 block uppercase">Product Name/ID</label>
-          <Select 
-            value={filterProductId?.toString() || "all"} 
-            onValueChange={(v) => {
-              setFilterProductId(v === "all" ? undefined : parseInt(v));
-              setFilterBatchId(undefined); // Reset batch when product changes
-              setCurrentPage(1);
-            }}
-          >
-            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg h-10 text-sm">
-              <SelectValue placeholder="All Products" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Products</SelectItem>
-              {products.map(p => (
-                <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex-1 min-w-[240px]">
-          <label className="font-bold text-[10px] text-[#737686] mb-1 block uppercase">Batch</label>
-          <Select 
-            value={filterBatchId?.toString() || "all"} 
-            onValueChange={(v) => {
-              setFilterBatchId(v === "all" ? undefined : parseInt(v));
-              setCurrentPage(1);
-            }}
-          >
-            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg h-10 text-sm">
-              <SelectValue placeholder="All Batches" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Batches</SelectItem>
-              {batches
-                .filter(b => !filterProductId || b.productId === filterProductId)
-                .map(b => (
-                  <SelectItem key={b.id} value={b.id.toString()}>{b.batchNumber}</SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex items-end h-10 mt-5">
-          <Button 
-            variant="outline" 
-            onClick={handleClearFilters}
-            className="h-10 w-10 p-0 border border-[#E2E8F0] rounded-lg hover:bg-slate-50 flex items-center justify-center cursor-pointer"
-            title="Reset Filters"
-          >
-            <RotateCcw className="h-4 w-4 text-[#434655]" />
-          </Button>
-        </div>
-
-        <div className="flex items-end h-10 ml-auto mt-5">
-          <Button 
-            variant="outline" 
-            onClick={handleExportReport}
-            className="flex items-center gap-2 h-10 px-4 border border-[#E2E8F0] rounded-lg font-bold text-midnight-navy hover:bg-slate-50 cursor-pointer"
-          >
-            <Download className="h-4 w-4" />
-            Export XLSX
-          </Button>
-        </div>
-      </div>
-
-      {/* Data Table Card */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg shadow-sm overflow-hidden mb-8">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                <TableHead className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">PRODUCT NAME</TableHead>
-                <TableHead className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">SKU ID</TableHead>
-                <TableHead className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">BATCH</TableHead>
-                <TableHead className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-center">TOTAL QR CODES</TableHead>
-                <TableHead className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap">CREATED DATE</TableHead>
-                <TableHead className="px-6 py-4 font-bold text-[11px] text-[#737686] uppercase tracking-wider whitespace-nowrap text-right">ACTION</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoadingReport ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#2563EB]" />
-                  </TableCell>
-                </TableRow>
-              ) : currentItems.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-[#737686] text-sm">
-                    No batches found matching criteria.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                currentItems.map((row, i) => (
-                  <TableRow key={i} className="hover:bg-slate-50 transition-colors border-b border-[#E2E8F0] align-middle">
-                    <TableCell className="px-6 py-4 text-sm font-semibold text-midnight-navy">{row.productName}</TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-[#434655]">{row.size}</TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-[#434655] font-mono">{row.batchNumber}</TableCell>
-                    <TableCell className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#dae2fd] text-[#131b2e]">
-                        {Number(row.total).toLocaleString()}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-[#434655]">{formatGenerationDate(row.createdAt)}</TableCell>
-                    <TableCell className="px-6 py-4 text-right flex items-center justify-end gap-2">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleViewBatch(row.batchId, row.batchNumber, row.createdAt)}
-                        className="h-8 w-8 text-[#2563EB] hover:bg-[#2563EB]/10 rounded-lg transition-all cursor-pointer"
-                        title="View batch QR codes"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        disabled={downloadingBatchId === row.batchId}
-                        onClick={() => handleDownloadBatch(row.batchId, row.batchNumber, row.createdAt)}
-                        className="h-8 w-8 text-[#2563EB] hover:bg-[#2563EB]/10 rounded-lg transition-all cursor-pointer"
-                        title="Download codes as CSV"
-                      >
-                        {downloadingBatchId === row.batchId ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
-                        ) : (
-                          <Download className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        {/* Pagination Footer */}
-        <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between">
-          <span className="text-sm text-[#434655]">
-            Showing <span className="font-semibold text-midnight-navy">{totalRecords > 0 ? startIndex + 1 : 0} to {endIndex}</span> of <span className="font-semibold text-midnight-navy">{totalRecords}</span> records
-          </span>
-          <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-8 w-8 disabled:opacity-30 cursor-pointer" 
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex items-center gap-1">
-              {Array.from({ length: totalPages }).map((_, pageIdx) => {
-                const pageNum = pageIdx + 1;
-                if (totalPages > 6 && pageNum !== 1 && pageNum !== totalPages && Math.abs(pageNum - currentPage) > 1) {
-                  if (pageNum === 2 && currentPage > 3) return <span key={pageNum} className="px-1 text-sm">...</span>;
-                  if (pageNum === totalPages - 1 && currentPage < totalPages - 2) return <span key={pageNum} className="px-1 text-sm">...</span>;
-                  return null;
-                }
-                return (
-                  <Button 
-                    key={pageNum}
-                    onClick={() => setCurrentPage(pageNum)}
-                    className={`w-8 h-8 p-0 font-bold text-sm cursor-pointer ${
-                      currentPage === pageNum 
-                        ? "bg-[#2563EB] hover:bg-[#2563EB]/90 text-white" 
-                        : "bg-transparent text-[#434655] hover:bg-slate-100 border border-transparent hover:border-[#E2E8F0]"
-                    }`}
-                  >
-                    {pageNum}
-                  </Button>
-                );
-              })}
-            </div>
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-8 w-8 disabled:opacity-30 cursor-pointer" 
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+          <div className="tbp">
+            <ComboBox
+              ariaLabel="Batch"
+              options={batchOptions}
+              value={filterBatchId ? String(filterBatchId) : "all"}
+              onChange={(v) => { setFilterBatchId(v === "all" ? undefined : parseInt(v)); setCurrentPage(1); }}
+              placeholder="All Batches"
+              searchPlaceholder="Search batch no..."
+              countNoun="batches"
+              countNounOne="batch"
+              emptyText="No batches found"
+            />
           </div>
+          <button type="button" className="btn2" onClick={handleClearFilters} title="Reset Filters">
+            <RotateCcw /> Reset
+          </button>
+          <span className="sp" />
+          <button type="button" className="btn2" onClick={handleExportReport}>
+            <Download /> <span>Export CSV ({filteredReport.length})</span>
+          </button>
         </div>
-      </div>
+
+        <div className="tw">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <SortHead k="productName" label="Product · SKU" />
+                <SortHead k="batchNumber" label="Batch" />
+                <SortHead k="total" label="Total QR codes" right />
+                <SortHead k="createdAt" label="Created" />
+                <th className="r"><span className="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoadingReport ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td><div className="nm"><div><span className="sk" style={{ width: 180 }} /><span className="sk" style={{ width: 80, height: 8, marginTop: 8 }} /></div></div></td>
+                    <td><span className="sk" style={{ width: 140 }} /></td>
+                    <td className="r"><span className="sk" style={{ width: 60, marginLeft: "auto" }} /></td>
+                    <td><span className="sk" style={{ width: 120 }} /></td>
+                    <td />
+                  </tr>
+                ))
+              ) : (reportData as any[]).length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="et">
+                    <div className="empty">
+                      <div className="ei"><QrCode /></div>
+                      <p>No codes generated yet</p>
+                      <span>Generate codes for a batch to see them here.</span>
+                      <button type="button" className="btn" onClick={() => setLocation("/production/codes/new")}><Plus /> Generate new</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : v2Rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No batches found matching criteria.</p>
+                      <span>Try a different search or reset the filters.</span>
+                      <button type="button" className="btn2" onClick={handleClearFilters}><RotateCcw /> Reset filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                v2Rows.map((row: any) => {
+                  const info = runInfo.get(row);
+                  const b = batchById(row.batchId);
+                  const busy = downloadingKey === rowKey(row);
+                  return (
+                    <tr key={rowKey(row)}>
+                      <td>
+                        <div className="nm">
+                          <div>
+                            <b>{row.productName}</b>
+                            <span className="sku">{row.size || skuOfProduct(row.productId)}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="bno">{row.batchNumber}</span>
+                        {info && info.runs > 1 && <span className="run" title={`Run ${info.run} of ${info.runs} for this batch`}>Run {info.run}</span>}
+                        {isExpiredBatch(b) && <span className="pill bad sm">Expired</span>}
+                      </td>
+                      <td className="r"><span className="qn">{fmtNum(row.total)}</span></td>
+                      <td><span className="muted">{formatGenerationDate(row.createdAt)}</span></td>
+                      <td>
+                        <div className="ra">
+                          <button type="button" className="ib" title="View batch QR codes" onClick={() => { setViewRow(row); handleViewBatch(row.batchId, row.batchNumber, row.createdAt); }}>
+                            <Eye />
+                          </button>
+                          <button
+                            type="button"
+                            className={cn("ib", busy && "busy")}
+                            disabled={busy}
+                            title={busy ? "Preparing CSV…" : `Download all ${fmtNum(row.total)} codes as CSV`}
+                            onClick={() => handleDownloadBatch(row.batchId, row.batchNumber, row.createdAt, Number(row.total))}
+                          >
+                            {busy ? <span className="spin" /> : <Download />}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+
+          {!isLoadingReport && sortedReport.length > 0 && (
+            <div className="pgr">
+              <span>
+                Showing <b>{(v2Page - 1) * V2_PER_PAGE + 1}–{Math.min(sortedReport.length, v2Page * V2_PER_PAGE)}</b> of <b>{fmtNum(sortedReport.length)}</b> records
+              </span>
+              <div className="pgb">
+                <button type="button" className="pgn" disabled={v2Page === 1} onClick={() => setCurrentPage(v2Page - 1)} title="Previous"><ChevronLeft /></button>
+                {pageList.map((n, i) =>
+                  n === "…" ? (
+                    <span key={`e${i}`} className="pge">…</span>
+                  ) : (
+                    <button type="button" key={n} className={cn("pgn", n === v2Page && "on")} onClick={() => setCurrentPage(n)} aria-current={n === v2Page ? "page" : undefined}>{n}</button>
+                  )
+                )}
+                <button type="button" className="pgn" disabled={v2Page === v2Pages} onClick={() => setCurrentPage(v2Page + 1)} title="Next"><ChevronRight /></button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* dialog modal for Generate New */}
       <Dialog open={generateDialogOpen} onOpenChange={setGenerateDialogOpen}>
@@ -1135,72 +1178,49 @@ export default function Codes() {
 
       {/* dialog modal for View Batch QR Codes */}
       <Dialog open={viewCodesDialogOpen} onOpenChange={setViewCodesDialogOpen}>
-        <DialogContent className="sm:max-w-[850px] max-h-[85vh] overflow-y-auto bg-white border border-[#E2E8F0] rounded-xl shadow-lg flex flex-col p-6 font-sans">
-          <DialogHeader className="border-b border-[#E2E8F0] pb-3 shrink-0 flex flex-row items-center justify-between gap-4">
+        <DialogContent className="ari-pg ari-dlg sm:max-w-[1100px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <DialogHeader className="dlg-h text-left space-y-0">
             <div>
-              <DialogTitle className="text-lg font-bold text-midnight-navy">
-                Batch Data Matrix Codes: {viewBatchNumber}
+              <DialogTitle asChild>
+                <h3>
+                  Batch Data Matrix codes <span className="bno">{viewBatchNumber}</span>
+                  {viewRow && runInfo.get(viewRow) && runInfo.get(viewRow)!.runs > 1 && (
+                    <span className="run">Run {runInfo.get(viewRow)!.run} of {runInfo.get(viewRow)!.runs}</span>
+                  )}
+                </h3>
               </DialogTitle>
-              <DialogDescription className="text-sm text-[#434655]">
-                Showing generated secure verification Data Matrix codes for this production batch.
+              <DialogDescription asChild>
+                <p>Showing generated secure verification Data Matrix codes for this production batch.</p>
               </DialogDescription>
             </div>
           </DialogHeader>
 
           {/* Controls Toolbar */}
           {!loadingViewCodes && viewCodesList.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-4 p-3 border border-[#E2E8F0] rounded-xl bg-slate-50/50 mt-3 shrink-0">
-              {/* View Mode Toggle */}
-              <div className="flex items-center gap-1.5 border border-[#E2E8F0] rounded-lg p-1 bg-white">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setViewMode("grid")}
-                  className={`h-8 px-3 rounded-md font-bold text-xs gap-1.5 cursor-pointer ${
-                    viewMode === "grid" ? "bg-slate-100 text-[#2563EB]" : "text-[#434655] hover:bg-slate-50"
-                  }`}
-                >
-                  <Grid className="h-3.5 w-3.5" />
-                  Grid
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                  className={`h-8 px-3 rounded-md font-bold text-xs gap-1.5 cursor-pointer ${
-                    viewMode === "list" ? "bg-slate-100 text-[#2563EB]" : "text-[#434655] hover:bg-slate-50"
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" />
-                  List
-                </Button>
+            <div className="dlg-t">
+              <div className="sg" role="group" aria-label="View mode">
+                <button type="button" className={cn(viewMode === "grid" && "on")} onClick={() => setViewMode("grid")}><Grid /> Grid</button>
+                <button type="button" className={cn(viewMode === "list" && "on")} onClick={() => setViewMode("list")}><List /> List</button>
               </div>
-
-              {/* Grid Columns Slider */}
               {viewMode === "grid" && (
-                <div className="flex items-center gap-3 min-w-[220px]">
-                  <span className="text-[10px] font-bold text-[#737686] uppercase tracking-wider shrink-0">
-                    Columns: {gridCols}
-                  </span>
-                  <Slider
-                    value={[gridCols]}
-                    onValueChange={(val) => setGridCols(val[0] || 3)}
-                    min={1}
-                    max={6}
-                    step={1}
-                    className="w-32 cursor-pointer"
-                  />
+                <div className="cols">
+                  <span>Columns</span>
+                  <Slider value={[gridCols]} onValueChange={(val) => setGridCols(val[0] || 3)} min={1} max={6} step={1} className="w-32 cursor-pointer" />
+                  <b>{gridCols}</b>
                 </div>
               )}
+              <span className="sp" />
+              <span className="muted">
+                {new Intl.NumberFormat("en-IN").format(viewCodesList.length)} codes
+                {viewRow?.createdAt ? ` · generated ${formatGenerationDate(viewRow.createdAt)}` : ""}
+              </span>
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto min-h-[300px] py-4">
+          <div className="dlg-b">
             {loadingViewCodes ? (
               <div className="flex flex-col items-center justify-center h-[300px] gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-safety-blue" />
+                <span className="spin dk" />
                 <span className="text-sm text-[#434655] font-medium animate-pulse">Loading Data Matrix codes...</span>
               </div>
             ) : viewCodesList.length === 0 ? (
@@ -1249,9 +1269,9 @@ export default function Codes() {
                   const verificationUrl = `${linkBaseOrigin}/code/${encodeURIComponent(formattedLinkCode)}`;
                   
                   return (
-                    <div key={code.id} className="border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50 flex flex-col items-center shadow-xs hover:shadow-md transition-shadow font-sans">
+                    <div key={code.id} className="ccard">
                       {/* Top Centered Barcode Box - Short URL encoded for single-part Data Matrix */}
-                      <div className="p-2 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-center mb-3">
+                      <div className="dmx-w">
                         <DataMatrixBarcode rawString={code.rawString} size={120} urlMode={datamatrixUrlMode} verificationUrl={shortUrl} />
                       </div>
                       
@@ -1264,16 +1284,14 @@ export default function Codes() {
                       </div>
 
                       {/* Level Badge Centered */}
-                      <div className="text-[10px] font-bold text-slate-400 tracking-widest uppercase text-center w-full mt-3 mb-2">
-                        {code.level}
-                      </div>
+                      <span className="lvl">{code.level}</span>
 
                       {/* Clickable verification link pill button */}
                       <a
                         href={verificationUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full bg-[#eff6ff] border border-blue-100 hover:bg-blue-100/80 text-[#2563EB] text-[10px] font-semibold font-mono py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors text-center"
+                        className="vlink"
                         title={verificationUrl}
                       >
                         <LinkIcon className="h-3 w-3 shrink-0" />
@@ -1285,7 +1303,7 @@ export default function Codes() {
               </div>
             ) : (
               /* List View Mode */
-              <div className="space-y-3">
+              <div className="clist">
                 {viewCodesList.map((code) => {
                   const parsedCode = parseGs1Raw(code.rawString);
                   const serialVal = parsedCode.serial || code.serialNumber || (code.rawString && !code.rawString.startsWith("00") && !code.rawString.startsWith("(01)") && !code.rawString.startsWith("INVALID_") ? code.rawString : "");
@@ -1318,8 +1336,8 @@ export default function Codes() {
                   const shortUrl = `${barcodeBaseOrigin}/code/${encodeURIComponent(serialVal || "5491794546E0")}`;
                   const verificationUrl = `${linkBaseOrigin}/code/${encodeURIComponent(formattedLinkCode)}`;
                   return (
-                    <div key={code.id} className="border border-slate-200/80 rounded-xl p-4 bg-slate-50/50 flex flex-col sm:flex-row items-start sm:items-center gap-4 shadow-xs hover:shadow-md transition-shadow">
-                      <div className="p-2 bg-white rounded-xl border border-slate-200/80 shrink-0 flex items-center justify-center">
+                    <div key={code.id} className="crow">
+                      <div className="dmx-w">
                         <DataMatrixBarcode rawString={code.rawString} size={90} urlMode={datamatrixUrlMode} verificationUrl={shortUrl} />
                       </div>
                       <div className="flex-1 min-w-0 space-y-2 w-full">
@@ -1328,14 +1346,12 @@ export default function Codes() {
                           toast.success("Raw DataMatrix code copied!");
                         })}
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/40">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                            Level: {code.level}
-                          </span>
+                          <span className="lvl">{code.level}</span>
                           <a
                             href={verificationUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-[#eff6ff] border border-blue-100 hover:bg-blue-100/80 text-[#2563EB] text-[10px] font-semibold font-mono py-1 px-2.5 rounded-lg flex items-center gap-1.5 transition-colors"
+                            className="vlink"
                             title={verificationUrl}
                           >
                             <LinkIcon className="h-3 w-3 shrink-0" />
@@ -1350,15 +1366,22 @@ export default function Codes() {
             )}
           </div>
           
-          <DialogFooter className="pt-4 border-t border-[#E2E8F0] shrink-0">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => setViewCodesDialogOpen(false)} 
-              className="cursor-pointer"
-            >
-              Close
-            </Button>
+          <DialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setViewCodesDialogOpen(false)}>Close</button>
+            {viewRow && (
+              <button
+                type="button"
+                className="btn"
+                disabled={downloadingKey === rowKey(viewRow)}
+                onClick={() => handleDownloadBatch(viewRow.batchId, viewRow.batchNumber, viewRow.createdAt, Number(viewRow.total))}
+              >
+                {downloadingKey === rowKey(viewRow) ? (
+                  <><span className="spin lt" /> Preparing CSV…</>
+                ) : (
+                  <><Download /> Download all {new Intl.NumberFormat("en-IN").format(Number(viewRow.total) || 0)} codes (CSV)</>
+                )}
+              </button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
