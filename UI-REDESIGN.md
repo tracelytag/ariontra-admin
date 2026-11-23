@@ -29,7 +29,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
-| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label) | 🔄 [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) | 🔄 in review | ❌ | – |
+| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ (this commit) | ⏳ not yet |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -194,7 +194,7 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - **Export all scans** (header) and **Export filtered (n)** (toolbar): CSV, one line per scan event, full mobile numbers, Excel-safe (UTF-8 BOM, formula guard). New on this page — see §3 item 12.
 - Removed because they had no handler: "More Filters", "Generate Audit Report", "View N previous events".
 
-### Customer Verify page (`pages/public-verify.tsx`): decisions so far (not in code yet)
+### Customer Verify page (`pages/public-verify.tsx` + `pages/public-verify.css`)
 - **What it is (owner):** the page a customer sees after scanning the QR on a pack. ARIONTRA is a **service**: the page belongs to the **client company** (white-label). The QR link opens on the company's own domain (e.g. `companyname.com/code/<code>`, built from `companies.companyUrl`), so the customer can see that the address bar and the company website in the product details are the same. ARIONTRA appears only as a small "Verification service by ARIONTRA" line.
 - **Flow:** 0. Check the website address (arrow to the address bar; "Yes, it shows <domain>" / "No, something else" → "Don't enter your details here") → 1. Form → 2. Checking (address-bar highlight + step ticks, starting with "Website is <domain>") → 3. Result: Genuine / Scanned before / Genuine but expired / Not found.
 - **Domain check:** frontend only, uses the existing `GET /api/companies/public/by-domain?domain=<hostname>`. The green "Official website of <company>" strip shows only when the hostname belongs to that product's company; otherwise a neutral "Verification for <company>, checked by ARIONTRA".
@@ -206,6 +206,17 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - **No separate "expired" result screen** (removed from the design). The page shows the expiry / best-before date as it does today.
   - **Mobile:** 10 digits starting with 6–9, fixed "+91" prefix (same rule as Company Registration). The number is sent without "+91".
 - **Language switch (owner, 2026-11-23):** "English | हिंदी" button in the page header. **Only the page labels change**; product data (name, description, address, safety note…) stays as entered in the admin. Frontend only (translation file + Noto Sans Devanagari font), no admin setting and no backend change. The choice is remembered on the customer's phone. Hindi text should be read once by a native speaker before go-live.
+- **In code:**
+  - Same API calls as before (check, system-config, send/verify OTP, public verify). New read-only call to the existing `GET /api/companies/public/by-domain` to know if the page is on a company's own domain (2.5 s timeout, falls back to the neutral strip).
+  - Steps: Check website (only on a company domain) → Wrong website → Details → Checking (min. 1.5 s so the ticks can be read) → Genuine / Scanned before → Not found (404) / Something went wrong (other errors).
+  - Validation inline under each field (was a full-screen "Verification Failed" card for any missing field). Mobile sent as 10 digits (no +91). Email sent only if typed.
+  - GPS uses the same browser + OpenStreetMap lookup, now filling **city** and **pincode** separately.
+  - "Scanned before" text says **"Last scan"**: the API's `previousScan` is the most recent earlier scan, not the first one (the old page called it "First scanned on").
+  - Product details: every field the API sends is shown; fields the API does not send yet (SKU, packaging type, weight, HSN, caution logo, label/leaflet PDF, antidote, company website, product logo) are read **if present** and hidden otherwise. No "N/A".
+  - The arrow pointing at the address bar is not shown on iPhone (Safari's bar is usually at the bottom). The text says "top or bottom of the screen".
+  - Hidden behind flags (code kept): `SHOW_ADMIN_LINKS = false` (admin sign-in), `SHOW_VERIFY_ANOTHER = false`.
+  - Removed decoration: "SCAN SESSION #TT-…", "AES-256 BIT", "Verified dynamically via TraclyTag GS1 Registry", footer links to `#`, "Location Access" toggle (not sent anywhere; the location button does the same job).
+  - Styles scoped to `.ari-cv` (own CSS file, Poppins + JetBrains Mono loaded from Google Fonts for Hindi and codes).
 
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
@@ -320,7 +331,7 @@ These go beyond a pure UI change and were explicitly approved.
 - [ ] **Customer email is sent but not stored** (`logCustomerScan` ignores it). Store it, or stop asking for it.
 - [ ] **Email OTP can be skipped** (owner accepted "email optional"): OTP only runs when an email is typed. If OTP must protect every scan, the backend needs another factor (e.g. mobile OTP).
 - [ ] **Custom company domains (white-label) need hosting setup:** each client domain (or subdomain) must point to the app with SSL, and `companies.companyUrl` must be filled, otherwise the QR link falls back to the ARIONTRA domain. Infra task, not UI.
-- [ ] **Every page open counts a scan:** `GET /api/codes/check/:serial` runs on page open, and the verify call writes a scan + increments the counter. A refresh or a second submit by the same customer makes a genuine pack "Repeated". Suggest counting once per code + mobile within a short window.
+- [ ] **Every submit counts a scan:** `GET /api/codes/check/:serial` (page open) only reads, but each verify call (`GET /api/codes/public/:serial`) writes a scan and increments the counter. If the same customer submits twice (e.g. "Try again" after a network error), a genuine pack turns "Repeated". Suggest counting once per code + mobile within a short window. (Corrected 2026-11-23: an earlier note said page open/refresh counts; it does not.)
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -442,6 +453,11 @@ Found while redesigning. Reported here for the dev team.
 8i. **Generate Codes form:** one Product field (search by name or SKU); batch auto-select rules as before; expired batch shows the warning; quantity 0 / 1,00,001 show errors; while generating the button is disabled and pressing Enter again does nothing; on success it goes to the list. Above 5,000 the API currently returns an error (see §4).
 8j. **Mapping Code:** same numbers as `main`; chips and group/all toggle; filters change the summary boxes ("· filtered"); a product with 2+ batches shows a header row that opens/closes; Refresh reloads; **View status** opens the popup with all codes (check a batch above 5,000), tabs, serial search and Load more; no "Map" button anywhere.
 8k. **Customer Scan Log:** same codes and counts as `main`; each KPI card filters the table and shows as selected; Multiple cities lists only codes seen in 2+ cities; date range (type and pick, quick 7/30/90) filters by last scan; pagination moves 10 at a time; Show numbers toggles the mobile mask in the table and the drawer; History opens the drawer (2–5 scans say "Repeated scan", not "FAILED SCAN"); Export all = every scan, Export filtered = only the current filter; open the CSV in Excel and check names/cities with Hindi text.
+8l. **Customer Verify page** (on a phone, `/code/<serial>`):
+   - On a company domain (`companies.companyUrl` = the host): green strip + "Check the website" step; "No" → warning; "Yes" → form. On any other host: neutral strip, form directly.
+   - Submit empty → inline errors. Mobile `1234567890` → error. Email typed → "Send code" → 6 boxes (paste works) → wrong code shows the API error under the boxes. Email empty → no OTP.
+   - "Use my current location" fills city + pincode; in Customer Scan the stored city is the typed/GPS city (not "Singapore").
+   - Genuine (first scan) / Scanned before (scan again) / Not found (bad serial) screens; English ↔ हिंदी switch, choice kept after reload.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -471,3 +487,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `153d495` | Mapping Code: monitoring only, admin Map wizard hidden, status popup with search + Load more |
 | 2026-11-23 | `c6aeff9` | Customer Scan Log redesign: KPI filter cards, top cities, real date range + pagination, masked mobile, export all / filtered |
 | 2026-11-23 | (docs) | Customer Verify page decisions; product details must be saved + shown; city-guess bug; verify API gaps |
+| 2026-11-23 | (this commit) | Customer Verify page redesign: white-label, website check, City + Pincode, email optional, +91 rule, English/Hindi labels |
