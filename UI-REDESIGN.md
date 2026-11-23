@@ -198,6 +198,11 @@ These go beyond a pure UI change and were explicitly approved.
   - Suggested backend rule: reject code generation and mapping when `batch.expiryDate < today` with a clear error (e.g. "Batch IN-2026-OCT-0100 expired on 30 Jun 2025"), and validate `expiryDate >= mfgDate` on create/update.
   - UI side (redesign): the Batches list now shows **Expired** for these batches (see §3). The Generate Codes page can also hide or disable expired batches in its dropdown once the backend rule exists.
 
+- [x] **Batches are never edited or deleted (owner rule, 2026-11-23). Already enforced. Nothing to do.**
+  - Backend: `PUT /api/batches/:id` and `DELETE /api/batches/:id` already return 403 ("Batches cannot be edited/deleted once created").
+  - Frontend: there is no edit route and no delete button. The redesigned Batches list has no edit/delete action and rows do not open anything.
+  - `pages/production/new-batch.tsx` still contains old edit-mode code (section save buttons, `PUT` calls). It is unreachable (no route) and the API rejects it anyway. It is left untouched (no removal of code); the redesign only styles the Add batch form.
+
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
 - [ ] Does any device or app outside this repo (for example the mobile app in `MOBILE_API_SYNC_GUIDE.md`, or scanners and terminals) use the device-code login (`/api/auth/device/*` + `/activate`)? If yes, `/activate` must stay.
