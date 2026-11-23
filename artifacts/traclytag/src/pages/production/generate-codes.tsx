@@ -12,7 +12,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, ChevronRight, QrCode, Rocket, TriangleAlert } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { ComboBox } from "@/components/ari/pickers";
 
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -25,7 +28,8 @@ const generateSchema = z.object({
   productId: z.coerce.number().min(1, "Product is required"),
   batchId: z.coerce.number().min(1, "Batch is required"),
   level: z.enum(["unit", "l1", "l2", "shipper", "pallet"]),
-  quantity: z.coerce.number().min(1, "Quantity must be at least 1").max(50000, "Maximum 50,000 units"),
+  // Owner decision (2026-11-23): up to 1,00,000 codes per request (was 50,000 here; the API itself still allows only 5,000 — see UI-REDESIGN.md §4).
+  quantity: z.coerce.number().min(1, "Quantity must be at least 1").max(100000, "Maximum 1,00,000 codes per request"),
 });
 
 type GenerateForm = z.infer<typeof generateSchema>;
@@ -82,6 +86,8 @@ export default function GenerateCodes() {
   };
 
   const onSubmit = (values: GenerateForm) => {
+    // Guard against a second submit (e.g. Enter key) while the first request is still running
+    if (generateCodes.isPending) return;
     const { productId, ...payload } = values;
     generateCodes.mutate({ data: payload as any }, {
       onSuccess: (res) => {
@@ -96,240 +102,203 @@ export default function GenerateCodes() {
     });
   };
 
+  // ---------- v2 presentation (same fields, sync rules, validation and request) ----------
+  const nfmt = new Intl.NumberFormat("en-IN");
+  const watchBatchId = form.watch("batchId");
+  const watchQty = Number(form.watch("quantity")) || 0;
+  const errs = form.formState.errors;
+  const busy = generateCodes.isPending;
+  const todayIso = format(new Date(), "yyyy-MM-dd");
+  const isExpired = (b: any) => Boolean(b?.expiryDate && String(b.expiryDate).slice(0, 10) < todayIso);
+  const fmtDate = (d?: string | null) => (d ? format(new Date(d), "d MMM yyyy") : "—");
+  const selProduct: any = (products as any[]).find((p) => p.id === Number(selectedProductId));
+  const selBatch: any = (batches as any[]).find((b) => b.id === Number(watchBatchId));
+  const productBatches = (batches as any[]).filter((b) => !selectedProductId || b.productId === Number(selectedProductId));
+  // One searchable field for Product Name + SKU ID (both set the same productId, as before)
+  const productOptions = (products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: `${p.skuId}${p.skuSize ? ` · ${p.skuSize}` : ""}` }));
+  const batchOptions = productBatches.map((b) => {
+    const prod = (products as any[]).find((p) => p.id === b.productId);
+    return {
+      value: String(b.id),
+      label: b.batchNumber,
+      sub: `${!selectedProductId && prod ? `${prod.name} · ` : ""}Exp ${fmtDate(b.expiryDate)}`,
+      tag: isExpired(b) ? "Expired" : undefined,
+      tagTone: "bad" as const,
+    };
+  });
+  const level = form.watch("level");
+  const shippers = selProduct && level === "unit" && watchQty > 0 && selProduct.l1Size > 0 ? Math.ceil(watchQty / selProduct.l1Size) : 0;
+  const pallets = shippers && selProduct.shipperSize > 0 ? Math.ceil(shippers / selProduct.shipperSize) : 0;
+
   return (
-    <div className="p-8 max-w-6xl mx-auto relative z-10 font-sans">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-slate-500 font-bold text-[10px] mb-4 uppercase tracking-widest">
-        <a className="hover:text-[#2563EB] transition-colors cursor-pointer" onClick={() => setLocation("/dashboard")}>Industrial Panel</a>
-        <span className="material-symbols-outlined text-[12px]">chevron_right</span>
-        <a className="hover:text-[#2563EB] transition-colors cursor-pointer" onClick={() => setLocation("/production/codes")}>Generate Product Codes</a>
-        <span className="material-symbols-outlined text-[12px]">chevron_right</span>
-        <span className="text-[#2563EB]">New Serialization Batch</span>
-      </nav>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+        <span className="glow a" aria-hidden="true"></span>
+        <span className="glow b" aria-hidden="true"></span>
 
-      {/* Header Section */}
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold text-[#0F172A] tracking-tight">Generate Product Codes</h1>
-        <p className="text-sm text-[#434655] mt-1">Initialize secure, GS1-compliant serialization batches</p>
-      </div>
+        <header className="ph sticky">
+          <nav className="bc" aria-label="Breadcrumb">
+            <a href="#" onClick={(e) => { e.preventDefault(); if (!busy) setLocation("/production/codes"); }}>Production</a>
+            <ChevronRight />
+            <a href="/production/codes" onClick={(e) => { e.preventDefault(); if (!busy) setLocation("/production/codes"); }}>Generate codes</a>
+            <ChevronRight />
+            <span>New request</span>
+          </nav>
+          <div className="ph-r">
+            <div>
+              <h1>Generate Product Codes</h1>
+              <p>Initialize secure, GS1-compliant serialization batches.</p>
+            </div>
+            <div className="ph-a">
+              <span className="rqn"><i className="rq">*</i> Required</span>
+              <button type="button" className="btn2" disabled={busy} onClick={() => setLocation("/production/codes")}>Cancel</button>
+              <button type="submit" className={cn("btn", busy && "busy")} disabled={busy} aria-busy={busy || undefined}>
+                {busy ? <><span className="spin lt" /> Generating…</> : <><Rocket /> Generate codes</>}
+              </button>
+            </div>
+          </div>
+        </header>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-12 gap-8">
-          {/* Main Central Form Card */}
-          <div className="col-span-12 lg:col-span-8">
-            <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-              <div className="bg-[#F8FAFC] px-8 py-4 border-b border-[#E2E8F0]">
-                <h2 className="text-[11px] font-bold text-[#434655] uppercase tracking-wider">
-                  Serialization Request Details
-                </h2>
-              </div>
-              <div className="p-8 space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                  
-                  {/* Product Name */}
-                  <FormField
-                    control={form.control}
-                    name="productId"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-[#434655] uppercase flex items-center gap-1">
-                          Product Name <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <Select 
-                          onValueChange={(val) => handleProductChange(Number(val))} 
-                          value={field.value?.toString() || ""}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-white border border-[#E2E8F0] h-11 rounded-lg focus:ring-0 text-sm text-[#0F172A] focus:border-[#2563EB]">
-                              <SelectValue placeholder="Select Product" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {products.map(p => (
-                              <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+        <section className="body">
+          <div className="flay">
+            <div className="fcol">
+              {busy && (
+                <div className="gbusy" role="status">
+                  <span className="spin dk" />
+                  <div>
+                    <b>Generating {nfmt.format(watchQty)} QR codes{selBatch ? ` for ${selBatch.batchNumber}` : ""}…</b>
+                    <span>This can take a few seconds. Please don't click again or leave this page — you'll be taken to the codes list when it's done.</span>
+                    <i className="gbar"><i /></i>
+                  </div>
+                </div>
+              )}
 
-                  {/* SKU ID */}
-                  <FormField
-                    control={form.control}
-                    name="productId"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-[#434655] uppercase flex items-center gap-1">
-                          SKU ID <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <Select 
-                          onValueChange={(val) => handleProductChange(Number(val))} 
-                          value={field.value?.toString() || ""}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-white border border-[#E2E8F0] h-11 rounded-lg focus:ring-0 text-sm text-[#0F172A] focus:border-[#2563EB]">
-                              <SelectValue placeholder="Select SKU" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {(selectedProductId
-                              ? products.filter(p => p.id === Number(selectedProductId))
-                              : products
-                            ).map(p => (
-                              <SelectItem key={p.id} value={p.id.toString()}>{p.skuId} ({p.skuSize || "No Size"})</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Batch No */}
-                  <FormField
-                    control={form.control}
-                    name="batchId"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-[#434655] uppercase flex items-center gap-1">
-                          Batch No <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <Select 
-                          onValueChange={(val) => handleBatchChange(Number(val))}
-                          value={field.value?.toString() || ""}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-white border border-[#E2E8F0] h-11 rounded-lg focus:ring-0 text-sm text-[#0F172A] disabled:opacity-50 focus:border-[#2563EB]">
-                              <SelectValue placeholder="Select Active Batch" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {(selectedProductId
-                              ? batches.filter(b => b.productId === Number(selectedProductId))
-                              : batches
-                            ).map(b => {
-                              const prod = products.find(p => p.id === b.productId);
-                              const label = !selectedProductId && prod
-                                ? `${b.batchNumber} (${prod.name})`
-                                : b.batchNumber;
-                              return (
-                                <SelectItem key={b.id} value={b.id.toString()}>
-                                  {label}
-                                </SelectItem>
-                              );
-                            })}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Quantity of Code */}
-                  <FormField
-                    control={form.control}
-                    name="quantity"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-[#434655] uppercase flex items-center gap-1">
-                          Quantity of Code <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="number" 
-                            className="w-full bg-white border border-[#E2E8F0] h-11 rounded-lg focus:border-[#2563EB] focus:ring-0 text-sm font-mono" 
-                            placeholder="Enter quantity (e.g., 5000)" 
-                            {...field} 
-                          />
-                        </FormControl>
-                        <p className="text-[10px] text-[#737686] italic">Maximum 50,000 units per serialization request.</p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Packaging Level */}
-                  {!hidePackagingLevel && (
+              <section className={cn("card fs", busy && "locked")} aria-disabled={busy || undefined}>
+                <div className="fs-h">
+                  <span className="fs-ic"><QrCode /></span>
+                  <div className="fs-t">
+                    <h3>Serialization request details</h3>
+                    <p>Product, batch and quantity</p>
+                  </div>
+                </div>
+                <div className="fs-b">
+                  <div className="grid2">
                     <FormField
                       control={form.control}
-                      name="level"
+                      name="productId"
                       render={({ field }) => (
-                        <FormItem className="space-y-1.5">
-                          <FormLabel className="text-[11px] font-bold text-[#434655] uppercase flex items-center gap-1">
-                            Packaging Level <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl>
-                              <SelectTrigger className="w-full bg-white border border-[#E2E8F0] h-11 rounded-lg focus:ring-0 text-sm text-[#0F172A] focus:border-[#2563EB]">
-                                <SelectValue placeholder="Select Level" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="unit">Unit</SelectItem>
-                              <SelectItem value="l1">Level 1 (L1)</SelectItem>
-                              <SelectItem value="l2">Level 2 (L2)</SelectItem>
-                              <SelectItem value="shipper">Shipper</SelectItem>
-                              <SelectItem value="pallet">Pallet</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
+                        <FormItem className={cn("ff full", errs.productId && "er")}>
+                          <FormLabel className="fl">Product <i className="rq">*</i></FormLabel>
+                          <ComboBox
+                            ariaLabel="Product"
+                            options={productOptions}
+                            value={field.value ? String(field.value) : ""}
+                            onChange={(v) => handleProductChange(Number(v))}
+                            placeholder="Select product (name or SKU)"
+                            searchPlaceholder="Search by name or SKU..."
+                            countNoun="products"
+                            countNounOne="product"
+                            emptyText="No products found"
+                            invalid={Boolean(errs.productId)}
+                          />
+                          {errs.productId ? <FormMessage /> : <p className="hlp">One field for product name and SKU — search by either.</p>}
                         </FormItem>
                       )}
                     />
-                  )}
 
-                </div>
+                    <FormField
+                      control={form.control}
+                      name="batchId"
+                      render={({ field }) => (
+                        <FormItem className={cn("ff full", errs.batchId && "er")}>
+                          <FormLabel className="fl">Batch no. <i className="rq">*</i></FormLabel>
+                          <ComboBox
+                            ariaLabel="Batch"
+                            options={batchOptions}
+                            value={field.value ? String(field.value) : ""}
+                            onChange={(v) => handleBatchChange(Number(v))}
+                            placeholder={selectedProductId && !productBatches.length ? "No batches for this product" : "Select active batch"}
+                            searchPlaceholder="Search batch no..."
+                            countNoun="batches"
+                            countNounOne="batch"
+                            emptyText="No batches found"
+                            invalid={Boolean(errs.batchId)}
+                          />
+                          {errs.batchId ? (
+                            <FormMessage />
+                          ) : (
+                            <p className="hlp">
+                              {selectedProductId
+                                ? `${productBatches.length} batch${productBatches.length === 1 ? "" : "es"} for this product.`
+                                : "Choosing a batch also selects its product."}
+                            </p>
+                          )}
+                        </FormItem>
+                      )}
+                    />
 
-                <div className="pt-8 border-t border-[#E2E8F0] flex flex-col md:flex-row items-center gap-4">
-                  <Button
-                    type="submit"
-                    disabled={generateCodes.isPending}
-                    className="w-full md:w-auto px-10 py-3 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 h-11 cursor-pointer"
-                  >
-                    {generateCodes.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <span className="material-symbols-outlined text-xl">rocket_launch</span>
+                    {selBatch && isExpired(selBatch) && (
+                      <div className="note warn full" role="alert">
+                        <TriangleAlert />
+                        <div><b>This batch expired on {fmtDate(selBatch.expiryDate)}.</b> Check before generating codes for it.</div>
+                      </div>
                     )}
-                    Generate Codes
-                  </Button>
+
+                    <FormField
+                      control={form.control}
+                      name="quantity"
+                      render={({ field }) => (
+                        <FormItem className={cn("ff", errs.quantity && "er")}>
+                          <FormLabel className="fl">Quantity of codes <i className="rq">*</i></FormLabel>
+                          <div className="in suf">
+                            <FormControl>
+                              <input type="number" inputMode="numeric" min={1} max={100000} placeholder="Enter quantity (e.g., 5000)" {...field} />
+                            </FormControl>
+                            <span className="af">codes</span>
+                          </div>
+                          {errs.quantity ? <FormMessage /> : <p className="hlp">Maximum 1,00,000 codes per request.</p>}
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Packaging Level — hidden in redesign (owner decision, 2026-11-23). Requests keep the default level "unit".
+                        Previously shown unless usePackagingLevelVisibility() hid it. Options were: Unit, Level 1 (L1), Level 2 (L2), Shipper, Pallet.
+                    {!hidePackagingLevel && ( <FormField name="level" … /> )} */}
+                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Guidance/Info Sidebar */}
-          <div className="col-span-12 lg:col-span-4 space-y-6">
-            {/* Security Card */}
-            <div className="bg-[#0F172A] text-white rounded-xl p-6 shadow-md relative overflow-hidden group">
-              <div className="absolute -right-4 -top-4 opacity-10 rotate-12 transition-transform group-hover:rotate-0">
-                <span className="material-symbols-outlined text-[80px]">verified_user</span>
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#10B981]">shield</span>
-                GS1 Standards
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Codes are generated using the AIDC-256 algorithm, ensuring 100% uniqueness across the global TracelyTag network. All serials include a 14-digit GTIN and an encrypted timestamp.
-              </p>
+              </section>
             </div>
 
-            {/* Facility Visualization */}
-            <div className="rounded-xl overflow-hidden border border-[#E2E8F0] relative h-48">
-              <img 
-                className="w-full h-full object-cover grayscale-[0.2] hover:grayscale-0 transition-all duration-500"
-                alt="A clean industrial laboratory setting with automated machinery printing high-precision GS1 data matrix codes onto sleek pharmaceutical packaging."
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuCceayS2ntHZo8LQjTWfdIwhGYqgEl-PB2dDiMVxXXqPFuy7JJtESqM4Ug05tiP3pG0hj4b28hqLK6FV4z_IsU5Ainhc3eMlW64F3uCFs-QRfKdzGJa51kGlvvaH3wzLwGqK25gP0na5SPMQs5Gr1Qg_ocxcS2CvvcCWxvnMsvCPV7AlQGqkklBkpSAlJ5rQSRYY1zlCk63sdtu1m3_oBuK_PgZdbdOgMoqX7gS6_UOQ97ANKLxWJoA5D7BVhCfSwZ83_hIrK3kGoDY"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
-                <p className="text-white text-[10px] uppercase font-bold tracking-widest">Global Operations: Frankfurt Facility</p>
+            <aside className="rail" aria-label="Request summary">
+              <div className="card rc">
+                <div className="rc-h"><span>Request summary</span></div>
+                <div className={cn("rbig", !(watchQty > 0 && watchQty <= 100000) && "dim")}>{watchQty > 0 ? nfmt.format(watchQty) : "—"}</div>
+                <p className="rsub">QR codes to generate</p>
+                <div className="rr"><span>Product</span><b>{selProduct?.name || "—"}</b></div>
+                <div className="rr"><span>SKU</span><b className="mono">{selProduct?.skuId || "—"}</b></div>
+                <div className="rr"><span>Batch</span><b className="mono">{selBatch?.batchNumber || "—"}</b></div>
+                <div className="rr"><span>Mfg / Expiry</span><b>{selBatch ? `${fmtDate(selBatch.mfgDate)} → ${fmtDate(selBatch.expiryDate)}` : "—"}</b></div>
+                {selBatch && (
+                  <div className="rr">
+                    <span>Batch status</span>
+                    <b>{isExpired(selBatch) ? <span className="pill bad sm">Expired</span> : <span className="pill ok sm">Activated</span>}</b>
+                  </div>
+                )}
+                {shippers > 0 && (
+                  <p className="rwhy">
+                    ≈ {nfmt.format(shippers)} shippers{pallets ? ` · ${nfmt.format(pallets)} pallet${pallets > 1 ? "s" : ""}` : ""} with this product's packing ratio ({selProduct.l1Size} QR / shipper{selProduct.shipperSize ? `, ${selProduct.shipperSize} shippers / pallet` : ""}).
+                  </p>
+                )}
+                <p className="rfoot">Nothing is generated until you press Generate codes.</p>
               </div>
-            </div>
+
+              {/* "GS1 Standards" card and the "Frankfurt Facility" stock photo — hidden in redesign (owner approved, 2026-11-23).
+                  The card text ("AIDC-256 algorithm", "all serials include a 14-digit GTIN") did not match how codes are generated,
+                  and the photo was an external image link. */}
+            </aside>
           </div>
-        </form>
-      </Form>
-    </div>
+        </section>
+      </form>
+    </Form>
   );
 }
