@@ -158,6 +158,10 @@ These go beyond a pure UI change and were explicitly approved.
 5. **Add / Edit Product:**
    - QR calculator "QR codes needed" (display only, not saved).
    - Edit locks changed per owner decision: Company, Serialization mode and MRP locked; Packing ratio editable; request quantities typeable in Edit.
+6. **Batches list: real status from the expiry date (owner decision, 2026-11-23).**
+   - Before: every batch showed a fixed "Activated" (also in Export XLSX).
+   - Now (frontend only, no DB change): expiry date before today → **Expired**, otherwise **Activated**. Only these two states (no "expiring soon").
+   - Export XLSX uses the same status.
 
 ---
 
@@ -187,6 +191,12 @@ These go beyond a pure UI change and were explicitly approved.
 - [ ] **Product fields shown in the form but never saved** (existing behaviour, not changed by the redesign): Antidote statement, Leaflet PDF, Shipper request and Pallet request quantities. They live only in page state. Either connect them to the API/DB or hide them.
 
 - [ ] **Packaging field meaning mismatch:** the API/DB describe `l1Size` as "units per 1st level inner pack" and `shipperSize` as "2nd level packs per shipper", and there is an `l2Size` the form never shows. The form uses `l1Size` = QR codes per shipper and `shipperSize` = shippers per pallet. Please align the schema descriptions (or the form) so both mean the same thing.
+
+- [ ] **Expired batches are not blocked anywhere (owner asked to flag this, 2026-11-23).**
+  - Checked in `api-server/src/routes/codes.ts`: `POST /api/codes` (generate codes) and `POST /api/codes/:id/map` (mapping) never look at the batch expiry date. A batch whose expiry date has passed can still get new codes and be mapped.
+  - Batch create (`POST /api/batches`) also does not check that expiry is after the manufacturing date (only the date picker in the UI does).
+  - Suggested backend rule: reject code generation and mapping when `batch.expiryDate < today` with a clear error (e.g. "Batch IN-2026-OCT-0100 expired on 30 Jun 2025"), and validate `expiryDate >= mfgDate` on create/update.
+  - UI side (redesign): the Batches list now shows **Expired** for these batches (see §3). The Generate Codes page can also hide or disable expired batches in its dropdown once the backend rule exists.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
