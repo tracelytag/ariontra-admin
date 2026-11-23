@@ -1,458 +1,519 @@
-import { useState, useEffect } from "react";
-import { 
-  ChevronRight, 
-  Search, 
-  Calendar, 
-  SlidersHorizontal, 
-  Eye, 
-  AlertTriangle, 
-  AlertCircle, 
-  Map, 
-  List, 
-  Globe2, 
-  ChevronLeft,
-  ShieldCheck,
-  CheckCircle2,
-  Phone,
-  Loader2
+import { useState, useEffect, useRef, useMemo, Fragment, type ReactNode } from "react";
+import {
+  ChevronRight, ChevronLeft, Search, Calendar, AlertTriangle, CheckCircle2, MapPin, History, Download,
+  Eye, EyeOff, RotateCcw, ScanLine, X, Info,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { toast } from "sonner";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useListProducts } from "@workspace/api-client-react";
+import { ComboBox, DateField, toIso } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
+
+/*
+ * UI redesign (see UI-REDESIGN.md). Same data as before: GET /api/codes/scans.
+ * Removed from the old screen because they had no data or no handler behind them (git history keeps them):
+ *   - "Geographical Scan Distribution" map (static picture, no real data) → replaced by "Top cities" from real scans
+ *   - "More Filters" button, fixed "Last 7 Days" button, fixed "1–15 of 1,248" pagination
+ *   - "Generate Audit Report" and "View N previous events" buttons in the drawer
+ *   - The made-up "14 Jun 2024" first-scan date shown when a code had no event list
+ */
+
+const PER_PAGE = 10;
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const nfmt = new Intl.NumberFormat("en-IN");
+
+type Kind = "one" | "rep" | "sus";
+type Status = "all" | "rep" | "sus" | "mc";
+interface ScanEvent { customer?: string; city?: string; mobile?: string; time?: string; date?: string; id?: number }
+interface ScanRow {
+  product?: string; batch?: string; batchDate?: string; qr?: string; customer?: string; city?: string; mobile?: string;
+  scanTime?: string; scanDate?: string; count: number; type?: string; codeId?: number; level?: string; events?: ScanEvent[];
+}
+
+/* Same thresholds the server uses (count > 5, count > 1). Only the labels are new. */
+const kindOf = (r: ScanRow): Kind => (r.count > 5 ? "sus" : r.count > 1 ? "rep" : "one");
+const KIND_LABEL: Record<Kind, string> = { one: "First scan", rep: "Repeated", sus: "Suspicious" };
+
+/** Server sends dates like "15 Jun 2024". Returns "2024-06-15" or "" */
+function scanIso(s?: string): string {
+  if (!s) return "";
+  const m = s.trim().match(/^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})$/);
+  if (m) {
+    const mi = MONTHS.indexOf(m[2].toLowerCase());
+    if (mi >= 0) return `${m[3]}-${String(mi + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? "" : toIso(d);
+}
+const fromIsoLocal = (s: string) => new Date(`${s}T00:00:00`);
+const fmtIso = (s: string) => (s ? fromIsoLocal(s).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
+
+const eventsOf = (r: ScanRow): ScanEvent[] =>
+  r.events && r.events.length > 0
+    ? r.events
+    : [{ customer: r.customer, city: r.city, mobile: r.mobile, time: r.scanTime, date: r.scanDate }];
+const lastOf = (r: ScanRow) => eventsOf(r)[0];
+const distinct = (r: ScanRow, f: "city" | "mobile") =>
+  new Set(eventsOf(r).map((e) => String(e[f] || "").trim().toLowerCase()).filter(Boolean)).size;
+const isMultiCity = (r: ScanRow) => distinct(r, "city") > 1;
+
+const initials = (name?: string) =>
+  (name || "")
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0] || "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "?";
+
+function maskMobile(m: string | undefined, show: boolean) {
+  if (!m) return "—";
+  if (show) return m;
+  const d = m.replace(/\D/g, "");
+  if (d.length < 6) return m;
+  const local = d.length > 10 ? d.slice(-10) : d;
+  return `${d.length > 10 ? "+" + d.slice(0, d.length - 10) + " " : ""}${local.slice(0, 2)}•••••${local.slice(-3)}`;
+}
+
+/* CSV helpers. Text that starts with = + - @ is prefixed so spreadsheet apps do not run it as a formula. */
+function csvCell(v: unknown) {
+  let s = v === undefined || v === null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && !/^\+?[\d\s()-]+$/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+function downloadScansCsv(rows: ScanRow[], fileTag: string) {
+  const header = ["Product", "Batch", "Batch date", "QR (suffix)", "Total scans of this code", "Status", "Scan date", "Scan time", "Customer", "Mobile", "City"];
+  const lines: string[] = [header.map(csvCell).join(",")];
+  let n = 0;
+  for (const r of rows) {
+    const k = kindOf(r);
+    for (const e of eventsOf(r)) {
+      lines.push([r.product, r.batch, r.batchDate, r.qr, r.count, KIND_LABEL[k], e.date, e.time, e.customer, e.mobile, e.city].map(csvCell).join(","));
+      n++;
+    }
+  }
+  const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `customer_scans_${fileTag}_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return n;
+}
 
 export default function CustomerScan() {
   const { data: products = [] } = useListProducts();
   const [selectedProductId, setSelectedProductId] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [scans, setScans] = useState<any[]>([]);
+  const [scans, setScans] = useState<ScanRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedScan, setSelectedScan] = useState<any | null>(null);
+  const [selectedScan, setSelectedScan] = useState<ScanRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // v2 presentation state
+  const [status, setStatus] = useState<Status>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [dateOpen, setDateOpen] = useState(false);
+  const [showNumbers, setShowNumbers] = useState(false);
+  const [page, setPage] = useState(1);
+  const popRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/codes/scans")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (Array.isArray(data)) {
           setScans(data);
         }
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error("Failed to fetch scans:", err);
         setLoading(false);
       });
   }, []);
 
-  const handleViewScan = (scan: any) => {
+  useEffect(() => {
+    if (!dateOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) setDateOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [dateOpen]);
+
+  const handleViewScan = (scan: ScanRow) => {
     setSelectedScan(scan);
     setSheetOpen(true);
   };
 
-  const getTimelineEvents = (scan: any) => {
-    if (scan.events && scan.events.length > 0) {
-      return scan.events.map((event: any, index: number) => {
-        let label = "FIRST SCAN";
-        let status = "success";
-        let type = "first";
-        
-        if (scan.count > 1 && index === 0) {
-          label = scan.type === "error" ? "FAILED SCAN" : "REPEATED SCAN";
-          status = scan.type === "error" ? "error" : "warning";
-          type = scan.type === "error" ? "failed" : "repeated";
-        } else if (scan.count > 1 && index > 0 && index < scan.count - 1) {
-          label = "REPEATED SCAN";
-          status = "warning";
-          type = "repeated";
-        }
-        
-        return {
-          type,
-          label,
-          status,
-          time: event.time,
-          date: event.date,
-          customer: event.customer,
-          city: event.city,
-          mobile: event.mobile
-        };
-      });
-    }
-
-    if (scan.count > 1) {
-      return [
-        {
-          type: scan.type === "error" ? "failed" : "repeated",
-          label: scan.type === "error" ? "FAILED SCAN" : "REPEATED SCAN",
-          status: scan.type === "error" ? "error" : "warning",
-          time: scan.scanTime,
-          date: scan.scanDate,
-          customer: scan.customer,
-          city: scan.city,
-          mobile: scan.mobile
-        },
-        {
-          type: "first",
-          label: "FIRST SCAN",
-          status: "success",
-          time: "11:12:00",
-          date: "14 Jun 2024",
-          customer: scan.customer,
-          city: scan.city,
-          mobile: scan.mobile
-        }
-      ];
-    }
-    return [
-      {
-        type: "first",
-        label: "FIRST SCAN",
-        status: "success",
-        time: scan.scanTime,
-        date: scan.scanDate,
-        customer: scan.customer,
-        city: scan.city,
-        mobile: scan.mobile
+  /* Product + date only — the KPI cards count inside this set, so their numbers stay stable while you switch cards. */
+  const baseScans = useMemo(() => {
+    const prodObj = selectedProductId !== "all" ? (products as any[]).find((p) => p.id.toString() === selectedProductId) : null;
+    return scans.filter((row) => {
+      if (prodObj && row.product && row.product.toLowerCase() !== String(prodObj.name).toLowerCase()) return false;
+      if (dateFrom || dateTo) {
+        const d = scanIso(lastOf(row).date);
+        if (!d) return false;
+        if (dateFrom && d < dateFrom) return false;
+        if (dateTo && d > dateTo) return false;
       }
-    ];
+      return true;
+    });
+  }, [scans, products, selectedProductId, dateFrom, dateTo]);
+
+  const filteredScans = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return baseScans.filter((row) => {
+      if (status === "mc" ? !isMultiCity(row) : status !== "all" && kindOf(row) !== status) return false;
+      if (!term) return true;
+      const last = lastOf(row);
+      return [row.product, row.customer, row.city, row.mobile, row.qr, last.customer, last.city, last.mobile]
+        .some((v) => String(v || "").toLowerCase().includes(term));
+    });
+  }, [baseScans, status, searchTerm]);
+
+  const kpi = useMemo(() => ({
+    codes: baseScans.length,
+    scans: baseScans.reduce((a, r) => a + (Number(r.count) || 0), 0),
+    rep: baseScans.filter((r) => kindOf(r) === "rep").length,
+    sus: baseScans.filter((r) => kindOf(r) === "sus").length,
+    mc: baseScans.filter(isMultiCity).length,
+  }), [baseScans]);
+
+  const topCities = useMemo(() => {
+    const m = new Map<string, { name: string; n: number }>();
+    for (const r of filteredScans) {
+      for (const e of eventsOf(r)) {
+        const name = String(e.city || "").trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        const cur = m.get(key);
+        if (cur) cur.n++;
+        else m.set(key, { name, n: 1 });
+      }
+    }
+    return Array.from(m.values()).sort((a, b) => b.n - a.n).slice(0, 7);
+  }, [filteredScans]);
+
+  const pages = Math.max(1, Math.ceil(filteredScans.length / PER_PAGE));
+  const curPage = Math.min(page, pages);
+  const pageRows = filteredScans.slice((curPage - 1) * PER_PAGE, curPage * PER_PAGE);
+
+  const productOptions = [
+    { value: "all", label: "All Products", isAll: true },
+    ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId })),
+  ];
+  const dateCount = [dateFrom, dateTo].filter(Boolean).length;
+  const todayIso = toIso(new Date());
+  const resetAll = () => {
+    setSearchTerm(""); setSelectedProductId("all"); setStatus("all"); setDateFrom(""); setDateTo(""); setPage(1);
+  };
+  const quickRange = (days: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (days - 1));
+    setDateFrom(toIso(d)); setDateTo(todayIso); setPage(1);
+  };
+  const exportRows = (rows: ScanRow[], tag: string) => {
+    if (rows.length === 0) { toast.error("Nothing to export"); return; }
+    const n = downloadScansCsv(rows, tag);
+    toast.success(`Exported ${nfmt.format(n)} scans of ${nfmt.format(rows.length)} codes`);
   };
 
-  const filteredScans = scans.filter(row => {
-    if (selectedProductId !== "all") {
-      const prodObj = products.find(p => p.id.toString() === selectedProductId);
-      if (prodObj && row.product && row.product.toLowerCase() !== prodObj.name.toLowerCase()) {
-        return false;
-      }
-    }
-    if (!searchTerm) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      row.product?.toLowerCase().includes(term) ||
-      row.customer?.toLowerCase().includes(term) ||
-      row.city?.toLowerCase().includes(term) ||
-      row.mobile?.toLowerCase().includes(term) ||
-      row.qr?.toLowerCase().includes(term)
-    );
-  });
+  const dateFilter = (label: string, value: string, set: (v: string) => void, bound: { min?: string; max?: string }) => (
+    <div className="fld">
+      <label>{label}</label>
+      <DateField
+        ariaLabel={label}
+        value={value ? fromIsoLocal(value) : null}
+        onChange={(d) => { set(d ? toIso(d) : ""); setPage(1); }}
+        isDisabled={(d) => Boolean((bound.min && toIso(d) < bound.min) || (bound.max && toIso(d) > bound.max))}
+        disabledMessage={bound.min ? "“To” can't be before “From”" : "“From” can't be in the future or after “To”"}
+      />
+    </div>
+  );
+
+  const card = (k: Status, icon: ReactNode, label: string, n: number, sub: string, tone: "n" | "w" | "b") => (
+    <button type="button" className={cn("kc", `k-${tone}`, status === k && "on")} aria-pressed={status === k} onClick={() => { setStatus(k); setPage(1); }}>
+      <span className="kc-i">{icon}</span>
+      <span className="kc-t"><span>{label}</span><b>{nfmt.format(n)}</b><small>{sub}</small></span>
+    </button>
+  );
+
+  const sel = selectedScan;
+  const selEvents = sel ? eventsOf(sel) : [];
+  const selKind = sel ? kindOf(sel) : "one";
 
   return (
-    <div className="space-y-6 max-w-[1600px]">
-      <div className="flex items-center gap-2 text-outline font-bold text-[10px] uppercase tracking-wider mb-2">
-        <span>Industrial Panel</span>
-        <ChevronRight className="h-3 w-3" />
-        <span className="text-midnight-navy">Customer Scan Log</span>
-      </div>
+    <div className="ari-pg sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
 
-      {/* Filter Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-wrap items-end gap-4 shadow-sm">
-        <div className="flex-1 min-w-[300px]">
-          <label className="block font-bold text-[10px] text-[#737686] uppercase mb-1.5 ml-1">Search Database</label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737686] h-[18px] w-[18px]" />
-            <Input 
-              className="w-full bg-white border border-[#E2E8F0] rounded-lg pl-10 pr-4 py-2 text-sm focus:border-safety-blue outline-none h-10" 
-              placeholder="Search customer, mobile, or QR suffix..." 
+      <header className="ph ent">
+        <nav className="bc" aria-label="Breadcrumb">
+          <a href="#">Production</a>
+          <ChevronRight />
+          <span>Customer scan</span>
+        </nav>
+        <div className="ph-r">
+          <div>
+            <h1>Customer Scan Log</h1>
+            <p>Who scanned your products, where, and how often.</p>
+          </div>
+          <div className="ph-a">
+            <button type="button" className="btn2" onClick={() => setShowNumbers((v) => !v)} title={`${showNumbers ? "Hide" : "Show"} full mobile numbers`}>
+              {showNumbers ? <EyeOff /> : <Eye />} {showNumbers ? "Hide numbers" : "Show numbers"}
+            </button>
+            <button type="button" className="btn" onClick={() => exportRows(scans, "all")} disabled={loading} title="Download every scan as CSV (ignores filters)">
+              <Download /> Export all scans
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section className="body ent">
+        {!loading && scans.length > 0 && (
+          <div className="kcs">
+            {card("all", <ScanLine />, "Scanned codes", kpi.codes, `${nfmt.format(kpi.scans)} scans in total`, "n")}
+            {card("rep", <History />, "Repeated", kpi.rep, "Scanned 2–5 times", "w")}
+            {card("sus", <AlertTriangle />, "Suspicious", kpi.sus, "Scanned 6+ times", "b")}
+            {card("mc", <MapPin />, "Multiple cities", kpi.mc, "Same code, different cities", "b")}
+          </div>
+        )}
+
+        <div className="tb">
+          <label className="srch">
+            <Search />
+            <input
+              type="text"
+              placeholder="Search customer, mobile or QR suffix..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              aria-label="Search customer, mobile or QR suffix"
+            />
+          </label>
+          <div className="tbp">
+            <ComboBox
+              ariaLabel="Product"
+              options={productOptions}
+              value={selectedProductId}
+              onChange={(v) => { setSelectedProductId(v); setPage(1); }}
+              placeholder="All Products"
+              searchPlaceholder="Search by name or SKU..."
+              countNoun="products"
+              countNounOne="product"
+              emptyText="No products found"
             />
           </div>
-        </div>
-        <div className="w-56">
-          <label className="block font-bold text-[10px] text-[#737686] uppercase mb-1.5 ml-1">Product</label>
-          <select 
-            className="w-full bg-white border border-[#E2E8F0] rounded-lg px-3 py-2 text-sm focus:border-safety-blue outline-none h-10 cursor-pointer"
-            value={selectedProductId}
-            onChange={(e) => setSelectedProductId(e.target.value)}
-          >
-            <option value="all">All Products</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id.toString()}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="w-48">
-          <label className="block font-bold text-[10px] text-[#737686] uppercase mb-1.5 ml-1">Date Range</label>
-          <Button variant="outline" className="w-full flex items-center justify-between bg-white border border-[#E2E8F0] rounded-lg px-3 py-2 text-sm hover:border-safety-blue hover:bg-slate-50 h-10 font-normal">
-            <span>Last 7 Days</span>
-            <Calendar className="h-[18px] w-[18px] text-[#434655]" />
-          </Button>
-        </div>
-        <Button variant="outline" className="h-10 px-4 bg-slate-50 text-midnight-navy font-medium rounded-lg border border-[#E2E8F0] hover:bg-[#E1E2ED] transition-colors flex items-center gap-2">
-          <SlidersHorizontal className="h-[18px] w-[18px]" />
-          More Filters
-        </Button>
-      </div>
-
-      {/* Table Container */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg shadow-sm overflow-hidden">
-        <div className="overflow-x-auto w-full custom-scrollbar">
-          <table className="w-full text-left border-collapse table-fixed min-w-[1000px]">
-            <thead className="bg-white">
-              <tr className="border-b border-[#E2E8F0]">
-                <th className="w-[18%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">Product Name</th>
-                <th className="w-[12%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">Batch & Date</th>
-                <th className="w-[10%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">QR (Suffix)</th>
-                <th className="w-[12%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">Customer Name</th>
-                <th className="w-[10%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">City</th>
-                <th className="w-[12%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">Mobile Number</th>
-                <th className="w-[14%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider border-r border-[#E2E8F0]">Scan Time & Date</th>
-                <th className="w-[6%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider text-center border-r border-[#E2E8F0]">Count</th>
-                <th className="w-[6%] px-4 py-3 font-bold text-[10px] text-[#434655] uppercase tracking-wider text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="text-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#2563EB]" />
-                  </td>
-                </tr>
-              ) : filteredScans.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="text-center py-12 text-[#737686] text-sm">
-                    No scans found matching criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredScans.map((row, i) => (
-                  <tr key={i} className={`
-                    transition-colors group cursor-pointer align-middle
-                    ${row.type === 'normal' ? 'hover:bg-[#F3F3FE]' : ''}
-                    ${row.type === 'anomaly' ? 'bg-[#FFFBEB] hover:bg-[#FFF8E1] border-l-4 border-l-[#F59E0B]' : ''}
-                    ${row.type === 'error' ? 'bg-[#EF4444]/5 hover:bg-[#EF4444]/10 border-l-4 border-l-[#EF4444]' : ''}
-                  `}>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0] text-sm font-semibold text-midnight-navy">
-                      {row.type === 'normal' && row.product}
-                      {row.type === 'anomaly' && (
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className="h-4 w-4 text-[#F59E0B] fill-current" />
-                          {row.product}
-                        </div>
-                      )}
-                      {row.type === 'error' && (
-                        <div className="flex items-center gap-2">
-                          <AlertCircle className="h-4 w-4 text-[#EF4444] fill-current" />
-                          {row.product}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0]">
-                      <div className="text-sm font-medium font-mono">{row.batch}</div>
-                      <div className="text-[10px] text-[#737686]">{row.batchDate}</div>
-                    </td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0] font-mono text-xs text-[#565e74]">{row.qr}</td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0] text-sm">{row.customer}</td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0] text-sm">{row.city}</td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0] text-sm">{row.mobile}</td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0]">
-                      <div className={`text-sm ${row.type === 'error' ? 'text-[#EF4444] font-bold' : row.type === 'anomaly' ? 'text-[#F59E0B] font-bold' : ''}`}>{row.scanTime}</div>
-                      <div className={`text-[10px] uppercase font-bold ${row.type === 'error' ? 'text-[#EF4444]/80' : row.type === 'anomaly' ? 'text-[#F59E0B]/80' : 'text-[#737686] font-medium'}`}>{row.scanDate}</div>
-                    </td>
-                    <td className="px-4 py-3 border-r border-[#E2E8F0] text-center">
-                      {row.type === 'normal' ? (
-                        <span className="text-sm font-bold">{row.count}</span>
-                      ) : (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full text-white ${row.type === 'anomaly' ? 'bg-[#F59E0B]' : 'bg-[#EF4444]'}`}>
-                          {row.count}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleViewScan(row)}
-                        className={`h-8 w-8 transition-colors ${
-                          row.type === 'normal' ? 'text-safety-blue hover:bg-safety-blue/10' :
-                          row.type === 'anomaly' ? 'text-[#F59E0B] hover:bg-[#F59E0B]/10' :
-                          'text-[#EF4444] hover:bg-[#EF4444]/10'
-                        }`}
-                      >
-                        <Eye className="h-[18px] w-[18px]" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="px-6 py-3 border-t border-[#E2E8F0] bg-[#F3F3FE] flex justify-between items-center">
-          <p className="text-sm text-[#737686]">Showing <span className="font-semibold text-midnight-navy">1 - 15</span> of <span className="font-semibold text-midnight-navy">1,248</span> scan events</p>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon" className="w-8 h-8 border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] disabled:opacity-40" disabled>
-              <ChevronLeft className="h-[18px] w-[18px]" />
-            </Button>
-            <Button className="w-8 h-8 p-0 bg-midnight-navy text-white font-bold text-sm shadow-sm">1</Button>
-            <Button variant="outline" className="w-8 h-8 p-0 bg-white border-[#E2E8F0] text-sm hover:bg-[#F8FAFC]">2</Button>
-            <Button variant="outline" className="w-8 h-8 p-0 bg-white border-[#E2E8F0] text-sm hover:bg-[#F8FAFC]">3</Button>
-            <span className="px-1 text-[#737686]">...</span>
-            <Button variant="outline" className="w-8 h-8 p-0 bg-white border-[#E2E8F0] text-sm hover:bg-[#F8FAFC]">84</Button>
-            <Button variant="outline" size="icon" className="w-8 h-8 border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]">
-              <ChevronRight className="h-[18px] w-[18px]" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Geographic Section */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h4 className="text-lg font-bold text-midnight-navy">Geographical Scan Distribution</h4>
-            <p className="text-sm text-[#737686]">Real-time heat distribution of customer verification events</p>
-          </div>
-          <div className="flex bg-[#F3F3FE] rounded p-1 border border-[#E2E8F0]">
-            <Button variant="ghost" className="h-7 px-4 bg-white text-midnight-navy font-bold text-[10px] rounded shadow-sm uppercase">Map View</Button>
-            <Button variant="ghost" className="h-7 px-4 text-[#737686] font-bold text-[10px] rounded uppercase hover:text-midnight-navy">List View</Button>
-          </div>
-        </div>
-        
-        {/* Map Mockup Area */}
-        <div className="h-[400px] bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] relative overflow-hidden flex items-center justify-center">
-          <div className="absolute inset-0 opacity-10 flex items-center justify-center" style={{ backgroundImage: 'radial-gradient(circle, #cbd5e1 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
-          </div>
-          <div className="absolute inset-0 opacity-40 flex items-center justify-center grayscale">
-            <Globe2 className="h-[300px] w-[300px] text-[#cbd5e1] font-thin" strokeWidth={0.5} />
-          </div>
-          
-          {/* Data Points */}
-          <div className="absolute top-[40%] left-[65%] group">
-            <div className="w-4 h-4 bg-safety-blue/40 rounded-full animate-ping absolute -inset-0"></div>
-            <div className="w-4 h-4 bg-safety-blue rounded-full shadow-lg relative cursor-help"></div>
-          </div>
-          <div className="absolute top-[35%] left-[25%] group">
-            <div className="w-3 h-3 bg-[#EF4444]/40 rounded-full animate-ping absolute -inset-0"></div>
-            <div className="w-3 h-3 bg-[#EF4444] rounded-full shadow-lg relative cursor-help"></div>
-          </div>
-          
-          <div className="text-center z-10 bg-white/90 backdrop-blur-md px-8 py-5 rounded-xl border border-[#E2E8F0] shadow-xl">
-            <Map className="h-10 w-10 text-safety-blue mb-3 mx-auto" />
-            <p className="text-sm font-bold text-midnight-navy uppercase tracking-widest">Encrypted Telemetry Active</p>
-            <p className="text-[11px] text-[#737686] mt-1 italic">Rendering global verification nodes...</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Scan Detail History Sidebar Drawer */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent 
-          side="right" 
-          className="w-full sm:max-w-[420px] p-0 flex flex-col h-full bg-[#F8FAFC] border-l border-[#E2E8F0] gap-0 [&>button]:text-white [&>button]:right-6 [&>button]:top-6 [&>button]:z-10"
-        >
-          {/* Sidebar Header */}
-          <div className="bg-[#0F172A] p-6 text-white relative shrink-0">
-            <h3 className="text-lg font-bold tracking-tight">Scan Detail History</h3>
-            <p className="text-xs text-slate-400 font-mono mt-1">
-              QR UNIQUE ID: <span className="text-white font-bold">{selectedScan?.qr}</span>
-            </p>
-          </div>
-
-          {/* Sidebar Body */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {/* Title + Total count */}
-            <div className="flex items-center justify-between">
-              <h4 className="text-[10px] font-bold text-[#737686] uppercase tracking-wider">
-                Verification Timeline
-              </h4>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-midnight-navy">
-                Total Scans: {selectedScan?.count}
-              </span>
-            </div>
-
-            {/* Timeline wrapper */}
-            <div className="relative border-l-2 border-slate-200 pl-6 ml-3 space-y-6">
-              {/* Dynamic Scan Events */}
-              {selectedScan && getTimelineEvents(selectedScan).map((event: any, idx: number) => (
-                <div key={idx} className="relative">
-                  {/* Timeline icon */}
-                  <div className="absolute -left-[35px] top-1 bg-[#F8FAFC] p-1 rounded-full">
-                    {event.status === "warning" && (
-                      <div className="w-6 h-6 rounded-full bg-[#FFFBEB] border border-[#F59E0B] flex items-center justify-center text-[#F59E0B]">
-                        <AlertTriangle className="h-3.5 w-3.5 fill-current" />
-                      </div>
-                    )}
-                    {event.status === "error" && (
-                      <div className="w-6 h-6 rounded-full bg-[#EF4444]/10 border border-[#EF4444] flex items-center justify-center text-[#EF4444]">
-                        <AlertCircle className="h-3.5 w-3.5 fill-current" />
-                      </div>
-                    )}
-                    {event.status === "success" && (
-                      <div className="w-6 h-6 rounded-full bg-[#10B981]/10 border border-[#10B981] flex items-center justify-center text-[#10B981]">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card details */}
-                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-sm space-y-3">
-                    {/* Card Header */}
-                    <div className="flex items-start justify-between gap-2">
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
-                        event.type === 'repeated' ? 'bg-[#FFFBEB] text-[#F59E0B] border border-[#F59E0B]/20' :
-                        event.type === 'failed' ? 'bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/20' :
-                        'bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20'
-                      }`}>
-                        {event.label}
-                      </span>
-                      <div className="text-right">
-                        <div className="text-sm font-bold text-midnight-navy font-mono">{event.time}</div>
-                        <div className="text-[10px] text-[#737686] font-medium">{event.date}</div>
-                      </div>
-                    </div>
-
-                    {/* Card Fields */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 pt-2 border-t border-slate-100">
-                      <div>
-                        <span className="block text-[9px] font-bold text-[#737686] uppercase tracking-wider">Customer</span>
-                        <span className="text-xs font-semibold text-midnight-navy block mt-0.5">{event.customer}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[9px] font-bold text-[#737686] uppercase tracking-wider">City</span>
-                        <span className="text-xs font-medium text-midnight-navy block mt-0.5">{event.city}</span>
-                      </div>
-                      <div className="col-span-2">
-                        <span className="block text-[9px] font-bold text-[#737686] uppercase tracking-wider">Mobile Number</span>
-                        <div className="flex items-center gap-1.5 mt-0.5 text-xs font-medium text-midnight-navy">
-                          <Phone className="h-3 w-3 text-slate-400" />
-                          <span>{event.mobile}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+          <div className="pop" ref={popRef}>
+            <button type="button" className={cn("btn2", (dateOpen || dateCount > 0) && "on")} onClick={() => setDateOpen(!dateOpen)} aria-expanded={dateOpen} title="Filter by last scan date">
+              <Calendar /> {dateCount > 0 ? `${dateFrom ? fmtIso(dateFrom) : "…"} – ${dateTo ? fmtIso(dateTo) : "…"}` : "Date range"}
+            </button>
+            {dateOpen && (
+              <div className="popm" role="dialog" aria-label="Scan date" style={{ width: 380 }}>
+                <h4>Last scan date</h4>
+                <div className="two">
+                  {dateFilter("From", dateFrom, setDateFrom, { max: dateTo || todayIso })}
+                  {dateFilter("To", dateTo, setDateTo, { min: dateFrom || undefined, max: todayIso })}
                 </div>
-              ))}
-            </div>
-
-            {selectedScan && selectedScan.count > 2 && (
-              <div className="text-center py-2">
-                <button 
-                  type="button" 
-                  className="text-[10px] font-bold text-safety-blue hover:underline tracking-wider uppercase cursor-pointer"
-                >
-                  View {selectedScan.count - 2} Previous Events
-                </button>
+                <div className="qd">
+                  {[7, 30, 90].map((d) => (
+                    <button type="button" key={d} onClick={() => quickRange(d)}>Last {d} days</button>
+                  ))}
+                </div>
+                <div className="pf">
+                  {dateCount > 0 ? (
+                    <button type="button" className="lnk" onClick={() => { setDateFrom(""); setDateTo(""); setPage(1); }}><X /> Clear dates</button>
+                  ) : (
+                    <span />
+                  )}
+                  <button type="button" className="btn" style={{ height: 36 }} onClick={() => setDateOpen(false)}>Done</button>
+                </div>
               </div>
             )}
           </div>
+          <button type="button" className="btn2" onClick={resetAll} title="Reset filters"><RotateCcw /> Reset</button>
+          <span className="sp" />
+          <button type="button" className="btn2" onClick={() => exportRows(filteredScans, "filtered")} disabled={loading} title="Download the scans shown by the current filters as CSV">
+            <Download /> <span>Export filtered ({filteredScans.length})</span>
+          </button>
+        </div>
 
-          {/* Sidebar Footer */}
-          <div className="p-6 bg-white border-t border-[#E2E8F0] shrink-0">
-            <Button 
-              className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 h-11 text-xs uppercase tracking-wider cursor-pointer shadow-md"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              Generate Audit Report
-            </Button>
+        {!loading && topCities.length > 0 && (
+          <div className="tcs">
+            <span className="tcs-l"><MapPin /> Top cities</span>
+            {topCities.map((c, i) => (
+              <span key={c.name} className={cn("tcp", i === 0 && "top")} title={`${c.n} scan${c.n > 1 ? "s" : ""} in ${c.name}`}>
+                <b>{c.name}</b>
+                <i style={{ ["--w" as any]: `${Math.round((c.n / topCities[0].n) * 100)}%` }} />
+                <em>{c.n}</em>
+              </span>
+            ))}
           </div>
+        )}
+
+        <div className="tw cs-tw">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Product · batch</th>
+                <th>QR (suffix)</th>
+                <th>Customer · mobile</th>
+                <th>City</th>
+                <th>Last scan</th>
+                <th>Scans</th>
+                <th className="r"><span className="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td colSpan={7}><span className="sk" style={{ width: "70%" }} /></td>
+                  </tr>
+                ))
+              ) : scans.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="et">
+                    <div className="empty">
+                      <div className="ei"><ScanLine /></div>
+                      <p>No customer scans yet</p>
+                      <span>When customers scan a product QR and verify it, the scan shows up here.</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No scans found matching criteria.</p>
+                      <span>Try a different search, date range or status.</span>
+                      <button type="button" className="btn2" onClick={resetAll}><RotateCcw /> Reset filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((row, i) => {
+                  const k = kindOf(row);
+                  const last = lastOf(row);
+                  const mc = isMultiCity(row);
+                  const cities = distinct(row, "city");
+                  const people = distinct(row, "mobile");
+                  return (
+                    <tr key={row.codeId ?? i} className={cn("sr", k, mc && "mcity")}>
+                      <td>
+                        <div className="nm">
+                          <div>
+                            <b>{k !== "one" && <span className={cn("kic", k)}><AlertTriangle /></span>}{row.product || "—"}</b>
+                            <span className="sku">{row.batch || "N/A"}{row.batchDate && row.batchDate !== "N/A" ? ` · ${row.batchDate}` : ""}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span className="qrp">{row.qr || "N/A"}</span></td>
+                      <td>
+                        <div className="cuv">
+                          <span className="av2">{initials(last.customer)}</span>
+                          <div className="cu"><b>{last.customer || "—"}</b><span className="mono">{maskMobile(last.mobile, showNumbers)}</span></div>
+                        </div>
+                      </td>
+                      <td><span className="city"><MapPin />{last.city || "—"}</span></td>
+                      <td>
+                        <div className="cu"><b className="fw5">{last.date || "—"}</b><span className="muted">{last.time || ""}</span></div>
+                      </td>
+                      <td>
+                        <div className="cu">
+                          <span className={cn("cnt2", k)} title={KIND_LABEL[k]}>{row.count}<em>{KIND_LABEL[k]}</em></span>
+                          {mc ? (
+                            <span className="who"><em className="mct" title={`Same code scanned in ${cities} different cities`}>{cities} cities</em> · {people} customer{people === 1 ? "" : "s"}</span>
+                          ) : row.count > 1 ? (
+                            <span className="who">{people} customer{people === 1 ? "" : "s"} · {Math.max(cities, 1)} city</span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="ra on">
+                          <button type="button" className="btn2 sm" onClick={() => handleViewScan(row)} title="See every scan of this code"><History /> History</button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+
+          {!loading && filteredScans.length > 0 && (
+            <div className="pgr">
+              <span>
+                Showing <b>{(curPage - 1) * PER_PAGE + 1}–{Math.min(filteredScans.length, curPage * PER_PAGE)}</b> of <b>{nfmt.format(filteredScans.length)}</b> scanned codes
+              </span>
+              <div className="pgb">
+                <button type="button" className="pgn" disabled={curPage === 1} onClick={() => setPage(curPage - 1)} title="Previous"><ChevronLeft /></button>
+                {Array.from({ length: pages }, (_, i) => i + 1)
+                  .filter((n) => pages <= 7 || n === 1 || n === pages || Math.abs(n - curPage) <= 1)
+                  .map((n, i, arr) => (
+                    <Fragment key={n}>
+                      {i > 0 && n - arr[i - 1] > 1 && <span className="pge">…</span>}
+                      <button type="button" className={cn("pgn", n === curPage && "on")} onClick={() => setPage(n)} aria-current={n === curPage ? "page" : undefined}>{n}</button>
+                    </Fragment>
+                  ))}
+                <button type="button" className="pgn" disabled={curPage === pages} onClick={() => setPage(curPage + 1)} title="Next"><ChevronRight /></button>
+              </div>
+            </div>
+          )}
+        </div>
+        <p className="srcn"><Info /> Repeated = the same QR scanned 2–5 times. Suspicious = 6 or more times. A code scanned in different cities may have been copied.</p>
+      </section>
+
+      {/* Scan Detail History drawer */}
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent side="right" className="ari-pg ari-dlg cs-drw w-full sm:max-w-[440px] p-0 flex flex-col h-full gap-0 border-0">
+          <div className="dlg-h">
+            <div>
+              <SheetTitle asChild><h3>Scan history</h3></SheetTitle>
+              <SheetDescription asChild>
+                <p>QR <span className="mono b">{sel?.qr}</span>{sel?.product ? ` · ${sel.product}` : ""}</p>
+              </SheetDescription>
+            </div>
+          </div>
+          {sel && isMultiCity(sel) && (
+            <div className="note bad2">
+              <AlertTriangle />
+              <div><b>Scanned by {distinct(sel, "mobile")} customers in {distinct(sel, "city")} cities.</b> The same code in different places can mean the code was copied.</div>
+            </div>
+          )}
+          {sel && (
+            <div className="drw-s">
+              <span className={cn("cnt2 big", selKind)}>{sel.count}<em>{KIND_LABEL[selKind]}</em></span>
+              <span className="muted">
+                {sel.count > selEvents.length ? `Showing the ${selEvents.length} saved of ${sel.count} scans` : `${sel.count} scan${sel.count > 1 ? "s" : ""}`}
+              </span>
+            </div>
+          )}
+          <ol className="tl">
+            {selEvents.map((e, idx) => {
+              const first = idx === selEvents.length - 1 && sel!.count <= selEvents.length;
+              return (
+                <li key={e.id ?? idx} className={first ? "one" : selKind}>
+                  <span className="dot">{first ? <CheckCircle2 /> : <AlertTriangle />}</span>
+                  <div>
+                    <div className="tl-h"><b>{first ? "First scan" : "Repeated scan"}</b><span className="muted">{[e.date, e.time].filter(Boolean).join(" · ")}</span></div>
+                    <div className="tl-b">
+                      <span>{e.customer || "—"}</span>
+                      <span className="mono">{maskMobile(e.mobile, showNumbers)}</span>
+                      <span><MapPin />{e.city || "—"}</span>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </SheetContent>
       </Sheet>
     </div>
   );
 }
-
