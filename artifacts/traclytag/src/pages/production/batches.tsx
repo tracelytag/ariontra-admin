@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useListBatches, getListBatchesQueryKey, useCreateBatch, useListProducts } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,7 +6,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Plus, Layers, CalendarIcon, ChevronRight, Search, Filter, Download, Loader2, X } from "lucide-react";
+import { Plus, Layers, CalendarIcon, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Loader2, X } from "lucide-react";
+import { ComboBox, DateField, toIso } from "@/components/ari/pickers";
 import { exportXlsx } from "@/lib/csv";
 import { format } from "date-fns";
 
@@ -28,6 +29,10 @@ const batchSchema = z.object({
   expiryDate: z.date({ required_error: "Expiry date is required" }),
 });
 
+type SortKey = "batchNumber" | "productName" | "mfgDate" | "expiryDate" | "createdAt";
+const PER_PAGE = 10;
+const fromIsoLocal = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00`);
+
 export default function Batches() {
   const [, setLocation] = useLocation();
   const [filterProductId, setFilterProductId] = useState<number | undefined>();
@@ -37,6 +42,20 @@ export default function Batches() {
   const [expiryFrom, setExpiryFrom] = useState("");
   const [expiryTo, setExpiryTo] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+
+  // v2 presentation state (client-side sort + pagination; nothing is sent to the API)
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [page, setPage] = useState(1);
+  const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showFilters) return;
+    const onDown = (e: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) setShowFilters(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [showFilters]);
   const { data: products = [] } = useListProducts();
   const { data: batches = [], isLoading } = useListBatches({ productId: filterProductId });
   
@@ -121,6 +140,11 @@ export default function Batches() {
     return matchesSearch && matchesProduct && matchesMfg && matchesExpiry;
   });
 
+  // Status shown in the list and the export (owner decision 2026-11-23): computed in the browser from the
+  // batch expiry date — expiry before today → "Expired", otherwise "Activated". No API/DB change.
+  const todayIso = format(new Date(), "yyyy-MM-dd");
+  const isExpired = (b: any) => Boolean(b.expiryDate && String(b.expiryDate).slice(0, 10) < todayIso);
+
   const handleExportXlsx = () => {
     if (!filteredBatches.length) {
       toast.error("No batch records to export");
@@ -131,7 +155,7 @@ export default function Batches() {
       "Product Name": b.productName || "-", 
       "Mfg Date": b.mfgDate ? format(new Date(b.mfgDate), "yyyy-MM-dd") : "-",
       "Expiry Date": b.expiryDate ? format(new Date(b.expiryDate), "yyyy-MM-dd") : "-",
-      "Status": "ACTIVATED",
+      "Status": isExpired(b) ? "EXPIRED" : "ACTIVATED",
       "Created At": format(new Date(b.createdAt), "yyyy-MM-dd HH:mm"),
     }));
     const dateStr = format(new Date(), "yyyy-MM-dd");
@@ -139,235 +163,253 @@ export default function Batches() {
     toast.success(`Exported ${exportData.length} batch(es) to XLSX`);
   };
 
+  // ---- v2 presentation helpers (client-side sort + pagination of the same filtered list) ----
+  const skuOf = (productId: number) => (products as any[]).find((p) => p.id === productId)?.skuId;
+  const sortedBatches = sortKey
+    ? [...filteredBatches].sort((a: any, b: any) => String(a[sortKey] ?? "").localeCompare(String(b[sortKey] ?? "")) * sortDir)
+    : filteredBatches;
+  const totalPages = Math.max(1, Math.ceil(sortedBatches.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sortedBatches.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const dateFilterCount = [mfgFrom, mfgTo, expiryFrom, expiryTo].filter(Boolean).length;
+  const clearDateFilters = () => {
+    setMfgFrom("");
+    setMfgTo("");
+    setExpiryFrom("");
+    setExpiryTo("");
+  };
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      if (sortDir === 1) setSortDir(-1);
+      else {
+        setSortKey(null);
+        setSortDir(1);
+      }
+    } else {
+      setSortKey(key);
+      setSortDir(1);
+    }
+  };
+  const SortHead = ({ k, label }: { k: SortKey; label: string }) => (
+    <th aria-sort={sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : undefined}>
+      <button type="button" className={cn("srt", sortKey === k && "on")} onClick={() => toggleSort(k)}>
+        {label}
+        {sortKey === k ? (sortDir === 1 ? <ChevronUp /> : <ChevronDown />) : <ChevronsUpDown />}
+      </button>
+    </th>
+  );
+  const fmtDate = (d?: string | null) => (d ? format(new Date(d), "d MMM yyyy") : "-");
+  const asDate = (s: string) => (s ? fromIsoLocal(s) : null);
+  const dateFilter = (label: string, value: string, set: (v: string) => void, bound?: { min?: string; max?: string }) => (
+    <div className="fld">
+      <label>{label}</label>
+      <DateField
+        ariaLabel={label}
+        value={asDate(value)}
+        onChange={(d) => { set(d ? toIso(d) : ""); setPage(1); }}
+        isDisabled={(d) => Boolean((bound?.min && toIso(d) < bound.min) || (bound?.max && toIso(d) > bound.max))}
+        disabledMessage={bound?.min ? "“To” can't be before “From”" : "“From” can't be after “To”"}
+      />
+    </div>
+  );
+  const chip = (label: string, value: string, clear: () => void) =>
+    value ? (
+      <span className="chip">
+        <em>{label}:</em> {fmtDate(value)}
+        <button type="button" onClick={clear} title="Remove"><X /></button>
+      </span>
+    ) : null;
+  const productOptions = [
+    { value: "all", label: "All Products" },
+    ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId })),
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Page Header (Breadcrumbs + Title) */}
-      <div className="mb-4 flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" href="#">Production</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">Batches</span>
-      </div>
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-        <div>
-          <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">Batch Management</h2>
-          <p className="text-[16px] text-slate-600 mt-1">Monitor and control production batch serialization across global factories.</p>
+    <div className="ari-pg sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
+
+      <header className="ph ent">
+        <nav className="bc" aria-label="Breadcrumb">
+          <a href="#">Production</a>
+          <ChevronRight />
+          <span>Batches</span>
+        </nav>
+        <div className="ph-r">
+          <div>
+            <h1>Batch Management</h1>
+            <p>Monitor and control production batch serialization across global factories.</p>
+          </div>
+          <div className="ph-a">
+            <button type="button" className="btn" onClick={() => setLocation("/production/batches/new")}>
+              <Plus /> Add batch
+            </button>
+          </div>
         </div>
+      </header>
 
-        <Button 
-          onClick={() => setLocation("/production/batches/new")}
-          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white px-6 py-3 h-11 rounded-lg font-semibold hover:shadow-lg hover:shadow-safety-blue/20 transition-all transform active:scale-95 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" /> ADD BATCH
-        </Button>
-      </div>
-
-      {/* Filters Section */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 mb-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex-1 min-w-[240px]">
-            <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Search Batch No.</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#737686]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 font-mono outline-none transition-all placeholder:text-slate-400"
-                placeholder="e.g. BTC-2024-X91 or product name..."
-              />
-            </div>
+      <section className="body ent">
+        <div className="tb">
+          <label className="srch">
+            <Search />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Search by batch no. or product name..."
+              aria-label="Search batches"
+            />
+          </label>
+          <div className="tbp">
+            <ComboBox
+              ariaLabel="Product"
+              options={productOptions}
+              value={filterProductId ? String(filterProductId) : "all"}
+              onChange={(v) => { setFilterProductId(v === "all" ? undefined : parseInt(v)); setPage(1); }}
+              placeholder="All Products"
+              searchPlaceholder="Search by name or SKU..."
+              countNoun="products"
+              emptyText="No products found"
+            />
           </div>
-          <div className="flex-1 min-w-[240px]">
-            <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Product Context</label>
-            <Select value={filterProductId?.toString() || "all"} onValueChange={(val) => setFilterProductId(val === "all" ? undefined : parseInt(val))}>
-              <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 h-10 focus:ring-0 text-sm text-[#0F172A]">
-                <SelectValue placeholder="All Products" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Products</SelectItem>
-                {products.map(p => (
-                  <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col">
-            <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest opacity-0 select-none">Filter</label>
-            <Button
+          <div className="pop" ref={popRef}>
+            <button
               type="button"
-              variant={showFilters || (mfgFrom || mfgTo || expiryFrom || expiryTo) ? "default" : "outline"}
+              className={cn("btn2", (showFilters || dateFilterCount > 0) && "on")}
               onClick={() => setShowFilters(!showFilters)}
-              className={cn(
-                "p-2.5 h-10 border transition-all cursor-pointer flex items-center gap-1.5",
-                showFilters || (mfgFrom || mfgTo || expiryFrom || expiryTo)
-                  ? "bg-[#2563EB] text-white hover:bg-[#2563EB]/90 border-[#2563EB]"
-                  : "border-[#E2E8F0] bg-white hover:bg-slate-50 text-[#434655]"
-              )}
               title="Toggle date range filters"
+              aria-expanded={showFilters}
             >
-              <Filter className="h-4 w-4" />
-              {activeFilterCount > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#2563EB]">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-          </div>
-          <div className="flex flex-col ml-auto">
-            <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest opacity-0 select-none">Export</label>
-            <Button
-              type="button"
-              onClick={handleExportXlsx}
-              variant="outline"
-              className="flex items-center gap-2 h-10 border border-[#E2E8F0] bg-white hover:bg-slate-50 font-bold text-[#0F172A] px-4 cursor-pointer transition-all active:scale-95 shadow-sm"
-              title={`Export ${filteredBatches.length} filtered batch(es) to XLSX`}
-            >
-              <Download className="h-4 w-4 text-[#2563EB]" /> Export XLSX ({filteredBatches.length})
-            </Button>
-          </div>
-        </div>
-
-        {showFilters && (
-          <div className="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end animate-in fade-in-50 duration-200">
-            <div>
-              <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Mfg Date From</label>
-              <input
-                type="date"
-                value={mfgFrom}
-                onChange={(e) => setMfgFrom(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 px-3 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none transition-all"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Mfg Date To</label>
-              <input
-                type="date"
-                value={mfgTo}
-                onChange={(e) => setMfgTo(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 px-3 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none transition-all"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Expiry Date From</label>
-              <input
-                type="date"
-                value={expiryFrom}
-                onChange={(e) => setExpiryFrom(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 px-3 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none transition-all"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold text-[#737686] mb-1.5 block uppercase tracking-widest">Expiry Date To</label>
-              <input
-                type="date"
-                value={expiryTo}
-                onChange={(e) => setExpiryTo(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg py-2 px-3 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-0 outline-none transition-all"
-              />
-            </div>
-            {activeFilterCount > 0 && (
-              <div className="col-span-full flex justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={clearAllFilters}
-                  className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 flex items-center gap-1.5 h-8 px-3 rounded-lg cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" /> Clear All Filters
-                </Button>
+              <Filter /> Date filters {dateFilterCount > 0 && <span className="cnt">{dateFilterCount}</span>}
+            </button>
+            {showFilters && (
+              <div className="popm" role="dialog" aria-label="Date range" style={{ width: 380 }}>
+                <h4>Date range</h4>
+                <div className="two">
+                  {dateFilter("Mfg date from", mfgFrom, setMfgFrom, { max: mfgTo || undefined })}
+                  {dateFilter("Mfg date to", mfgTo, setMfgTo, { min: mfgFrom || undefined })}
+                </div>
+                <div className="two">
+                  {dateFilter("Expiry date from", expiryFrom, setExpiryFrom, { max: expiryTo || undefined })}
+                  {dateFilter("Expiry date to", expiryTo, setExpiryTo, { min: expiryFrom || undefined })}
+                </div>
+                <div className="pf">
+                  {dateFilterCount > 0 ? (
+                    <button type="button" className="lnk" onClick={clearDateFilters}><X /> Clear All Filters</button>
+                  ) : (
+                    <span />
+                  )}
+                  <button type="button" className="btn" style={{ height: 36 }} onClick={() => setShowFilters(false)}>Done</button>
+                </div>
               </div>
             )}
           </div>
-        )}
-      </div>
+          <span className="sp" />
+          <button type="button" className="btn2" onClick={handleExportXlsx} title={`Export ${filteredBatches.length} filtered batch(es) to XLSX`}>
+            <Download /> <span>Export XLSX ({filteredBatches.length})</span>
+          </button>
+        </div>
 
-      {/* Data Table Container */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 border-b border-[#E2E8F0] bg-[#faf8ff] flex items-center justify-between py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[18px] font-semibold text-[#0F172A]">Batch Registry</span>
-            <span className="bg-[#ededf9] text-slate-600 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest">Active</span>
+        {dateFilterCount > 0 && (
+          <div className="chips">
+            {chip("Mfg from", mfgFrom, () => setMfgFrom(""))}
+            {chip("Mfg to", mfgTo, () => setMfgTo(""))}
+            {chip("Expiry from", expiryFrom, () => setExpiryFrom(""))}
+            {chip("Expiry to", expiryTo, () => setExpiryTo(""))}
+            <button type="button" className="lnk" onClick={clearDateFilters}><X /> Clear All Filters</button>
           </div>
-        </div>
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left table-fixed">
-            <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">BATCH NO</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[20%] text-[11px] font-bold px-6 py-4 uppercase">PRODUCT</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">MFG DATE</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">EXPIRY DATE</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[10%] text-[11px] font-bold px-6 py-4 uppercase">STATUS</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">CREATED</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#E2E8F0]">
+        )}
+
+        <div className="tw">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <SortHead k="batchNumber" label="Batch no." />
+                <SortHead k="productName" label="Product" />
+                <SortHead k="mfgDate" label="Mfg date" />
+                <SortHead k="expiryDate" label="Expiry date" />
+                <th>Status</th>
+                <SortHead k="createdAt" label="Created" />
+              </tr>
+            </thead>
+            <tbody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-[#434655]">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-[#2563EB] mb-2" />
-                    <span>Loading production batches...</span>
-                  </TableCell>
-                </TableRow>
-              ) : filteredBatches.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Layers className="h-8 w-8 text-slate-300" />
-                      <p className="text-[14px] font-semibold text-slate-500">No batches found matching criteria</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredBatches.map((batch) => (
-                  <TableRow key={batch.id} className="hover:bg-slate-50 transition-colors group border-0">
-                    <TableCell className="align-middle px-6 py-5">
-                      <span className="font-mono font-semibold text-[#2563EB] text-[14px]">{batch.batchNumber}</span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5">
-                      <span className="text-[14px] font-bold text-[#0F172A]">{batch.productName || '-'}</span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5">
-                      <span className="text-[14px] text-slate-600 font-medium">
-                        {batch.mfgDate ? format(new Date(batch.mfgDate), "MMM d, yyyy") : "-"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5">
-                      <span className="text-[14px] font-semibold text-red-500">
-                        {batch.expiryDate ? format(new Date(batch.expiryDate), "MMM d, yyyy") : "-"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5">
-                      <span className="bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest inline-block">
-                        Activated
-                      </span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5">
-                      <span className="text-[12px] font-semibold text-slate-500 tracking-wide">
-                        {format(new Date(batch.createdAt), "MMM d, yyyy HH:mm")}
-                      </span>
-                    </TableCell>
-                  </TableRow>
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td><span className="sk" style={{ width: 150 }} /></td>
+                    <td><div className="nm"><div><span className="sk" style={{ width: 180 }} /><span className="sk" style={{ width: 80, height: 8, marginTop: 8 }} /></div></div></td>
+                    <td><span className="sk" style={{ width: 90 }} /></td>
+                    <td><span className="sk" style={{ width: 90 }} /></td>
+                    <td><span className="sk" style={{ width: 70 }} /></td>
+                    <td><span className="sk" style={{ width: 110 }} /></td>
+                  </tr>
                 ))
+              ) : batches.length === 0 && activeFilterCount === 0 ? (
+                <tr>
+                  <td colSpan={6} className="et">
+                    <div className="empty">
+                      <div className="ei"><Layers /></div>
+                      <p>No batches yet</p>
+                      <span>Create a batch for a product to start generating codes.</span>
+                      <button type="button" className="btn" onClick={() => setLocation("/production/batches/new")}><Plus /> Add batch</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredBatches.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No batches found matching criteria</p>
+                      <span>Try a different search or remove a filter.</span>
+                      <button type="button" className="btn2" onClick={clearAllFilters}><X /> Clear filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((batch: any) => {
+                  const expired = isExpired(batch);
+                  const sku = skuOf(batch.productId);
+                  return (
+                    <tr key={batch.id}>
+                      <td><span className="bno">{batch.batchNumber}</span></td>
+                      <td>
+                        <div className="nm">
+                          <div>
+                            <b>{batch.productName || "-"}</b>
+                            {sku && <span className="sku">{sku}</span>}
+                          </div>
+                        </div>
+                      </td>
+                      <td>{fmtDate(batch.mfgDate)}</td>
+                      <td className={expired ? "exd" : undefined}>{fmtDate(batch.expiryDate)}</td>
+                      <td>{expired ? <span className="pill bad">Expired</span> : <span className="pill ok">Activated</span>}</td>
+                      <td><span className="muted">{format(new Date(batch.createdAt), "d MMM yyyy, HH:mm")}</span></td>
+                    </tr>
+                  );
+                })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
+
+          {!isLoading && filteredBatches.length > 0 && (
+            <div className="pgr">
+              <span>
+                Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sortedBatches.length, safePage * PER_PAGE)}</b> of <b>{sortedBatches.length}</b> batches
+              </span>
+              <div className="pgb">
+                <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>{n}</button>
+                ))}
+                <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-      
-      {/* Technical Footnote */}
-      <div className="mt-8 flex items-center justify-between border-t border-[#E2E8F0] pt-6 text-[10px] text-[#737686] uppercase tracking-widest font-semibold">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] inline-block animate-pulse"></span>
-            <span>System Status: Optimal</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span>Last Sync: 2m ago</span>
-          </div>
-        </div>
-        <div>© 2026 TracelyTag Systems Inc. Confidential Industrial Interface</div>
-      </div>
+      </section>
+
+      {/* Technical footnote (static "System Status: Optimal", "Last Sync: 2m ago", "© 2026 TracelyTag Systems Inc.") — hidden in redesign. */}
     </div>
   );
 }

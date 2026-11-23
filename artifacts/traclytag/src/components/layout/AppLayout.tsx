@@ -64,7 +64,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   // Pages already rebuilt in the v2 design render their own scroll area + page header inside the sheet.
-  const isV2Page = location === "/products" || location.startsWith("/products/");
+  const isV2Page = location === "/products" || location.startsWith("/products/") || location === "/production/batches";
 
   const isMaster = user.role === "master" || user.role === "super_master";
   const isMasterOrAdmin = isMaster || user.role === "admin";
