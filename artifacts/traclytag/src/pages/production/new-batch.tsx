@@ -13,7 +13,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { Package, CalendarIcon, Loader2, CheckCircle2 } from "lucide-react";
+import { Package, CalendarIcon, Loader2, CheckCircle2, ChevronRight, Layers, Save, Info } from "lucide-react";
+import { ComboBox, DateField, SelectMenu } from "@/components/ari/pickers";
 
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -193,182 +194,125 @@ export default function NewBatch() {
     }
   };
 
-  return (
-    <div className="max-w-[1200px] mx-auto space-y-6 pb-12 font-sans">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" onClick={() => confirmNavigation("/dashboard")}>Master Data</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" onClick={() => confirmNavigation("/production/batches")}>Batches</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">
-          {isEdit ? "Edit Batch" : "Add Batch"}
-        </span>
-      </nav>
+  // ---------- v2 presentation (no change to data, validation or API) ----------
+  const watchProductId = form.watch("productId");
+  const watchMfg = form.watch("mfgDate");
+  const watchExpiry = form.watch("expiryDate");
+  const selectedProduct: any = (products as any[]).find((p) => p.id === Number(watchProductId));
+  const errs = form.formState.errors;
+  const fmtDate = (d?: Date | null) => (d ? format(d, "d MMM yyyy") : "—");
+  const productOptions = (products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId }));
+  const locationOptions = (factories as any[]).map((loc) => ({ value: loc.locationName, label: loc.locationName, tag: loc.locationType }));
+  const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          {/* Header Section */}
-          <div className="flex justify-between items-end">
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+        <span className="glow a" aria-hidden="true"></span>
+        <span className="glow b" aria-hidden="true"></span>
+
+        <header className="ph sticky">
+          <nav className="bc" aria-label="Breadcrumb">
+            <a href="#" onClick={(e) => { e.preventDefault(); confirmNavigation("/production/batches"); }}>Production</a>
+            <ChevronRight />
+            <a href="/production/batches" onClick={(e) => { e.preventDefault(); confirmNavigation("/production/batches"); }}>Batches</a>
+            <ChevronRight />
+            <span>{isEdit ? "Edit batch" : "Add batch"}</span>
+          </nav>
+          <div className="ph-r">
             <div>
-              <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">
-                {isEdit ? "Edit Batch Lot" : "Add New Batch"}
-              </h2>
-              <p className="text-[16px] text-slate-600 mt-1">
-                {isEdit ? "Update details for this production lot using section save buttons." : "Initialize a new production lot for GS1 serialization tracking."}
-              </p>
+              <h1>{isEdit ? "Edit Batch Lot" : "Add New Batch"}</h1>
+              <p>{isEdit ? "Update details for this production lot using section save buttons." : "Initialize a new production lot for GS1 serialization tracking."}</p>
             </div>
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => confirmNavigation("/production/batches")}
-                className="px-6 py-2.5 border border-slate-200 text-[#0F172A] font-semibold rounded-lg hover:bg-slate-50 transition-colors h-auto cursor-pointer"
-              >
+            <div className="ph-a">
+              {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
+              <button type="button" className="btn2" onClick={() => confirmNavigation("/production/batches")}>
                 {isEdit ? "Back to Batches" : "Discard"}
-              </Button>
+              </button>
               {!isEdit && (
-                <Button
-                  type="submit"
-                  disabled={createBatch.isPending}
-                  className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-auto cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px]">save</span>
-                  Save Batch
-                </Button>
+                <button type="submit" className="btn" disabled={createBatch.isPending}>
+                  {createBatch.isPending ? <span className="spin lt" /> : <Save />} Save Batch
+                </button>
               )}
             </div>
           </div>
+        </header>
 
-          <div className="grid grid-cols-12 gap-6">
-            {/* Left Column: Form Fields */}
-            <div className="col-span-12 lg:col-span-8">
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-8 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <h3 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>inventory_2</span>
-                    Batch Identification & Manufacturing
-                    {isEdit && dirtySections["Batch Identification"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </h3>
+        <section className="body">
+          <div className="flay">
+            <div className="fcol">
+              <section className="card fs">
+                <div className="fs-h">
+                  <span className="fs-ic"><Layers /></span>
+                  <div className="fs-t">
+                    <h3>Batch identification &amp; manufacturing</h3>
+                    <p>Product, batch number and production dates</p>
+                  </div>
+                  {/* Edit mode is unreachable (no route; the API rejects batch edits). Kept as it was. */}
+                  {isEdit && dirtySections["Batch Identification"] && <span className="dirty">Unsaved changes</span>}
                   {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Batch Identification")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Batch Identification
-                    </Button>
+                    <button type="button" className="btn-gh" onClick={() => handleSaveSection("Batch Identification")}>
+                      <Save /> Save
+                    </button>
                   )}
                 </div>
-                <div className="space-y-6">
-                  {/* Select Product */}
-                  <FormField
-                    control={form.control}
-                    name="productId"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          Select Product <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <Select 
-                          onValueChange={(val) => field.onChange(Number(val))} 
-                          value={field.value?.toString()}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-3 px-4 text-sm text-slate-900 transition-all h-auto">
-                              <SelectValue placeholder="Choose a registered product..." />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {products.map((p) => (
-                              <SelectItem key={p.id} value={p.id.toString()}>
-                                {p.name} (ID: {p.skuId})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <div className="fs-b">
+                  <div className="grid2">
+                    <FormField
+                      control={form.control}
+                      name="productId"
+                      render={({ field }) => (
+                        <FormItem className={cn("ff full", errs.productId && "er")}>
+                          <FormLabel className="fl">Select product <i className="rq">*</i></FormLabel>
+                          <ComboBox
+                            ariaLabel="Select product"
+                            options={productOptions}
+                            value={field.value ? String(field.value) : ""}
+                            onChange={(v) => field.onChange(Number(v))}
+                            placeholder="Choose a registered product..."
+                            searchPlaceholder="Search by name or SKU..."
+                            countNoun="products"
+                            emptyText="No products found"
+                            invalid={Boolean(errs.productId)}
+                          />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  {/* Batch Name/No */}
-                  <FormField
-                    control={form.control}
-                    name="batchNumber"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          Unique Batch Name/No <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input 
-                              placeholder="e.g., BN-2023-OCT-004" 
-                              className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-3 px-4 text-sm text-slate-900 transition-all font-mono"
-                              {...field} 
-                            />
-                            {watchBatchNumber.length > 5 && (
-                              <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500 text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                                check_circle
-                              </span>
-                            )}
+                    <FormField
+                      control={form.control}
+                      name="batchNumber"
+                      render={({ field }) => (
+                        <FormItem className={cn("ff full", errs.batchNumber && "er")}>
+                          <FormLabel className="fl">Unique batch name / no. <i className="rq">*</i></FormLabel>
+                          <div className={cn("in", watchBatchNumber.length > 5 && "good")}>
+                            <FormControl>
+                              <input className="mono" placeholder="e.g., BN-2023-OCT-004" {...field} />
+                            </FormControl>
+                            {watchBatchNumber.length > 5 && <span className="okc"><CheckCircle2 /></span>}
                           </div>
-                        </FormControl>
-                        <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-1">
-                          <span className="material-symbols-outlined text-[14px]">info</span>
-                          Recommended format: [REGION]-[YEAR]-[TYPE]-[SEQ]
-                        </p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          {errs.batchNumber ? <FormMessage /> : <p className="hlp">Recommended format: <code>[REGION]-[YEAR]-[TYPE]-[SEQ]</code></p>}
+                        </FormItem>
+                      )}
+                    />
 
-                  {/* Dates Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FormField
                       control={form.control}
                       name="mfgDate"
                       render={({ field }) => (
-                        <FormItem className="flex flex-col space-y-2">
-                          <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                            Manufacturing Date <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <Popover open={mfgOpen} onOpenChange={setMfgOpen}>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant={"outline"}
-                                  className={cn(
-                                    "w-full pl-3 text-left font-normal bg-[#F8FAFC] border-[#E2E8F0] hover:bg-slate-50 rounded-lg py-3 px-4 text-sm text-slate-900 h-auto cursor-pointer",
-                                    !field.value && "text-slate-500"
-                                  )}
-                                >
-                                  {field.value ? (
-                                    format(field.value, "PPP")
-                                  ) : (
-                                    <span>Pick manufacturing date</span>
-                                  )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 border-none shadow-none bg-transparent" align="start">
-                              <HierarchicalDatePicker
-                                value={field.value}
-                                onSelect={(d) => {
-                                  field.onChange(d);
-                                  setMfgOpen(false);
-                                }}
-                                disabled={(date) => date > new Date()}
-                              />
-                            </PopoverContent>
-                          </Popover>
+                        <FormItem className={cn("ff", errs.mfgDate && "er")}>
+                          <FormLabel className="fl">Manufacturing date <i className="rq">*</i></FormLabel>
+                          <DateField
+                            ariaLabel="Manufacturing date"
+                            value={field.value || null}
+                            onChange={(d) => field.onChange(d ?? undefined)}
+                            onBlur={field.onBlur}
+                            isDisabled={(date) => date > new Date()}
+                            disabledMessage="Manufacturing date can't be in the future"
+                            invalid={Boolean(errs.mfgDate)}
+                            hint={errs.mfgDate ? undefined : "Type DD/MM/YYYY or pick from the calendar. Can't be a future date."}
+                          />
                           <FormMessage />
                         </FormItem>
                       )}
@@ -378,105 +322,82 @@ export default function NewBatch() {
                       control={form.control}
                       name="expiryDate"
                       render={({ field }) => (
-                        <FormItem className="flex flex-col space-y-2">
-                          <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                            Expiry Date <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <Popover open={expiryOpen} onOpenChange={setExpiryOpen}>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant={"outline"}
-                                  className={cn(
-                                    "w-full pl-3 text-left font-normal bg-[#F8FAFC] border-[#E2E8F0] hover:bg-slate-50 rounded-lg py-3 px-4 text-sm text-slate-900 h-auto cursor-pointer",
-                                    !field.value && "text-slate-500"
-                                  )}
-                                >
-                                  {field.value ? (
-                                    format(field.value, "PPP")
-                                  ) : (
-                                    <span>Pick expiry date</span>
-                                  )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 border-none shadow-none bg-transparent" align="start">
-                              <HierarchicalDatePicker
-                                value={field.value}
-                                onSelect={(d) => {
-                                  field.onChange(d);
-                                  setExpiryOpen(false);
-                                }}
-                                disabled={(date) => {
-                                  const mfg = form.getValues("mfgDate");
-                                  if (mfg) return date < mfg;
-                                  return false;
-                                }}
-                              />
-                            </PopoverContent>
-                          </Popover>
+                        <FormItem className={cn("ff", errs.expiryDate && "er")}>
+                          <FormLabel className="fl">Expiry date <i className="rq">*</i></FormLabel>
+                          <DateField
+                            ariaLabel="Expiry date"
+                            value={field.value || null}
+                            onChange={(d) => field.onChange(d ?? undefined)}
+                            onBlur={field.onBlur}
+                            isDisabled={(date) => {
+                              const mfg = form.getValues("mfgDate");
+                              if (mfg) return date < mfg;
+                              return false;
+                            }}
+                            disabledMessage="Expiry date must be on or after the manufacturing date"
+                            invalid={Boolean(errs.expiryDate)}
+                            hint={errs.expiryDate ? undefined : "Type DD/MM/YYYY or pick. Must be on or after the manufacturing date."}
+                          />
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                    <div className="ff full">
+                      <label className="fl">Facility location</label>
+                      <SelectMenu
+                        ariaLabel="Facility location"
+                        options={locationOptions}
+                        value={factoryLocation}
+                        onChange={setFactoryLocation}
+                        placeholder="Select facility location..."
+                        emptyText="No locations registered. Please add one on the Locations page."
+                      />
+                    </div>
                   </div>
 
-                  {/* Factory Location */}
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase block">
-                      Facility Location
-                    </label>
-                    <Select onValueChange={setFactoryLocation} value={factoryLocation || ""}>
-                      <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-3 px-4 text-sm text-slate-900 transition-all h-auto">
-                        <SelectValue placeholder="Select facility location..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {factories.length > 0 ? (
-                          factories.map((loc) => (
-                            <SelectItem key={loc.id} value={loc.locationName}>
-                              {loc.locationName} ({loc.locationType})
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="none" disabled>
-                            No locations registered. Please add one on the Locations page.
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                  <div className="note mt">
+                    <Info />
+                    <div>
+                      <b>Compliance note.</b> Once saved, batch serialization parameters are locked for GS1 auditing. Ensure all manufacturing dates align with localized facility logs to prevent synchronization errors during Level 2 aggregation.
+                    </div>
                   </div>
-                </div>
-
-                {/* Compliance Note */}
-                <div className="mt-10 p-4 bg-[#2563EB]/5 border border-[#2563EB]/20 rounded-lg">
-                  <h4 className="text-[11px] font-bold text-[#2563EB] mb-2 uppercase tracking-widest">
-                    Compliance Note
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed italic">
-                    Once saved, batch serialization parameters are locked for GS1 auditing. Ensure all manufacturing dates align with localized facility logs to prevent synchronization errors during Level 2 aggregation.
-                  </p>
                 </div>
               </section>
             </div>
 
-            {/* Right Column: Context/Audits */}
-            <div className="col-span-12 lg:col-span-4 space-y-6">
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center gap-3 mb-6">
-                  <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-                  <h3 className="text-lg font-bold text-[#0F172A]">GS1 Aggregation</h3>
+            <aside className="rail" aria-label="Batch summary">
+              <div className="card rc">
+                <div className="rc-h"><span>Selected product</span></div>
+                {selectedProduct ? (
+                  <>
+                    <div className="sp-n"><b>{selectedProduct.name}</b><span className="sku">{selectedProduct.skuId}</span></div>
+                    <div className="rr"><span>GTIN</span><b className="mono">{selectedProduct.gtin || "—"}</b></div>
+                    <div className="rr"><span>MRP</span><b>{selectedProduct.mrp != null ? `₹${inr.format(Number(selectedProduct.mrp))}` : "—"}</b></div>
+                    <div className="rr"><span>Marketed by</span><b>{selectedProduct.marketedBy || "—"}</b></div>
+                    <div className="rr"><span>Packing ratio</span><b>{selectedProduct.l1Size ?? 0} QR / shipper</b></div>
+                  </>
+                ) : (
+                  <p className="rsub" style={{ marginTop: 8 }}>Choose a product to see its details here.</p>
+                )}
+              </div>
+              <div className="card rc">
+                <div className="rc-h"><span>Batch preview</span></div>
+                <div className="bprev">
+                  <span className="bno">{watchBatchNumber || "—"}</span>
+                  <div className="rr"><span>Mfg</span><b>{fmtDate(watchMfg)}</b></div>
+                  <div className="rr"><span>Expiry</span><b>{fmtDate(watchExpiry)}</b></div>
+                  <div className="rr"><span>Facility</span><b>{factoryLocation || "—"}</b></div>
                 </div>
-                <div className="p-4 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    This batch will generate unique barcodes matching GS1 compliance layouts. Standard formatting binds packaging hierarchies (L1, L2, Shipper, Pallet) cryptographically inside node 04 registers.
-                  </p>
-                </div>
-              </section>
-            </div>
+              </div>
+
+              {/* "GS1 Aggregation" info card — hidden in redesign (owner approved, 2026-11-23). Original text:
+                  "This batch will generate unique barcodes matching GS1 compliance layouts. Standard formatting binds
+                  packaging hierarchies (L1, L2, Shipper, Pallet) cryptographically inside node 04 registers." */}
+            </aside>
           </div>
-        </form>
-      </Form>
-    </div>
+        </section>
+      </form>
+    </Form>
   );
 }
