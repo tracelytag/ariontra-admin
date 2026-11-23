@@ -205,6 +205,7 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - Email optional is accepted, knowing the email OTP can then be skipped by leaving email empty (OTP asked only when an email is typed and the setting is ON).
   - **No separate "expired" result screen** (removed from the design). The page shows the expiry / best-before date as it does today.
   - **Mobile:** 10 digits starting with 6–9, fixed "+91" prefix (same rule as Company Registration). The number is sent without "+91".
+- **Language switch (owner, 2026-11-23):** "English | हिंदी" button in the page header. **Only the page labels change**; product data (name, description, address, safety note…) stays as entered in the admin. Frontend only (translation file + Noto Sans Devanagari font), no admin setting and no backend change. The choice is remembered on the customer's phone. Hindi text should be read once by a native speaker before go-live.
 
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
