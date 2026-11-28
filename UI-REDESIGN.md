@@ -30,6 +30,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
+| **Production Summary** (shipper only) | 🔄 [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | 🔄 design agreed; **code waits for aggregation data** (§4) | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -218,6 +219,13 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - Removed decoration: "SCAN SESSION #TT-…", "AES-256 BIT", "Verified dynamically via TraclyTag GS1 Registry", footer links to `#`, "Location Access" toggle (not sent anywhere; the location button does the same job).
   - Styles scoped to `.ari-cv` (own CSS file, Poppins + JetBrains Mono loaded from Google Fonts for Hindi and codes).
 
+### Production Summary (`pages/production/summary.tsx`): decisions so far (not in code yet)
+- **Shipper only** (owner): pallets are not counted here; a pallet only holds shippers. The Pallet tab is hidden (commented out) when this is coded.
+- Columns: Product · SKU, Batch, Total shippers, Done, Pending, Done %. Summary boxes (Total, Done, Pending, Overall done) follow the filters. Search, date range, sorting and 10 rows per page are client-side, like Products. "Size" and the internal "Product ID" number are dropped; CSV uses SKU.
+- **Total shippers** = codes generated for the batch ÷ packing ratio (rounded up). Frontend can compute this today.
+- **Done** = shipper SSCCs created for the batch (needs §4 "Codes, printing and shipper / pallet aggregation", items 5–6). Until then Done/Pending cannot be shown, so the page is not coded yet.
+- The existing API counts codes with level `shipper`; no such codes are created any more (level is always `unit`), so today the page is always empty.
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -332,6 +340,52 @@ These go beyond a pure UI change and were explicitly approved.
 - [ ] **Email OTP can be skipped** (owner accepted "email optional"): OTP only runs when an email is typed. If OTP must protect every scan, the backend needs another factor (e.g. mobile OTP).
 - [ ] **Custom company domains (white-label) need hosting setup:** each client domain (or subdomain) must point to the app with SSL, and `companies.companyUrl` must be filled, otherwise the QR link falls back to the ARIONTRA domain. Infra task, not UI.
 - [ ] **Every submit counts a scan:** `GET /api/codes/check/:serial` (page open) only reads, but each verify call (`GET /api/codes/public/:serial`) writes a scan and increments the counter. If the same customer submits twice (e.g. "Try again" after a network error), a genuine pack turns "Repeated". Suggest counting once per code + mobile within a short window. (Corrected 2026-11-23: an earlier note said page open/refresh counts; it does not.)
+
+### Codes, printing and shipper / pallet aggregation (owner walkthrough, 2026-11-28)
+
+Not UI work: nothing below was changed by the redesign. It records how the system works today (checked in the code), what is wrong, and what has to be built.
+
+**How the line works (owner)**
+- Two services: **non-GS1** (client has no GTIN; ARIONTRA makes the codes) and **GS1** (client has a GTIN and its codes follow GS1).
+- Unit level: a TIJ / Domino printer prints a DataMatrix on each pack from a spreadsheet (one row per code: code string + Batch No, MFG, Exp Date, MRP). Scanning it with a phone must open the customer verify page.
+- Shipper: holds a fixed number of packs (example label: `01 × 144 × 10 × 10 NOS` → 144 packs per shipper). Its label has SSCC, GTIN, batch, mfg/exp, count, "Shipper No. __ of __", weights, and two GS1-128 barcodes.
+- Pallet: holds shippers (example: Shipper Count 140). Label has SSCC, "Pallet No. __ of __", weight. A pallet is not mapped itself; scanning its barcode shows its shippers, scanning a shipper shows its packs.
+
+**What the code does today**
+
+| Where | What is produced | File |
+|---|---|---|
+| Stored code (`codes.rawString`) | GTIN product: `01<GTIN>21<serial><GS>10<batch><GS>11<mfg><GS>17<exp>`. No-GTIN product: `10<batch><GS>11<mfg><GS>17<exp><GS>21<serial>`. Serial = 9 random characters. | `api-server/src/lib/gs1.ts` |
+| Separator | `FNC1 = "<GS>"` — the **4-character text** `<GS>`, not the GS / FNC1 control character (ASCII 29). | `gs1.ts` line 3 |
+| SSCC (shipper/pallet) | `1` + 7-digit company prefix + **9 random digits** + check digit. | `gs1.ts` `generateSsccCode` |
+| Per-run CSV download (Generate Codes) | Columns: Serial Number / SSCC, Level, Raw GS1 String (with the `<GS>` text), Created At, Mapped, Location. **No verify URL, no Batch/MFG/Exp/MRP columns.** | `pages/production/codes.tsx` `handleDownloadBatch` |
+| DataMatrix shown in the admin (View codes) | URL mode OFF: `gs1datamatrix` (proper GS1, FNC1) — also used for no-GTIN codes. URL mode ON: plain `datamatrix` of `<companyUrl or site>/code/<GSTIN-BATCH-DDMMMYY-DDMMMYY-SERIAL>`. | `codes.tsx` `DataMatrixCanvas`, `getCustomFormattedCodeLink` |
+| URL mode | One system-wide setting (`datamatrixUrlMode`), not per product or per company. | `hooks/use-datamatrix-url-mode.ts` |
+| Shipper/pallet codes | Only created when Generate Codes uses level `shipper`/`pallet` (that field is now hidden; every new code is `unit`). No QR → shipper → pallet link is stored. | `routes/codes.ts`, `lib/db/src/schema/codes.ts` |
+
+**Problems found**
+1. **`<GS>` is text, not FNC1.** If the printer template does not turn `<GS>` into FNC1, every printed GS1 code is a non-GS1 DataMatrix (`]d1` instead of `]d2`), which a GS1 scanner rejects (ISO/IEC 15424). **To check now:** scan one printed pack with a GS1 scanner app; it must report `]d2` and FNC1 separators.
+2. **The verify URL and the GS1 data are never in the same code.** URL mode ON → plain DataMatrix with a custom URL (phone opens the page, but it is not GS1). URL mode OFF → GS1 data only (a phone camera shows text and opens nothing). A GS1 client who also wants customer verification cannot get both today.
+3. **No-GTIN codes are written in GS1 form but are not valid GS1.** GS1 requires AI (21) serial to go with AI (01) GTIN. These codes look like GS1 without being GS1.
+4. **The download is not the printer file.** The printer sheet needs the code string plus Batch No, MFG, Exp Date, MRP columns (and the URL for customer scans). The CSV has none of these, so the printer file is being made by hand somewhere. To confirm with the team: which file actually goes to the printer.
+5. **SSCC numbers can repeat.** The 9-digit serial reference is random (10⁹ values). With tens of thousands of shippers a repeat becomes likely; the insert then fails because `raw_string` is unique. SSCCs must come from a per-company counter.
+6. **No aggregation data.** There is no table linking packs → shipper → pallet, so "which packs are in shipper X", "Shipper No. 12 of 40" and the Summary report cannot be produced.
+
+**What to build**
+
+| # | Work | Who |
+|---|---|---|
+| 1 | Code format chosen **per product** by its existing Serialization mode: **GS1** → GS1 Digital Link URL `https://<company domain>/01/<GTIN>/21/<serial>?10=<batch>&17=<YYMMDD>` (phone opens the verify page, GS1 scanners read the data) or a `]d2` GS1 string where no web page is needed; **non-GS1** → plain DataMatrix with the verify URL, no GS1 AIs. | Backend |
+| 2 | Real FNC1 / GS (ASCII 29) in GS1 strings, or a printer-specific token agreed with the printer template — tested on a printed pack. | Backend + printer setup |
+| 3 | Verify page accepts the new URL form (`/01/<GTIN>/21/<serial>` as well as `/code/<…>`). | Backend + UI |
+| 4 | A **printer export** in the exact column layout the TIJ template uses (code string, URL, Batch No, MFG, Exp Date, MRP). | Backend (UI adds the button) |
+| 5 | **On-demand shipper SSCC:** when the line has scanned N packs (N = packing ratio, e.g. 144), the server issues the next SSCC from a per-company counter, links the N pack codes to it, and returns the label data; the EXE prints the label. Same for pallets after M shippers (e.g. 140). | Backend + EXE |
+| 6 | Aggregation table `parent_code_id, child_code_id, level, station, created_at`, plus: partial last shipper, label reprint (same SSCC), unpack (remove links). | Backend + EXE |
+| 7 | Copy the packing ratio onto the batch when its first codes are generated, so a later product edit does not change a running batch. | Backend |
+| 8 | Label data from the system: "Shipper No. X of Y" where Y = packs in the batch ÷ packing ratio (rounded up); `(02) GTIN + (37) count + (10) batch` barcode only for GS1 products. Weights stay manual until a scale is connected. | Backend + EXE |
+| 9 | `companies.companyPrefix` must be filled for every GS1 client (needed for SSCC). | Admin data |
+
+Do **not** pre-generate shipper codes when a product is added or edited: they belong to a batch, the real count is only known on the line (rejects, partial last shipper), and unused SSCCs are wasted.
 
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
@@ -488,3 +542,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `c6aeff9` | Customer Scan Log redesign: KPI filter cards, top cities, real date range + pagination, masked mobile, export all / filtered |
 | 2026-11-23 | (docs) | Customer Verify page decisions; product details must be saved + shown; city-guess bug; verify API gaps |
 | 2026-11-23 | `e8cfbfa` | Customer Verify page redesign: white-label, website check, City + Pincode, email optional, +91 rule, English/Hindi labels |
+| 2026-11-28 | (docs) | Codes, printing and shipper/pallet aggregation: findings and what to build; Production Summary decisions |
