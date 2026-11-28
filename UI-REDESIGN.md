@@ -33,6 +33,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` | ⏳ not yet |
 | **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
+| **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); code not started | ❌ | – |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
@@ -270,6 +271,31 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - Fixes in presentation logic: section Save checks only that section's fields; "Unsaved changes" mark works.
 - **Planned DNS popup:** one **CNAME** row (host = first part of the domain, points to the admin's own hostname) with Copy; the A-record option commented out; note that DNS can take 24–48 h and SSL must be issued before the green "official website" strip shows.
 
+### Marketed By (`pages/marketed-by.tsx`): design ready, code not started
+- **What it is (owner):** the product is made by one company (manufacturer) and sold by another (e.g. Mfg: Gopal, Marketed by: TATA). The only use of this page is the list of marketed by names; the same list fills **Add Product › Marketed by**. Showing the marketed by address / GSTIN on the customer verify page is **not needed** (owner); the verify page already shows the name.
+- **Checked in code:** the page and Add Product both call `GET /api/marketed-by`, so the dropdown link works today. The product saves the marketed by **name as text** (`products.marketed_by`), not an ID.
+- **Found:**
+  - Master / Super Master: the Add Product dropdown lists marketed by names of **all companies**, not only the company of the product, so a name from another company can be picked. UI fix: show only entries of the selected company.
+  - Renaming an entry does not update products that use it (they keep the old text). Deleting an entry does not check if products use it. Both are backend / data-model items (§4).
+  - The list header shows a static "Active" badge (no data behind it).
+  - API `/marketed-by` has no `requireModule("companies")` check; the page is hidden from users without that module only in the UI.
+  - No duplicate-name check: the same name can be added twice for one company.
+- **Planned design (preview):**
+  - Header: "Marketed By" with one line explaining the use and that names appear in Add Product › Marketed by; "Add marketed by" button.
+  - Summary boxes (4, like the other lists): Names, Used in products, Not used yet, Last added. Chips: All · Used · Not used.
+  - Search (name, GSTIN, email, company for masters), Company filter (masters only), Reset, Export CSV.
+  - Columns: Marketed by (+ PAN), Company (masters only), GSTIN, Contact (email + phone; address on hover), Licence (FSSAI or Drug licence, already stored but not shown today), **Products** (count of products with that name in the same company, worked out in the browser from the products list; needs the existing products list call), row menu Edit / Delete. Sortable, 10 rows per page.
+  - Only the existing list classes are used (same cells as Products / Companies); no new badge styles.
+  - Add / Edit stays a popup (a full page would be a new route). Same API, same fields, grouped in numbered sections like the Companies form: 1 Brand, 2 Tax IDs, 3 Licences, 4 Contact. Admin sees the company read-only. In edit, a note when products use the name: renaming does not change them.
+  - Delete popup says how many products use the name and that they keep it; only the list entry is removed.
+  - Static "Active" badge removed.
+- **Senior review (headless Chrome screenshots, side by side with Companies), fixed in the preview:**
+  - Popups were drawn with the wrong dialog class: header and footer had no white panel. Now the same dialog frame as Generate Codes / View codes. **The Companies preview had the same bug (DNS and Delete popups); fixed there too.**
+  - Badges made only for this page removed; cells use the same name / sub-line pattern as Products and Companies; the product count is a plain number like MRP.
+  - Name row without a PAN was not vertically centred (empty sub-line); fixed.
+  - Header text cut to one line; "Drug lic." spelled out; company dropdown in the popup now full width.
+  - 4 summary boxes like the other lists; popup sections numbered like the Companies form.
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -440,6 +466,8 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
 - [ ] **Email OTP can be skipped** (owner accepted "email optional"): OTP only runs when an email is typed. If OTP must protect every scan, the backend needs another factor (e.g. mobile OTP).
 - [ ] **Custom company domains (white-label) need hosting setup:** each client domain (or subdomain) must point to the app with SSL, and `companies.companyUrl` must be filled, otherwise the QR link falls back to the ARIONTRA domain. Infra task, not UI.
 - [ ] **Every submit counts a scan:** `GET /api/codes/check/:serial` (page open) only reads, but each verify call (`GET /api/codes/public/:serial`) writes a scan and increments the counter. If the same customer submits twice (e.g. "Try again" after a network error), a genuine pack turns "Repeated". Suggest counting once per code + mobile within a short window. (Corrected 2026-11-23: an earlier note said page open/refresh counts; it does not.)
+
+- [ ] **Marketed By:** (1) products store the marketed by name as text; store `marketed_by_id` (or update products on rename) so a rename does not leave old names; (2) `DELETE /marketed-by/:id` should warn or block when products use the name; (3) add `requireModule("companies")` to `/marketed-by`; (4) reject a duplicate name in the same company.
 
 ### Codes, printing and shipper / pallet aggregation (owner walkthrough, 2026-11-28)
 
@@ -671,3 +699,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | `b694319` | Reports: one page with 3 real reports (stock, code runs, mapping log); sample-data page and fake header hidden; Reports v2 plan |
 | 2026-11-28 | `73020bf` | Roles & access table; sign-up user is Admin; API: company add = masters, delete = super master, Managers cannot manage users, users cannot be moved across companies; Bearer-token and cookie-secret risks flagged |
 | 2026-11-28 | (docs) | Companies: design approved, findings and plan written; code not changed (owner); preview HTML added under `design-previews/` |
+| 2026-11-28 | (docs) | Marketed By: findings and design preview (masters see other companies' names in the dropdown; rename/delete do not touch products), senior UI review fixes; Companies preview popup fix; code not changed |

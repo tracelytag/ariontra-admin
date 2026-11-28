@@ -558,7 +558,7 @@ th.r .srt{flex-direction:row-reverse}
 .mnu button{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px;border:0;background:none;border-radius:8px;font:500 13px var(--sans);color:var(--ink);cursor:pointer;text-align:left}.mnu button:hover{background:#F3F6F9}.mnu svg{width:15px;height:15px;color:var(--muted)}
 .mnu .dg{color:var(--bad)}.mnu .dg svg{color:var(--bad)}.mnu .dg:hover{background:#FEF3F2}
 .kp small.kps{font-size:11.5px;color:var(--muted);font-weight:400}
-.dlg.sm2{width:540px;max-width:calc(100vw - 40px)}
+.dlg2.sm2{width:min(540px,100%)}
 .dlg-h h3 svg{width:18px;height:18px;color:var(--int);margin-right:6px;vertical-align:-3px}
 .dgd .dlg-h h3 svg{color:var(--bad)}
 .dl{display:block;font-size:13px;color:var(--body);margin:0 0 8px}
@@ -741,11 +741,11 @@ function crows(){if(S.state==="loading")return Array.from({length:6},()=>`<tr><t
 function cpager(){if(S.state!=="data")return "";const R=cfil();if(!R.length)return "";const pages=Math.max(1,Math.ceil(R.length/S.per)),from=(S.page-1)*S.per+1,to=Math.min(R.length,S.page*S.per);let b="";for(let i=1;i<=pages;i++)b+=`<button class="pgn${i===S.page?" on":""}" data-pg="${i}">${i}</button>`;
  return `<div class="pgr"><span>Showing <b>${from}–${to}</b> of <b>${R.length}</b> companies</span><div class="pgb"><button class="pgn" data-pg="${S.page-1}" ${S.page===1?"disabled":""}>${ic("chevl")}</button>${b}<button class="pgn" data-pg="${S.page+1}" ${S.page===pages?"disabled":""}>${ic("chevr")}</button></div></div>`}
 function dnsDlg(){const c=CO.find(x=>x.id===S.dns);if(!c)return "";const sub=c.companyUrl.split(".")[0];
- return `<div class="ovl" id="dov"><div class="dlg sm2" role="dialog"><div class="dlg-h"><div><h3>${ic("globe")}Verify domain setup</h3><p>${esc(c.name)} · customers will open <b class="mono">https://${esc(c.companyUrl)}/code/…</b></p></div><button class="ib" data-x title="Close">${ic("x")}</button></div>
+ return `<div class="ovl" id="dov"><div class="dlg2 sm2" role="dialog"><div class="dlg-h"><div><h3>${ic("globe")}Verify domain setup</h3><p>${esc(c.name)} · customers will open <b class="mono">https://${esc(c.companyUrl)}/code/…</b></p></div><button class="ib" data-x title="Close">${ic("x")}</button></div>
  <div class="dlg-b"><p class="dl">Ask the company's IT team to add this DNS record at their domain provider:</p><table class="dns"><thead><tr><th>Type</th><th>Name / Host</th><th>Points to</th><th></th></tr></thead><tbody><tr><td><b>CNAME</b></td><td class="mono">${esc(sub)}</td><td class="mono">admin.ariontra.com</td><td><button class="ib" title="Copy">${ic("copy")}</button></td></tr></tbody></table>
  <div class="note">${ic("info")}<div>DNS changes can take up to 24–48 hours. The page shows the green “official website” strip only after the domain points here and the SSL certificate is issued.</div></div></div><div class="dlg-f"><button class="btn" data-x>Done</button></div></div></div>`}
 function delDlg(){const c=CO.find(x=>x.id===S.del);if(!c)return "";const ok=S.delTxt.trim()===c.name;
- return `<div class="ovl" id="dov"><div class="dlg sm2 dgd" role="alertdialog"><div class="dlg-h"><div><h3>${ic("warn")}Delete ${esc(c.name)}?</h3><p>This permanently deletes the company <b>and all its products, batches, codes, users and scan history</b>. It cannot be undone.</p></div><button class="ib" data-x title="Close">${ic("x")}</button></div>
+ return `<div class="ovl" id="dov"><div class="dlg2 sm2 dgd" role="alertdialog"><div class="dlg-h"><div><h3>${ic("warn")}Delete ${esc(c.name)}?</h3><p>This permanently deletes the company <b>and all its products, batches, codes, users and scan history</b>. It cannot be undone.</p></div><button class="ib" data-x title="Close">${ic("x")}</button></div>
  <div class="dlg-b"><label class="dl" for="dtx">Type the company name to confirm</label><input class="in2" id="dtx" value="${esc(S.delTxt)}" placeholder="${esc(c.name)}" autocomplete="off"></div><div class="dlg-f"><button class="btn2" data-x>Cancel</button><button class="btn danger" id="dgo" ${ok?"":"disabled"}>${ic("trash")}Delete company</button></div></div></div>`}
 function listView(){const n=S.state==="data"?cfil().length:0;const chip=(k,t,f)=>`<button class="${S.st===k?"on":""}" data-st="${k}">${t} <em>${CO.filter(f).length}</em></button>`;
  const tot=CO.length,rd=CO.filter(ready).length,su=CO.filter(c=>c.signup).length;
