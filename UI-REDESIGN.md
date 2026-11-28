@@ -646,4 +646,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | (docs) | Codes, printing and shipper/pallet aggregation: findings and what to build; Production Summary decisions |
 | 2026-11-28 | (docs) | Production Summary design approved (shipper only; expected = codes ÷ packing ratio; code waits for aggregation data) |
 | 2026-11-28 | `b694319` | Reports: one page with 3 real reports (stock, code runs, mapping log); sample-data page and fake header hidden; Reports v2 plan |
-| 2026-11-28 | (this commit) | Roles & access table; sign-up user is Admin; API: company add = masters, delete = super master, Managers cannot manage users, users cannot be moved across companies; Bearer-token and cookie-secret risks flagged |
+| 2026-11-28 | `73020bf` | Roles & access table; sign-up user is Admin; API: company add = masters, delete = super master, Managers cannot manage users, users cannot be moved across companies; Bearer-token and cookie-secret risks flagged |
