@@ -242,6 +242,7 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - **Code runs** — `/reports/product` → `GET /api/reports/product` (one row per generation; product filter done in the browser).
   - **Mapping log** — `/reports/marked-by` → `GET /api/reports/marked-by` (latest 500 mapped codes; date filter done in the browser on those 500).
   - Every tab: summary boxes, search, product dropdown, date range, Reset, Export CSV (same columns as before, plus SKU), sorting, 10 rows per page. SKU comes from the products list already loaded.
+- **Senior review fixes:** the date range is cleared when switching tabs (it means "generated" on two tabs and "mapped" on the log); the log's code column shows the **serial** (AI 21) or SSCC instead of the last characters of the raw string (which were the batch number); the log's first box says "Latest mapped codes" because the API returns 500 at most; missing users are not counted as a user; toolbar stays on one line at 1280 px.
 - **Hidden, not deleted:** the sample-data page (route commented out in `App.tsx`, file kept); the `/reports` header (`SHOW_OLD_REPORTS_HEADER = false` in `AppLayout.tsx`). `/reports` now uses the same frame as the other redesigned pages.
 - **Owner exception:** the sidebar "Reports" now opens real reports instead of the sample page; client-side search, sorting and paging.
 - **Not meaningful enough yet** (owner): these three mostly repeat Mapping Code and Generate Codes. The real value is planned as **Reports v2** (§4).

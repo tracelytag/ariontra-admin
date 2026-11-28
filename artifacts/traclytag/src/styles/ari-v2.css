@@ -768,5 +768,5 @@
 .ari-pg .dn{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .ari-pg .pdn{font-weight:500;color:var(--body);font-variant-numeric:tabular-nums}
 .ari-pg .cdc{display:flex;align-items:center;gap:8px}
-.ari-pg .srch.wide{min-width:300px}
+.ari-pg .srch.wide{flex:1 1 220px;min-width:200px;max-width:340px}
 .ari-pg .btn2:disabled{opacity:.5;cursor:not-allowed}

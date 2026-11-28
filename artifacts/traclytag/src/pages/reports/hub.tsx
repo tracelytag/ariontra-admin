@@ -33,6 +33,13 @@ const toDate = (s?: string | null) => {
   return isNaN(d.getTime()) ? null : d;
 };
 const pctOf = (m: number, t: number) => (t ? Math.round((m / t) * 100) : 0);
+/** Serial (AI 21) or SSCC (AI 00) from a stored code string; separators may be "<GS>" text or ASCII 29. */
+const idOf = (raw: string) => {
+  const r = raw.replace(/\s+/g, "");
+  if (/^00\d{18}$/.test(r)) return r.slice(2);
+  const m = r.match(/^01\d{14}21([^<\u001d]+)/) || r.match(/(?:<GS>|\u001d)21([^<\u001d]+)$/) || r.match(/^21([^<\u001d]+)/);
+  return m ? m[1] : r.replace(/<GS>|\u001d/g, "");
+};
 
 interface Row {
   key: string;
@@ -160,6 +167,9 @@ export default function ReportsHub() {
 
   const goTab = (t: Tab) => {
     setLocation(TAB_PATH[t]);
+    // The date range means a different thing on each tab (generated vs mapped), so it is cleared; search and product stay.
+    setDateFrom("");
+    setDateTo("");
     setSortKey("");
     setSortDir(-1);
     setPage(1);
@@ -205,7 +215,7 @@ export default function ReportsHub() {
     if (tab === "log") {
       return {
         a: filtered.length,
-        users: new Set(filtered.map((r) => r.user)).size,
+        users: new Set(filtered.map((r) => r.user).filter((u) => u && u !== "—")).size,
         batches: new Set(filtered.map((r) => r.batch)).size,
         locs: new Set(filtered.map((r) => r.location).filter(Boolean)).size,
       };
@@ -279,7 +289,7 @@ export default function ReportsHub() {
         {!isLoading && filtered.length > 0 && (
           tab === "log" ? (
             <div className="kp sum">
-              <div><span>Codes mapped{isFiltered ? " · filtered" : ""}</span><b>{nfmt.format((kpis as any).a)}</b></div>
+              <div><span>{isFiltered ? "Mapped codes · filtered" : "Latest mapped codes"}</span><b>{nfmt.format((kpis as any).a)}</b></div>
               <div><span>By</span><b>{(kpis as any).users} <small className="ku">users / devices</small></b></div>
               <div><span>Batches</span><b>{(kpis as any).batches}</b></div>
               <div><span>Locations</span><b>{(kpis as any).locs}</b></div>
@@ -441,7 +451,7 @@ export default function ReportsHub() {
                   <tr key={r.key}>
                     <td>{r.at ? <div className="cu"><b className="fw5">{fmtDay(r.at)}</b><span className="muted">{fmtTime(r.at)}</span></div> : <span className="muted">—</span>}</td>
                     <td><div className="cuv"><span className="av2">{(r.user || "?").slice(0, 2).toUpperCase()}</span><b className="fw5">{r.user}</b></div></td>
-                    <td><div className="cdc">{r.level && <span className="lvl">{r.level}</span>}<span className="qrp" title={r.code}>…{(r.code || "").replace(/<GS>/g, "").slice(-6)}</span></div></td>
+                    <td><div className="cdc">{r.level && <span className="lvl">{r.level}</span>}<span className="qrp" title={r.code}>…{idOf(r.code || "").slice(-6)}</span></div></td>
                     <td><div className="cu"><b className="fw5">{r.productName}</b><span className="muted mono">{r.batch}</span></div></td>
                     <td>{r.location ? <span className="city"><MapPin />{r.location}</span> : <span className="muted">—</span>}</td>
                   </tr>
