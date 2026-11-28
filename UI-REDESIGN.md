@@ -34,6 +34,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` | ⏳ not yet |
 | **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
 | **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); code not started | ❌ | – |
+| **Users, Locations, Profile, Settings, System, Support** (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
@@ -296,6 +297,100 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - Header text cut to one line; "Drug lic." spelled out; company dropdown in the popup now full width.
   - 4 summary boxes like the other lists; popup sections numbered like the Companies form.
 
+### Users, Locations, Profile, Settings, System, Support: design ready, code not started
+One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc), `design-previews/admin-pages-v2.html`).
+- **Dropdowns (senior review, 2026-11-29):** the first preview used plain browser `<select>` boxes. They did not match the rest of the redesign, and in the toolbar the arrow sat outside the box (7 px on Users / Marketed By, 37 px on Support); in Settings the box overflowed. All dropdowns now use the shared pickers from `components/ari/pickers.tsx`, the same as Batches / Generate Codes:
+  - Company lists: searchable **ComboBox**, A–Z, "All companies" / "No company" first, footer "N companies".
+  - Short lists (role, location type, confirmations): **SelectMenu**.
+  - The Support company menu opens to the left so it stays on the page; menus inside popups scroll into view.
+  - The Marketed By preview is updated the same way.
+- Your own user: the "Can sign in" switch is disabled, so you cannot lock yourself out. Switch the role at the top: Super Master, Master, Admin. Same API and fields as today; nothing new is saved. Self-reviewed with headless Chrome screenshots against Companies / Marketed By.
+
+**Users (`users.tsx`, `new-user.tsx`)**
+- Found:
+  - "Add User" shows for **Manager** (who now gets 403 from the API) but **not for Admin**, who owns the company (§3a).
+  - Filter and Download buttons do nothing, and the "Active" badge is static.
+  - New users get **all 11 modules** (DB default); modules can only be limited later in Edit.
+  - The "Identity Controls" card says OTP is always sent at login; it depends on the Settings switch.
+- Plan:
+  - List: 4 summary boxes (Users, Active, Inactive, Admins); role chips plus Inactive.
+  - Search, company filter (masters), Export CSV, sorting, paging.
+  - Columns: user + ID, role, status, contact, company (masters).
+  - "Login as" (Super Master) and a row menu with Edit / Delete.
+  - "Add user" shows for Master / Super Master / Admin.
+  - Edit popup in 3 numbered sections:
+    - Account: email, phone, new password.
+    - Role & company: a one-line meaning of the role.
+    - Access: a "Can sign in" switch and module tiles.
+  - Delete popup points to "Can sign in" as the softer option.
+  - Add user page in the Add Product layout. The rail says new users get all modules and how to limit them. The MFA card is hidden.
+
+**Locations (`locations.tsx`, `new-location.tsx`)**
+- Found:
+  - The page is named three ways: "Admin Terminal", "Facilities" and "Factory Location"; the sidebar says Locations.
+  - **Contact person, email, country, ZIP and licence no. are not saved** (local state only).
+  - The "Map location" card is a placeholder with no map.
+  - The "Unsaved changes" mark never shows (`markSectionDirty` is never called).
+  - GLN is saved but not shown in the list. Filter and Download do nothing; the "Active" badge is static.
+  - `locations.tsx` still holds an unused create dialog.
+- Plan:
+  - List titled "Locations"; summary boxes for Locations, Factories, Warehouses, With GLN.
+  - Type chips, search (name, code, city, GLN), company filter (masters, plus "System locations"), Export CSV.
+  - Columns: name + code, company, type, GLN, contact no., city/state + street.
+  - Form in 3 numbered sections with per-section Save in edit:
+    - Location: type, code, name, GLN, company.
+    - Contact: phone.
+    - Address: street, city, state.
+  - Unsaved marks work. The fields that are not saved, the map card and the read-only GSTIN box are commented out.
+  - Rail: "used when you add a batch".
+
+**Profile (`profile.tsx`)**
+- Found:
+  - With no plan data the page shows **"Standard"** and **"Never (Lifetime)"**, values that are not in the data.
+  - "Standard operations permissions" says nothing about the real role.
+- Plan:
+  - 2 numbered sections: Account, Change password. One Save, same API.
+  - Rail: user card with role and company, plus the role's meaning from §3a.
+  - Plan card only for company users; it shows the real plan / status / end date or "No end date set", and is hidden when there is no plan.
+
+**Settings (`settings.tsx`)**
+- Found:
+  - 🔴 **"Hide developer & demo options", "Hide SSO" and "Hide recent serialization" are kept only in the Super Master's own browser (localStorage).** Every other visitor still sees Demo Credentials, Device Sim and SMTP Test on the login page.
+  - Save errors are ignored silently.
+- Plan:
+  - Same 10 settings in 5 numbered groups: Login page, Customer verify, Codes & products, Sidebar & dashboard, Editing.
+  - Each setting is tagged **All users** or **This browser only**.
+  - Others see "Only the Super Master can change these settings".
+
+**System (`system.tsx`)**
+- Found:
+  - 🔴 **`GET /api/system/info` sends the whole `process.env` to the browser:** database URL, session secret, SMTP password. Together with the Bearer-token hole (§3a) anyone can read them.
+  - Reset Database is available in production.
+- Plan:
+  - Summary boxes (runtime, uptime, heap, RSS); working directory.
+  - Environment table with **values hidden until "Show"**, plus copy and search.
+  - Danger zone card. The reset popup moves to the standard dialog (it was dark): type "reset database" to confirm; the seed JSON editor is optional.
+  - Masking in the UI does not stop the API from sending the values; the backend fix is in §4.
+
+**Support (`support.tsx`)**
+- Found:
+  - Hard-coded statuses that are not checked: "ONLINE", "Wildcard TLS certificate verified active", "DNS validation server running at 142.250.190.46", "Production Node 04".
+  - The company portal shows an **"API Authorization Token"** (`supermaster` / `demo_admin` / `demo_op`), which is the Bearer backdoor (§3a), to every company user.
+  - **The company API key is never checked by the server** (no route reads `apiKey`). The curl example sends it as a Bearer token, which `loadUser` treats as `demo_op`.
+  - The widget snippet sends every check as a customer scan named "WidgetScan", mobile 9999999999.
+  - "Open API Docs" links to `#`. Regenerate uses the browser `confirm()`.
+  - The DNS target is `domains.tracelytag.com` here, but the Companies preview shows the admin hostname. **Owner to pick one.**
+  - The support email is still `support@tracelytag.com`.
+- Plan:
+  - Super Master: "System console" with two sections:
+    - White-label domains: target + server steps.
+    - SMTP test.
+    - Rail: mobile endpoint + token with a warning.
+  - "Company portal" (company picker for Super Master) with tabs: Overview, Custom domain, Website widget, API key.
+    - Notes on the widget and the API key say exactly what happens.
+    - Regenerate uses a popup.
+  - Commented out: the fake statuses, "Production Node 04", the dead docs link, and the token in the company portal. **Owner to confirm hiding the token.**
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -468,6 +563,13 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
 - [ ] **Every submit counts a scan:** `GET /api/codes/check/:serial` (page open) only reads, but each verify call (`GET /api/codes/public/:serial`) writes a scan and increments the counter. If the same customer submits twice (e.g. "Try again" after a network error), a genuine pack turns "Repeated". Suggest counting once per code + mobile within a short window. (Corrected 2026-11-23: an earlier note said page open/refresh counts; it does not.)
 
 - [ ] **Marketed By:** (1) products store the marketed by name as text; store `marketed_by_id` (or update products on rename) so a rename does not leave old names; (2) `DELETE /marketed-by/:id` should warn or block when products use the name; (3) add `requireModule("companies")` to `/marketed-by`; (4) reject a duplicate name in the same company.
+
+- [ ] 🔴 **`GET /api/system/info` returns all environment variables** (DB URL, `SESSION_SECRET`, `SMTP_PASS`). Send only a safe list (Node version, uptime, memory, a few non-secret keys).
+- [ ] 🔴 **Login-page "Hide developer & demo options" is per browser (localStorage).** Move it (and "Hide SSO") to `/api/system-config` so it applies to everyone; until then Demo Credentials show to all visitors.
+- [ ] **Company API key is never checked.** Either use it (e.g. `X-Api-Key` on partner endpoints) or hide the API key tab. Sending it as `Authorization: Bearer` today logs the call in as `demo_op`.
+- [ ] **Support widget** saves every check as a customer scan ("WidgetScan", 9999999999). Add a widget flag or a lookup-only endpoint.
+- [ ] **Locations:** contact person, email, country, ZIP and licence no. have no DB columns. Add them or keep them hidden.
+- [ ] **Settings save errors** are swallowed (`catch {}`); return an error so the UI can show it.
 
 ### Codes, printing and shipper / pallet aggregation (owner walkthrough, 2026-11-28)
 
@@ -700,3 +802,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | `73020bf` | Roles & access table; sign-up user is Admin; API: company add = masters, delete = super master, Managers cannot manage users, users cannot be moved across companies; Bearer-token and cookie-secret risks flagged |
 | 2026-11-28 | (docs) | Companies: design approved, findings and plan written; code not changed (owner); preview HTML added under `design-previews/` |
 | 2026-11-28 | (docs) | Marketed By: findings and design preview (masters see other companies' names in the dropdown; rename/delete do not touch products), senior UI review fixes; Companies preview popup fix; code not changed |
+| 2026-11-29 | (docs) | Users, Locations, Profile, Settings, System, Support: findings, one design preview, backend items (env leak, per-browser login settings, unused API key, widget scans); code not changed |
