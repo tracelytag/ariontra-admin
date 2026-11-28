@@ -34,7 +34,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` | ⏳ not yet |
 | **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
 | **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); code not started | ❌ | – |
-| **Users, Locations, Profile, Settings, System, Support** (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
+| **Users, Locations, Settings, System, Support** (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
+| **Profile** (`/profile`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner: "code it as per the preview") | ✅ (see change log) | ⏳ not yet (headless screenshot with mock data only) |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
@@ -344,8 +345,14 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Unsaved marks work. The fields that are not saved, the map card and the read-only GSTIN box are commented out.
   - Rail: "used when you add a batch".
 
-**Profile (`profile.tsx`)**
-- Found:
+**Profile (`profile.tsx`)** — ✅ **in code** (see change log)
+- Same form, zod rules, `PUT /api/users/profile` call, toasts and fields (username, email, phone, current / new / confirm password).
+- Sticky header with **Save changes**; 2 numbered sections; rail with user card (role badge + one-line access text from §3a) and the plan card.
+- Texts from the preview: "Profile" (was "Account Profile"), "Email", "Phone", "Confirm new password", placeholder `+91 98765 43210`.
+- Plan card only when the user belongs to a company **and** the company has a plan; real plan / status, end date or "No end date set".
+- `AppLayout.tsx`: `/profile` added to the v2 page list (own sticky header and scroll area, no legacy wrapper). `ari-v2.css`: avatar, role badge, plan chip, profile card.
+- Checks: `tsc` on `profile.tsx` with stub types (no `node_modules` in the review workspace) → no errors; headless screenshots with mock data (Admin with plan, Super Master, Manager with errors) match the preview. Full `pnpm run typecheck` and a real-browser check still needed (§7).
+- Found (before the redesign):
   - With no plan data the page shows **"Standard"** and **"Never (Lifetime)"**, values that are not in the data.
   - "Standard operations permissions" says nothing about the real role.
 - Plan:
@@ -766,6 +773,7 @@ Found while redesigning. Reported here for the dev team.
    - "Use my current location" fills city + pincode; in Customer Scan the stored city is the typed/GPS city (not "Singapore").
    - Genuine (first scan) / Scanned before (scan again) / Not found (bad serial) screens; English ↔ हिंदी switch, choice kept after reload.
 8m. **Reports:** sidebar "Reports" opens Stock by batch (not the 2024 sample page); no Overview/Deployments/Health header on desktop. Stock numbers match the old `/reports/stock` API; product and date filters reload it. Code runs: one row per generation with date/time. Mapping log: latest 500, search by user or code, date range filters those 500. Each tab exports CSV with the same columns as before (+ SKU). `/reports/product` and `/reports/marked-by` open their tabs.
+8n. **Profile** (`/profile`): fields are filled from the signed-in user; **Save changes** in the header saves username / email / phone (same toast as before); username under 3 characters, a new password without the current one, under 6 characters or not matching the confirm field each show the error under the field; after a password change the three password fields are cleared. Admin / Manager of a company with a plan see the Company plan card with the real plan, status and end date; Master / Super Master do not. The page scrolls inside the sheet with the header staying on top.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 

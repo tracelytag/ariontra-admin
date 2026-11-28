@@ -770,3 +770,22 @@
 .ari-pg .cdc{display:flex;align-items:center;gap:8px}
 .ari-pg .srch.wide{flex:1 1 220px;min-width:200px;max-width:340px}
 .ari-pg .btn2:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- Profile (v2) — from the approved Users/Locations/Profile preview ---------- */
+.ari-pg .pf-load{display:grid;justify-items:center;gap:14px}
+.ari-pg .cav{width:34px;height:34px;border-radius:10px;background:#EEF2F8;color:var(--navy);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.ari-pg .cav.lg{width:56px;height:56px;border-radius:16px;font-size:18px}
+.ari-pg .pfc{display:grid;justify-items:center;gap:8px;text-align:center}
+.ari-pg .pfc>b{font-size:15px;color:var(--navy);word-break:break-all}
+.ari-pg .pfc dl,.ari-pg .pdl{width:100%;margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;text-align:left;font-size:12.5px}
+.ari-pg .pfc dt,.ari-pg .pdl dt{color:var(--muted)}
+.ari-pg .pfc dd,.ari-pg .pdl dd{margin:0;color:var(--ink)}
+.ari-pg .pfc dl{padding-top:12px;border-top:1px solid var(--line2)}
+.ari-pg .rol{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#F1F3F6;color:var(--body);white-space:nowrap}
+.ari-pg .rol.super_master{background:var(--navy);color:#fff}
+.ari-pg .rol.master{background:#E8EDF5;color:var(--navy)}
+.ari-pg .rol.admin{background:var(--tint);color:var(--int)}
+.ari-pg .rol.client_admin{background:#EAF4FB;color:#08769A}
+.ari-pg .plan{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#F1F3F6;color:var(--body)}
+.ari-pg .plan.standard{background:#EAF4FB;color:#08769A}
+.ari-pg .plan.enterprise{background:#071A38;color:#fff}
