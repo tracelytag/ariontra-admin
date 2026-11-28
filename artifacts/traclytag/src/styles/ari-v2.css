@@ -754,3 +754,19 @@
 .ari-pg .tl-b{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12.5px;color:var(--body)}
 .ari-pg .tl-b span{display:inline-flex;align-items:center;gap:4px}
 .ari-pg .tl-b svg{width:12px;height:12px;color:#9AA3B2}
+
+/* ---------- Reports (v2) + shared progress cell ---------- */
+.ari-pg .rtabs{margin-top:18px;display:inline-flex;padding:4px;border-radius:12px}
+.ari-pg .rtabs button{height:36px;padding:0 14px;font-size:13.5px;border-radius:9px}
+.ari-pg .rtabs button svg{width:16px;height:16px}
+.ari-pg .kp.sum .prg{max-width:none;display:block;margin-top:4px}
+.ari-pg .kp .ku{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.ari-pg .mpc{display:flex;align-items:center;gap:10px}
+.ari-pg .mpc .prg{max-width:110px;flex:1}
+.ari-pg .mpc b{font-size:12.5px;font-weight:600;color:var(--ink);min-width:36px;font-variant-numeric:tabular-nums}
+.ari-pg .mpc.done .prg i{background:#12A150}
+.ari-pg .dn{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.ari-pg .pdn{font-weight:500;color:var(--body);font-variant-numeric:tabular-nums}
+.ari-pg .cdc{display:flex;align-items:center;gap:8px}
+.ari-pg .srch.wide{min-width:300px}
+.ari-pg .btn2:disabled{opacity:.5;cursor:not-allowed}

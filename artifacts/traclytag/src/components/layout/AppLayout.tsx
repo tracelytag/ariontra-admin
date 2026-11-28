@@ -16,7 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+
 import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+
+// Old /reports-only header (Overview/Deployments/Health tabs, "Search terminal", alerts bell, static avatar) was decoration. Kept, hidden.
+const SHOW_OLD_REPORTS_HEADER = false;
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: user } = useGetCurrentUser();
@@ -64,7 +68,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   // Pages already rebuilt in the v2 design render their own scroll area + page header inside the sheet.
-  const isV2Page = location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/mapping-code" || location === "/customer-scan";
+  const isV2Page = location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/mapping-code" || location === "/customer-scan" || location.startsWith("/reports");
 
   const isMaster = user.role === "master" || user.role === "super_master";
   const isMasterOrAdmin = isMaster || user.role === "admin";
@@ -249,8 +253,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
-        {/* Top header: desktop shows it only on /reports (keeps that page's extra controls). Workspace + user moved to the sidebar. */}
-        <header className={cn("h-14 border-b border-slate-200 bg-white items-center justify-between px-6 sticky top-0 z-10 shadow-sm", location.startsWith("/reports") ? "flex" : "flex md:hidden")}>
+        {/* Top header: mobile only. (Was also shown on desktop for /reports; its controls were decoration — see SHOW_OLD_REPORTS_HEADER.) Workspace + user moved to the sidebar. */}
+        <header className={cn("h-14 border-b border-slate-200 bg-white items-center justify-between px-6 sticky top-0 z-10 shadow-sm", SHOW_OLD_REPORTS_HEADER && location.startsWith("/reports") ? "flex" : "flex md:hidden")}>
           <div className="flex items-center gap-4">
             <Button
               variant="ghost"
@@ -345,7 +349,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </Sheet>
               <img src="/logo.png" alt="Logo" className="h-6 object-contain ml-1" />
             </div>
-            {location.startsWith("/reports") ? (
+            {SHOW_OLD_REPORTS_HEADER && location.startsWith("/reports") ? (
               <div className="flex items-center gap-3">
                 <span className="text-base font-bold text-slate-900 dark:text-white">Reports</span>
                 <span className="text-slate-300 dark:text-slate-700">|</span>
@@ -362,7 +366,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {location.startsWith("/reports") && (
+          {SHOW_OLD_REPORTS_HEADER && location.startsWith("/reports") && (
             <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 bg-slate-100/90 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 w-64 lg:w-80 shadow-inner">
               <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               <input
@@ -374,7 +378,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           )}
 
           <div className="flex items-center gap-3 ml-auto">
-            {location.startsWith("/reports") ? (
+            {SHOW_OLD_REPORTS_HEADER && location.startsWith("/reports") ? (
               <>
                 <button 
                   onClick={() => toast({ title: "Notifications", description: "Terminal alerts & GS1 scan exceptions" })}

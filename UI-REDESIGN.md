@@ -31,6 +31,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
+| **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ (this commit) | ⏳ not yet |
+| **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -233,6 +235,17 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - Search, chips, grouping, sorting and paging are client-side (same as Products / Mapping Code).
 - Today's API counts codes with level `shipper`; none are created any more (level is always `unit`), so the current page is always empty.
 
+### Reports (`pages/reports/hub.tsx`)
+- **Found:** the page behind the sidebar "Reports" link (`pages/reports/index.tsx`) showed **hard-coded sample data** (2024 batches, "Thermal/Laser" printers, "Line L-04"), with no API call, a fixed 5-page pager and toast-only buttons. The three real report pages (`stock.tsx`, `product.tsx`, `marked-by.tsx`) were not linked from anywhere (`/reports/stock` even opened the sample page). The desktop header shown only on `/reports` had dead controls (Overview / Deployments / Health, "Search terminal…", alerts bell, static avatar).
+- **Now (owner: option A):** one Reports page with three tabs, each with its own URL and the same API as before:
+  - **Stock by batch** — `/reports` and `/reports/stock` → `GET /api/reports/stock` (product + date filter on the server).
+  - **Code runs** — `/reports/product` → `GET /api/reports/product` (one row per generation; product filter done in the browser).
+  - **Mapping log** — `/reports/marked-by` → `GET /api/reports/marked-by` (latest 500 mapped codes; date filter done in the browser on those 500).
+  - Every tab: summary boxes, search, product dropdown, date range, Reset, Export CSV (same columns as before, plus SKU), sorting, 10 rows per page. SKU comes from the products list already loaded.
+- **Hidden, not deleted:** the sample-data page (route commented out in `App.tsx`, file kept); the `/reports` header (`SHOW_OLD_REPORTS_HEADER = false` in `AppLayout.tsx`). `/reports` now uses the same frame as the other redesigned pages.
+- **Owner exception:** the sidebar "Reports" now opens real reports instead of the sample page; client-side search, sorting and paging.
+- **Not meaningful enough yet** (owner): these three mostly repeat Mapping Code and Generate Codes. The real value is planned as **Reports v2** (§4).
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -394,6 +407,29 @@ Not UI work: nothing below was changed by the redesign. It records how the syste
 
 Do **not** pre-generate shipper codes when a product is added or edited: they belong to a batch, the real count is only known on the line (rejects, partial last shipper), and unused SSCCs are wasted.
 
+### Reports v2 — meaningful reports (owner approved the direction, 2026-11-28)
+
+**Why:** the operational pages answer "what is happening now". Reports must answer what a brand owner pays for: *where are fakes, what happened to a batch, how much did we produce, where do we sell* — over a period, across modules, as a file they can send (CSV and PDF). Rules: company-scoped, real data only, every report exportable.
+
+**Reports, in priority order**
+
+| # | Report | Answers | Built from | New API (all take `from`, `to`, `productId`; company-scoped) |
+|---|---|---|---|---|
+| 1 | **Brand protection** | Where are copies of my product? | `customer_scans`, `codes`, `products`, `batches` | `GET /api/reports/brand-protection` → totals (scans, codes scanned, repeated 2–5, suspicious 6+, codes seen in 2+ cities, **unknown codes scanned**), by month, by city, by product, top 20 suspicious codes with their scan history |
+| 2 | **Batch trace** (recall / regulator) | Give me the full story of batch X | `batches`, `codes`, mapping fields, `customer_scans`, later the aggregation table | `GET /api/reports/batch-trace/:batchId` → batch + product, generation runs, mapped count + first/last mapped + by location, shippers expected/done (after aggregation), customer scans (count, cities, repeated, suspicious), event timeline. UI: one-page "batch passport" with **Export PDF** |
+| 3 | **Production summary** | How much did we make this month? | `codes.created_at`, `codes.mapped_at` | `GET /api/reports/production?groupBy=day\|week\|month` → series of generated / mapped per period, by product, and the same numbers for the previous period (for "vs last month") |
+| 4 | **Audit log** (today's Mapping log, completed) | Who mapped what, when, where? | `codes` mapping fields, `users`, `locations` | Extend `GET /api/reports/marked-by` with `from`, `to`, `userId`, `locationId`, `productId`, `page`, `pageSize` → `{ rows, total }` (today: latest 500, no filters) |
+| 5 | **Market reach** | Where do customers scan my product? | `customer_scans` city / state | `GET /api/reports/market` → by state, by city, by month; UI map with the official India boundary (see Dashboard note) |
+
+**Must be fixed first (otherwise the reports are wrong)**
+1. **Customer city** — store `city` and `pincode` as sent, plus `state` (pincode lookup); stop `getCityFromZip()` guessing ("Singapore"). Reports 1 and 5 depend on it.
+2. **Unknown codes** — today a scan of an unknown code inserts a placeholder code under the **first product in the database** (any company). Store these in their own table (`unknown_code_scans`: raw code, host/domain, customer fields, time) and attach them to the company by the domain the page was opened on. Report 1 depends on it.
+3. **Real scan date** — `customer_scans.scan_date` is text ("15 Jun 2024"); filter and group on `created_at` instead.
+4. **Indexes** for period queries: `codes(created_at)`, `codes(mapped_at)`, `customer_scans(created_at)`, `customer_scans(code_id)`.
+5. **Batch trace shippers** need the aggregation table (§4 "Codes, printing and shipper / pallet aggregation").
+
+**UI (frontend, after the APIs exist):** Reports page becomes a list of report cards (1–5); each report has period picker (This month / Last month / Last 90 days / Custom), product filter, summary boxes, one chart, one table, **Export CSV** and **Export PDF** (print-friendly page). The three current tabs stay until v2 replaces them.
+
 ### Product / Dev team: answers needed
 - [ ] Does the `passkeys` table have any rows? If yes, real users sign in with passkeys, so "Sign In with Passkey" must stay reachable for them.
 - [ ] Does any device or app outside this repo (for example the mobile app in `MOBILE_API_SYNC_GUIDE.md`, or scanners and terminals) use the device-code login (`/api/auth/device/*` + `/activate`)? If yes, `/activate` must stay.
@@ -519,6 +555,7 @@ Found while redesigning. Reported here for the dev team.
    - Submit empty → inline errors. Mobile `1234567890` → error. Email typed → "Send code" → 6 boxes (paste works) → wrong code shows the API error under the boxes. Email empty → no OTP.
    - "Use my current location" fills city + pincode; in Customer Scan the stored city is the typed/GPS city (not "Singapore").
    - Genuine (first scan) / Scanned before (scan again) / Not found (bad serial) screens; English ↔ हिंदी switch, choice kept after reload.
+8m. **Reports:** sidebar "Reports" opens Stock by batch (not the 2024 sample page); no Overview/Deployments/Health header on desktop. Stock numbers match the old `/reports/stock` API; product and date filters reload it. Code runs: one row per generation with date/time. Mapping log: latest 500, search by user or code, date range filters those 500. Each tab exports CSV with the same columns as before (+ SKU). `/reports/product` and `/reports/marked-by` open their tabs.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -551,3 +588,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | `e8cfbfa` | Customer Verify page redesign: white-label, website check, City + Pincode, email optional, +91 rule, English/Hindi labels |
 | 2026-11-28 | (docs) | Codes, printing and shipper/pallet aggregation: findings and what to build; Production Summary decisions |
 | 2026-11-28 | (docs) | Production Summary design approved (shipper only; expected = codes ÷ packing ratio; code waits for aggregation data) |
+| 2026-11-28 | (this commit) | Reports: one page with 3 real reports (stock, code runs, mapping log); sample-data page and fake header hidden; Reports v2 plan |

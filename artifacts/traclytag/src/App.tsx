@@ -34,6 +34,7 @@ import StockReport from "@/pages/reports/stock";
 import ProductReport from "@/pages/reports/product";
 import MarkedByLog from "@/pages/reports/marked-by";
 import ReportsPage from "@/pages/reports/index";
+import ReportsHub from "@/pages/reports/hub";
 
 import MappingCode from "@/pages/mapping-code";
 import CustomerScan from "@/pages/customer-scan";
@@ -234,10 +235,15 @@ function Router() {
       <Route path="/mapping-code"><ProtectedRoute component={MappingCode} /></Route>
       <Route path="/customer-scan"><ProtectedRoute component={CustomerScan} /></Route>
       <Route path="/production/summary"><ProtectedRoute component={Summary} /></Route>
-      <Route path="/reports"><ProtectedRoute component={ReportsPage} /></Route>
-      <Route path="/reports/stock"><ProtectedRoute component={ReportsPage} /></Route>
-      <Route path="/reports/product"><ProtectedRoute component={ProductReport} /></Route>
-      <Route path="/reports/marked-by"><ProtectedRoute component={MarkedByLog} /></Route>
+      {/* UI redesign: /reports showed hard-coded sample data (pages/reports/index.tsx, kept). All report routes now open the Reports hub with the 3 real reports. */}
+      {/* <Route path="/reports"><ProtectedRoute component={ReportsPage} /></Route> */}
+      {/* <Route path="/reports/stock"><ProtectedRoute component={ReportsPage} /></Route> */}
+      {/* <Route path="/reports/product"><ProtectedRoute component={ProductReport} /></Route> */}
+      {/* <Route path="/reports/marked-by"><ProtectedRoute component={MarkedByLog} /></Route> */}
+      <Route path="/reports"><ProtectedRoute component={ReportsHub} /></Route>
+      <Route path="/reports/stock"><ProtectedRoute component={ReportsHub} /></Route>
+      <Route path="/reports/product"><ProtectedRoute component={ReportsHub} /></Route>
+      <Route path="/reports/marked-by"><ProtectedRoute component={ReportsHub} /></Route>
       <Route path="/settings"><ProtectedRoute component={Settings} /></Route>
       <Route path="/support"><ProtectedRoute component={Support} /></Route>
       <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
