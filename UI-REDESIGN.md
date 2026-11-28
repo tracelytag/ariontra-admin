@@ -30,7 +30,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
-| **Production Summary** (shipper only) | 🔄 [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | 🔄 design agreed; **code waits for aggregation data** (§4) | ❌ | – |
+| **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
@@ -219,12 +219,19 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
   - Removed decoration: "SCAN SESSION #TT-…", "AES-256 BIT", "Verified dynamically via TraclyTag GS1 Registry", footer links to `#`, "Location Access" toggle (not sent anywhere; the location button does the same job).
   - Styles scoped to `.ari-cv` (own CSS file, Poppins + JetBrains Mono loaded from Google Fonts for Hindi and codes).
 
-### Production Summary (`pages/production/summary.tsx`): decisions so far (not in code yet)
+### Production Summary (`pages/production/summary.tsx`): design approved, not in code yet
 - **Shipper only** (owner): pallets are not counted here; a pallet only holds shippers. The Pallet tab is hidden (commented out) when this is coded.
-- Columns: Product · SKU, Batch, Total shippers, Done, Pending, Done %. Summary boxes (Total, Done, Pending, Overall done) follow the filters. Search, date range, sorting and 10 rows per page are client-side, like Products. "Size" and the internal "Product ID" number are dropped; CSV uses SKU.
-- **Total shippers** = codes generated for the batch ÷ packing ratio (rounded up). Frontend can compute this today.
-- **Done** = shipper SSCCs created for the batch (needs §4 "Codes, printing and shipper / pallet aggregation", items 5–6). Until then Done/Pending cannot be shown, so the page is not coded yet.
-- The existing API counts codes with level `shipper`; no such codes are created any more (level is always `unit`), so today the page is always empty.
+- **Expected shippers** = codes generated for the batch ÷ QR codes per shipper (packing ratio), rounded up (e.g. 105 codes ÷ 10 = 11; the last shipper is partial). Shown with the working under it ("1,488 codes ÷ 6"). Frontend can compute this today.
+- **Done** = shipper SSCCs created for the batch; **Pending** = Expected − Done. Done needs §4 "Codes, printing and shipper / pallet aggregation", items 5–6. Until then the page cannot show real progress, so it is not coded yet.
+- Layout (approved 2026-11-28, senior review 9/10):
+  - Summary boxes: Expected, Done, Pending, Overall done (follow the filters).
+  - Status chips: All · In progress · Not started · Complete (with counts).
+  - **Group by product** (product row with totals and its batches below, open/close) or All batches.
+  - Columns: Product · SKU, Batch, Expected, Done, Pending, Progress (bar; "Not started" at 0%, green "Complete" at 100%). Done/Pending are plain numbers; colour only on the progress bar.
+  - Default order: In progress, then Not started, then Complete; newest batch first. All columns sortable, 10 rows per page.
+  - Search (product, SKU, batch), "Codes generated" date range, Reset, Export CSV (SKU instead of the internal Product ID; Size dropped), Refresh + "Updated … ago".
+  - Search, chips, grouping, sorting and paging are client-side (same as Products / Mapping Code).
+- Today's API counts codes with level `shipper`; none are created any more (level is always `unit`), so the current page is always empty.
 
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
@@ -543,3 +550,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-23 | (docs) | Customer Verify page decisions; product details must be saved + shown; city-guess bug; verify API gaps |
 | 2026-11-23 | `e8cfbfa` | Customer Verify page redesign: white-label, website check, City + Pincode, email optional, +91 rule, English/Hindi labels |
 | 2026-11-28 | (docs) | Codes, printing and shipper/pallet aggregation: findings and what to build; Production Summary decisions |
+| 2026-11-28 | (docs) | Production Summary design approved (shipper only; expected = codes ÷ packing ratio; code waits for aggregation data) |
