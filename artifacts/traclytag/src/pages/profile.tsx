@@ -260,13 +260,13 @@ export default function Profile() {
                 </dl>
               </div>
 
-              {/* Company plan: shown only for users who belong to a company (masters have no plan). */}
-              {hasCompany && (
+              {/* Company plan: shown only for company users whose company has a plan (masters have none). */}
+              {hasCompany && plan && (
                 <div className="card rc">
                   <div className="rc-h"><span>Company plan</span></div>
                   <dl className="pdl">
                     <dt>Plan</dt>
-                    <dd>{plan ? <span className={cn("plan", planKey)}>{cap(String(plan))}</span> : "—"}</dd>
+                    <dd><span className={cn("plan", planKey)}>{cap(String(plan))}</span></dd>
                     <dt>Status</dt>
                     <dd>{u.subscriptionStatus ? cap(String(u.subscriptionStatus)) : "—"}</dd>
                     <dt>Renews</dt>

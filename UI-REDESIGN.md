@@ -35,7 +35,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
 | **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); code not started | ❌ | – |
 | **Users, Locations, Settings, System, Support** (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
-| **Profile** (`/profile`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner: "code it as per the preview") | ✅ (see change log) | ⏳ not yet (headless screenshot with mock data only) |
+| **Profile** (`/profile`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner: "code it as per the preview") | ✅ `20e00cb` | ⏳ not yet (headless screenshot with mock data only) |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
@@ -345,7 +345,7 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Unsaved marks work. The fields that are not saved, the map card and the read-only GSTIN box are commented out.
   - Rail: "used when you add a batch".
 
-**Profile (`profile.tsx`)** — ✅ **in code** (see change log)
+**Profile (`profile.tsx`)** — ✅ **in code** (`20e00cb`)
 - Same form, zod rules, `PUT /api/users/profile` call, toasts and fields (username, email, phone, current / new / confirm password).
 - Sticky header with **Save changes**; 2 numbered sections; rail with user card (role badge + one-line access text from §3a) and the plan card.
 - Texts from the preview: "Profile" (was "Account Profile"), "Email", "Phone", "Confirm new password", placeholder `+91 98765 43210`.
@@ -811,3 +811,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | (docs) | Companies: design approved, findings and plan written; code not changed (owner); preview HTML added under `design-previews/` |
 | 2026-11-28 | (docs) | Marketed By: findings and design preview (masters see other companies' names in the dropdown; rename/delete do not touch products), senior UI review fixes; Companies preview popup fix; code not changed |
 | 2026-11-29 | (docs) | Users, Locations, Profile, Settings, System, Support: findings, one design preview, backend items (env leak, per-browser login settings, unused API key, widget scans); code not changed |
+| 2026-11-29 | `20e00cb` + next | Profile redesign (frame v2): same form, fields, validation and API; plan card only for company users with a plan; `/profile` added to AppLayout v2 pages |
