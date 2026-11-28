@@ -178,7 +178,15 @@ router.put("/users/profile", requireAuth, async (req, res): Promise<void> => {
   }
 });
 
-router.use("/users", requireAuth, requireModule("users"));
+router.use("/users", requireAuth, requireModule("users"), (req, res, next) => {
+  // Owner decision 2026-11-28: only Super Master, Master and Admin manage users.
+  // A Manager (client_admin) could create an Admin and take over the company.
+  if (req.user!.role === "client_admin" || req.user!.role === "operator") {
+    res.status(403).json({ error: "Forbidden: only admins can manage users" });
+    return;
+  }
+  next();
+});
 
 router.get("/users", async (req, res): Promise<void> => {
   const rows = await db
@@ -353,6 +361,11 @@ router.put("/users/:id", async (req, res): Promise<void> => {
 
     // Security constraints
     if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+      // Non-masters cannot move a user to another company
+      if (parsed.data.companyId !== undefined && parsed.data.companyId !== req.user!.companyId) {
+        res.status(403).json({ error: "Forbidden: Cannot move users to another company" });
+        return;
+      }
       const allowed = req.user!.companyId
         ? targetUser.companyId === req.user!.companyId
         : targetUser.id === req.user!.id;

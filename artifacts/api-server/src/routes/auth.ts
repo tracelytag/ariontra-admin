@@ -69,7 +69,7 @@ router.post("/auth/register", async (req, res): Promise<void> => {
         email,
         phone: phone ?? null,
         passwordHash,
-        role: "client_admin",
+        role: "admin", // owner decision 2026-11-28: the person who signs up owns the company (was "client_admin" = Manager)
         companyId: company.id,
       })
       .returning();
@@ -623,7 +623,7 @@ router.post("/auth/passkey/register-verify", async (req, res): Promise<void> => 
           email,
           phone: null,
           passwordHash,
-          role: "client_admin",
+          role: "admin", // owner decision 2026-11-28: the person who signs up owns the company (was "client_admin" = Manager)
           companyId: company.id,
         })
         .returning();

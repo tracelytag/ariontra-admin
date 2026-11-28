@@ -115,7 +115,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       { title: "Companies", href: "/companies", icon: Building2, module: "companies" },
       { title: "Marketed By", href: "/marketed-by", icon: Briefcase, module: "companies" },
     ] : []),
-    { title: "Users", href: "/users", icon: Users, module: "users" },
+    // Owner 2026-11-28: only Super Master, Master and Admin manage users (API enforces it too)
+    ...(isMasterOrAdmin ? [{ title: "Users", href: "/users", icon: Users, module: "users" }] : []),
     { title: "Locations", href: "/locations", icon: MapPin, module: "locations" },
     { title: "Profile", href: "/profile", icon: User },
     { title: "Settings", href: "/settings", icon: Settings },

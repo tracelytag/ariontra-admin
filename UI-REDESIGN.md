@@ -290,6 +290,62 @@ These go beyond a pure UI change and were explicitly approved.
 
 ---
 
+## 3a. Roles & access (owner decisions, 2026-11-28)
+
+**Roles in the code:** `super_master`, `master`, `admin`, `client_admin` (shown as **Manager**), `operator` (exists in the code, not offered in the user form). Masters see every module; Admins and Managers see the modules ticked on their user (`users.enabled_modules`); some modules also need a plan (Free / Standard / Enterprise).
+
+**Who is who**
+
+| Role | Who | Scope |
+|---|---|---|
+| **Super Master** | ARIONTRA owner | Whole platform: all companies, plans, System settings |
+| **Master** | ARIONTRA team (onboarding, support) | All companies; no destructive actions |
+| **Admin** | Client company owner / IT head — **the person who signs up** | Own company only: company details, users, all modules of its plan |
+| **Manager** | Client company staff (production, QA) | Own company; only the modules the Admin ticks |
+| **Operator** | Line operator | Mapping app / device only, not the admin panel |
+
+**Access by module** — ✅ full · ✏️ own company only · 🔧 Admin ticks it per user · ❌ hidden
+
+| Module | Super Master | Master | Admin | Manager |
+|---|---|---|---|---|
+| Dashboard | ✅ all companies | ✅ all companies | ✏️ | 🔧 |
+| Products, Batches, Generate Codes, Mapping Code, Customer Scan, Summary, Reports | ✅ | ✅ | ✏️ (plan permitting) | 🔧 (plan permitting) |
+| **Companies** | ✅ add / edit / **delete** | ✅ add / edit, **no delete** | ✏️ **edit own company only** ("My company"); no add, no delete | ❌ |
+| Marketed By | ✅ | ✅ | ✏️ | ❌ (today; can be opened later) |
+| **Users** | ✅ all, can create Masters | ✅ Admins / Managers of any company | ✏️ Admins / Managers of own company | ❌ |
+| Locations | ✅ | ✅ | ✏️ | 🔧 |
+| Profile, Support | ✅ | ✅ | ✅ | ✅ |
+| Settings | ✅ | ✅ | own company settings | ❌ |
+| System | ✅ (only role) | ❌ | ❌ | ❌ |
+
+Rules: a role that cannot use a module does not see it; a plan that does not include it shows it **locked** with an upgrade link (as today). Hiding a button is never the only protection — the API must refuse too.
+
+**Sign-up (login page → Company Registration)**
+- Creates the company (plan **Free**, status Active, no expiry) and its first user, and logs the user in straight away (no email check, no approval).
+- The user is now an **Admin** of that company (was **Manager**, which could not even open its own company page).
+- New users get all 11 modules ticked by default; the plan decides what is unlocked.
+- Users an Admin creates log in on the same Sign In page with the username/email and the password the Admin typed (OTP too when the setting is on).
+
+**API changes made (owner exception: "fix it in the API", 2026-11-28)**
+
+| File | Change | Why |
+|---|---|---|
+| `routes/auth.ts` (register + passkey register) | New user role `admin` instead of `client_admin` | The person who signs up owns the company |
+| `routes/companies.ts` `POST /companies` | Master / Super Master only (was + Admin) | An Admin could create a company it could never see |
+| `routes/companies.ts` `DELETE /companies/:id` | **Super Master only** (was Master, Super Master and Admin of that company) | Deleting a company deletes all its products, batches, codes, users and scans |
+| `routes/users.ts` all `/users` routes (except own profile and impersonation) | Managers and Operators get 403 | A Manager could create an **Admin** and take over the company |
+| `routes/users.ts` `PUT /users/:id` | Non-masters cannot change a user's company | An Admin could move users into another company |
+| `components/layout/AppLayout.tsx` | "Users" menu item only for Master / Admin | Matches the API |
+
+**Still open — needs a decision or backend work**
+1. 🔴 **Anyone can become Super Master with one word.** `middlewares/loadUser.ts` accepts `Authorization: Bearer <anything>`: a token containing "supermaster" logs in as the Super Master, "master" as Master, "admin" as `demo_admin`, anything else as `demo_op`. No password. The mobile app uses this (`MOBILE_API_SYNC_GUIDE.md` lists the tokens `master`, `demo_admin`, `demo_op`). **Fix:** real per-device API tokens (the `companies.api_key` column already exists), and until then allow this only when an explicit env flag is set in development. **Not changed yet: it can break the mobile app login — owner to confirm.**
+2. 🔴 **Cookie secret falls back to `"dev-insecure-secret"`** when `SESSION_SECRET` is not set (`lib/session.ts`, `app.ts`). The login cookie is only the signed user id, so with the default secret anyone can forge a login as any user. Make sure production sets `SESSION_SECRET` (and refuse to start without it).
+3. **Plan limits are only in the UI.** The API checks modules, not plans, so a Free company can call code generation directly. Enforcing it needs an endpoint → plan list first: several pages share APIs (e.g. Mapping Code, a Standard page, calls `/reports/product` under the Enterprise "reports" module), so a blunt check would break Standard companies.
+4. **Verify new sign-ups?** Today anyone can create a company. Options: (a) email OTP before the company is active, (b) ARIONTRA approval (e.g. GSTIN check) while the company stays "Pending" with only Dashboard and My company open. Owner to decide.
+5. **Sign-up data:** the website is saved in `address`; full name, GST number and the real address are not saved (see §3 item 1 and the Companies section).
+6. **Better user invites:** Admin enters name, email and role; the user gets an email link to set their own password (the reset-password flow exists). Admins should not know other users' passwords.
+7. **Manager modules:** the frontend still shows the modules ticked on the user; Admins should only be able to tick modules their plan includes.
+
 ## 4. Needed from other teams
 
 ### Backend / API
@@ -590,3 +646,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | (docs) | Codes, printing and shipper/pallet aggregation: findings and what to build; Production Summary decisions |
 | 2026-11-28 | (docs) | Production Summary design approved (shipper only; expected = codes ÷ packing ratio; code waits for aggregation data) |
 | 2026-11-28 | `b694319` | Reports: one page with 3 real reports (stock, code runs, mapping log); sample-data page and fake header hidden; Reports v2 plan |
+| 2026-11-28 | (this commit) | Roles & access table; sign-up user is Admin; API: company add = masters, delete = super master, Managers cannot manage users, users cannot be moved across companies; Bearer-token and cookie-secret risks flagged |

@@ -122,7 +122,7 @@ router.get("/companies", async (req, res): Promise<void> => {
 
 router.post(
   "/companies",
-  requireRole("master", "super_master", "admin"),
+  requireRole("master", "super_master"), // owner 2026-11-28: admins only edit their own company (an admin could create a company it could never see),
   async (req, res): Promise<void> => {
     const parsed = CreateCompanyBody.safeParse(req.body);
     if (!parsed.success) {
@@ -239,7 +239,7 @@ router.put(
 
 router.delete(
   "/companies/:id",
-  requireRole("master", "super_master", "admin"),
+  requireRole("super_master"), // owner 2026-11-28: deleting a company deletes all its data; super master only,
   async (req, res): Promise<void> => {
     const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const id = parseInt(raw ?? "", 10);
