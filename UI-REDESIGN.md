@@ -32,6 +32,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` | ⏳ not yet |
+| **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
@@ -246,6 +247,28 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - **Hidden, not deleted:** the sample-data page (route commented out in `App.tsx`, file kept); the `/reports` header (`SHOW_OLD_REPORTS_HEADER = false` in `AppLayout.tsx`). `/reports` now uses the same frame as the other redesigned pages.
 - **Owner exception:** the sidebar "Reports" now opens real reports instead of the sample page; client-side search, sorting and paging.
 - **Not meaningful enough yet** (owner): these three mostly repeat Mapping Code and Generate Codes. The real value is planned as **Reports v2** (§4).
+
+### Companies (`pages/companies.tsx`, `pages/new-company.tsx`): design approved, code not started
+- **Status (owner, 2026-11-28):** the code was **not** changed. A rewrite was started and then reverted on the owner's request; the plan below is what will be done later, inside the existing files (classes and layout only, same fields, same API).
+- **Found in today's code:**
+  - List: Filter and Download buttons do nothing; every row shows a green "Live" badge that is not read from any data.
+  - DNS popup shows an apex **A record `76.76.21.21`** (a hosting-provider IP), while the form only accepts domains starting with `verify.`, so that option can never apply.
+  - Form: "Forensic Reliability" card claims the data is cryptographically hashed onto an audit trail; the system does not do this.
+  - Form: the "Unsaved changes" mark never appears (`markSectionDirty` is never called), and a section Save does not validate that section's fields first.
+  - Sign-up saves the **website into `address`**; GST and the real address are not saved (see §4 Backend).
+- **Planned list page (masters):**
+  - Columns: company (initials + name + email), GSTIN, plan, verify domain, setup (3 checks: GSTIN, GS1 prefix, verify domain), created; sortable, 10 rows per page, search.
+  - Export CSV (real columns only); dead Filter button removed; the fake "Live" badge removed.
+  - Row menu: Edit, DNS setup; **Delete only for Super Master**, with "type the company name" confirmation.
+  - "Add company" only for Master / Super Master.
+  - Warning when the address looks like a website (sign-up saved it there). No "Sign-up" tag: the database has no field that says how a company was created.
+- **Planned form (Add / Edit):**
+  - Same layout as Add Product: 5 numbered cards (Company, Contact, Tax & licences, GS1, Verify domain), each with its own Save in edit mode; right rail with section links and a "Ready to generate codes" checklist (GSTIN, GS1 prefix, verify domain). Missing items do not block saving.
+  - Admin sees **"My company"** (opens own company edit page; no add, no delete, no back to the list).
+  - Verify domain field with `https://` prefix and a live line: "Customers will open https://verify…/code/…".
+  - "Forensic Reliability" card commented out.
+  - Fixes in presentation logic: section Save checks only that section's fields; "Unsaved changes" mark works.
+- **Planned DNS popup:** one **CNAME** row (host = first part of the domain, points to the admin's own hostname) with Copy; the A-record option commented out; note that DNS can take 24–48 h and SSL must be issued before the green "official website" strip shows.
 
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
@@ -647,3 +670,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | (docs) | Production Summary design approved (shipper only; expected = codes ÷ packing ratio; code waits for aggregation data) |
 | 2026-11-28 | `b694319` | Reports: one page with 3 real reports (stock, code runs, mapping log); sample-data page and fake header hidden; Reports v2 plan |
 | 2026-11-28 | `73020bf` | Roles & access table; sign-up user is Admin; API: company add = masters, delete = super master, Managers cannot manage users, users cannot be moved across companies; Bearer-token and cookie-secret risks flagged |
+| 2026-11-28 | (docs) | Companies: design approved, findings and plan written; code not changed (owner); preview HTML added under `design-previews/` |
