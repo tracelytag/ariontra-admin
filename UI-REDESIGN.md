@@ -36,6 +36,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); code not started | ❌ | – |
 | **Users, Locations, Settings, System, Support** (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
 | **Profile** (`/profile`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner: "code it as per the preview") | ✅ `20e00cb` | ⏳ not yet (headless screenshot with mock data only) |
+| **Settings** (`/settings`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner, 2026-11-29: code it as per the preview; save errors and Super-Master-only access stay as they are) | ✅ `ded4fde` | ⏳ not yet (typecheck only) |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
 | Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
@@ -360,7 +361,14 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Rail: user card with role and company, plus the role's meaning from §3a.
   - Plan card only for company users; it shows the real plan / status / end date or "No end date set", and is hidden when there is no plan.
 
-**Settings (`settings.tsx`)**
+**Settings (`settings.tsx`)** — ✅ **in code** (`ded4fde`; the earlier unpushed Settings commits `5f280ef` / `bab7d07` were lost and this is a fresh redo)
+- Same 10 settings, same hooks, same `/api/system-config` calls and the same localStorage keys; nothing new is saved.
+- Sticky header "Account › Settings"; 5 numbered cards in 2 columns; each row has a switch and an **All users** (server) or **This browser only** (localStorage: dev options, SSO, recent serialization) tag; note at the bottom explains "This browser only".
+- "Confirmations before saving a section" uses the shared **SelectMenu** (was a native `<select>`), options "1 time" … "5 times".
+- Others (not Super Master) see a lock empty state: "Only the Super Master can change these settings".
+- Owner decisions (2026-11-29): save errors stay silent as today (no new toast); access stays Super Master only even though §3a lists Master / Admin. Both are noted in §4.
+- `AppLayout.tsx`: `/settings` added to the v2 page list. `ari-v2.css`: switch (`.sw`), toggle row (`.tgr`), scope tag (`.scp`), 2-column grid (`.sgrid`), boxed empty state (`.empty.bx`).
+- Checks: `pnpm run typecheck:libs` + frontend typecheck → no errors. Real-browser check still needed (§7, 8o).
 - Found:
   - 🔴 **"Hide developer & demo options", "Hide SSO" and "Hide recent serialization" are kept only in the Super Master's own browser (localStorage).** Every other visitor still sees Demo Credentials, Device Sim and SMTP Test on the login page.
   - Save errors are ignored silently.
@@ -576,7 +584,8 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
 - [ ] **Company API key is never checked.** Either use it (e.g. `X-Api-Key` on partner endpoints) or hide the API key tab. Sending it as `Authorization: Bearer` today logs the call in as `demo_op`.
 - [ ] **Support widget** saves every check as a customer scan ("WidgetScan", 9999999999). Add a widget flag or a lookup-only endpoint.
 - [ ] **Locations:** contact person, email, country, ZIP and licence no. have no DB columns. Add them or keep them hidden.
-- [ ] **Settings save errors** are swallowed (`catch {}`); return an error so the UI can show it.
+- [ ] **Settings save errors** are swallowed (`catch {}`); return an error so the UI can show it. (Owner, 2026-11-29: the redesign keeps this as it is for now.)
+- [ ] **Settings access:** the page and its saves are Super Master only, but §3a says Master gets Settings and Admin gets "own company settings". Needs a backend decision (per-company settings do not exist today); the UI keeps Super Master only (owner, 2026-11-29).
 
 ### Codes, printing and shipper / pallet aggregation (owner walkthrough, 2026-11-28)
 
@@ -774,6 +783,12 @@ Found while redesigning. Reported here for the dev team.
    - Genuine (first scan) / Scanned before (scan again) / Not found (bad serial) screens; English ↔ हिंदी switch, choice kept after reload.
 8m. **Reports:** sidebar "Reports" opens Stock by batch (not the 2024 sample page); no Overview/Deployments/Health header on desktop. Stock numbers match the old `/reports/stock` API; product and date filters reload it. Code runs: one row per generation with date/time. Mapping log: latest 500, search by user or code, date range filters those 500. Each tab exports CSV with the same columns as before (+ SKU). `/reports/product` and `/reports/marked-by` open their tabs.
 8n. **Profile** (`/profile`): fields are filled from the signed-in user; **Save changes** in the header saves username / email / phone (same toast as before); username under 3 characters, a new password without the current one, under 6 characters or not matching the confirm field each show the error under the field; after a password change the three password fields are cleared. Admin / Manager of a company with a plan see the Company plan card with the real plan, status and end date; Master / Super Master do not. The page scrolls inside the sheet with the header staying on top.
+8o. **Settings** (`/settings`):
+   - As super_master: 5 numbered cards in 2 columns, 10 settings. Each switch shows the current value after a reload (server ones come from `/api/system-config`).
+   - Turn each "All users" switch on/off, log in as another user in another browser and check the effect (OTP at sign-in, customer OTP, DataMatrix link, packaging hierarchy in Add Product, packaging level, Mapping Code in the sidebar).
+   - "This browser only" switches (dev options, SSO, recent serialization) change only this browser; another browser still sees the old value.
+   - Confirmations: pick 3 times, open Edit Product, save a section and confirm 3 times; the menu opens below the box and stays on the page.
+   - As master / admin / manager: the lock empty state shows and no switches.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -812,3 +827,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-28 | (docs) | Marketed By: findings and design preview (masters see other companies' names in the dropdown; rename/delete do not touch products), senior UI review fixes; Companies preview popup fix; code not changed |
 | 2026-11-29 | (docs) | Users, Locations, Profile, Settings, System, Support: findings, one design preview, backend items (env leak, per-browser login settings, unused API key, widget scans); code not changed |
 | 2026-11-29 | `20e00cb` + next | Profile redesign (frame v2): same form, fields, validation and API; plan card only for company users with a plan; `/profile` added to AppLayout v2 pages |
+| 2026-11-29 | `ded4fde` | Settings redesign (redo; earlier commits were never pushed and lost): same 10 settings, hooks and API; 5 numbered groups with All users / This browser only tags; SelectMenu instead of native select; lock state for non-Super Master |
