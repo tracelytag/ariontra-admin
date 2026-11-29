@@ -1,0 +1,70 @@
+# CLAUDE.md: ARIONTRA Admin Panel UI redesign
+
+Read this file and `UI-REDESIGN.md` before doing anything in this repo.
+
+## The project
+- This repo is the ARIONTRA Admin Panel (the code is still branded "TraclyTag"). We are doing a **UI/UX redesign only**.
+- **Golden rule: change how the admin panel looks, never what it does.**
+- Work only on branch **`ui-redesign`**. `main` is the untouched baseline: never check it out to edit, never commit to it, never merge, never deploy.
+- `UI-REDESIGN.md` (repo root) is the source of truth: status per screen, per-page decisions, scope exceptions the owner approved (§3), roles (§3a), backend work for other teams (§4), things to hide (§5), test steps (§7), change log (§8).
+- Frontend: `artifacts/traclytag` (React 19, Vite, Tailwind v4, shadcn/Radix). Backend: `artifacts/api-server` (Express + Drizzle + PostgreSQL). Shared DB schema: `lib/db`.
+
+## Non-negotiable restrictions
+1. UI only. Same API calls, same fields, same data bindings, same routes, permissions, validation and workflows.
+2. No new modules, pages, fields, tables, columns or data. No backend, API, database or business-logic changes. Exceptions only if the owner approves them, and then they go in `UI-REDESIGN.md` §3.
+3. Never invent functionality or data that does not exist.
+4. **"Remove" a section means comment it out in the code, not delete it**, so it can come back.
+5. When in doubt, STOP and ask the owner.
+
+## Approval workflow (every screen)
+1. Inspect the existing page first.
+2. Make a design preview first (HTML in `design-previews/`), explain the changes, and wait for the owner's explicit approval. Silence is not approval.
+3. Write the UI code only after the design is approved.
+4. Run the typecheck for the frontend: `pnpm.cmd --filter @workspace/traclytag run typecheck`.
+5. Update `UI-REDESIGN.md` (status table, the page's section, test steps, change log).
+6. Commit with a clear, descriptive message. One page or topic per commit.
+7. **Push only after the owner explicitly says to push.** Design approval is not push approval. Push approval is not merge or deploy approval.
+
+## UI code rules
+- Reuse the classes in `artifacts/traclytag/src/styles/ari-v2.css` and the shared dropdowns/pickers in `artifacts/traclytag/src/components/ari/pickers.tsx` (ComboBox / SelectMenu). **Never use a native `<select>`.** Date fields allow typing DD/MM/YYYY and picking from a calendar.
+- Add each redesigned route to `isV2Page` in `artifacts/traclytag/src/components/layout/AppLayout.tsx`.
+- Desktop/laptop only (check at 1366×768). No mobile layouts for admin screens. The public customer verify page is the only mobile page.
+- **No dark mode** anywhere.
+- Sentence-case labels ("Add product"), Indian number format (1,00,000), count + pagination on lists, two empty states (no data yet / no search results).
+- Colours: only the locked ARIONTRA palette v1.1 (see `UI-REDESIGN.md` and the approved previews). Primary buttons use `#056b69` with white text. Never white text on teal or mint. No gradients or glows. Illustrations may use their own colours.
+- Use the official ARIONTRA logo files only. Never redraw or change the logo.
+- The full TraclyTag → ARIONTRA rename is deferred (only Login/Registration use ARIONTRA branding now).
+
+## Business rules already decided (do not change)
+- Edit Product: only SAP Description, Product Logo, Caution Logo, Label PDF and the packing ratio are editable. Everything else is locked.
+- Batches are never edited or deleted. Status is only "Activated" or "Expired" (after the expiry date).
+- Mapping Code page is monitoring only (in-admin mapping is removed).
+- More decisions per page are in `UI-REDESIGN.md`.
+
+## What is next (order)
+1. **Settings** (`pages/settings.tsx`): design in `design-previews/admin-pages-v2.html` → Settings. Its code was written earlier but never pushed and is lost, so it must be redone.
+2. Marketed By (`pages/marketed-by.tsx`): `design-previews/marketed-by-v2.html`
+3. System (`pages/system.tsx`): `design-previews/admin-pages-v2.html` → System
+4. Users (`pages/users.tsx`, `pages/new-user.tsx`): admin-pages preview → Users
+5. Locations (`pages/locations.tsx`, `pages/new-location.tsx`): admin-pages preview → Locations
+6. Companies (`pages/companies.tsx`, `pages/new-company.tsx`): `design-previews/companies-v2.html`
+7. Support (`pages/support.tsx`): admin-pages preview → Support
+8. Dashboard (`pages/dashboard.tsx`): last. Its date filter needs backend `from`/`to`.
+
+On hold (do not touch until the owner says): Passkey + Device Code, Activate Device page, Feature Locked popup, Impersonation banner, Production Summary code (waits for shipper aggregation data). 404 page is not designed yet.
+
+## The owner's machine (Windows, 8 GB RAM)
+- Repo at `C:\ariontra-admin`. The terminal is PowerShell, where `pnpm` is blocked, so always use **`pnpm.cmd`**.
+- Run backend: `pnpm.cmd --filter @workspace/api-server run dev` (port 3000). Run frontend in a second terminal: `pnpm.cmd --filter @workspace/traclytag run dev` → http://localhost:5173.
+- Local PostgreSQL with demo data. Demo logins: `supermaster` / `kp_dk@2026`, `master` / `master123`, `demo_admin` / `admin123`, `demo_manager` / `manager123`, `demo_op` / `op123`. The OTP is printed in the backend terminal (`OTP Code for ... >>> ______ <<<`).
+- **Never commit `.env`** (or any `.db` file).
+- Running the backend rebuilds the tracked files in `artifacts/api-server/api/`. **Never commit them.** Run `git restore artifacts/api-server/api` before committing or pulling.
+- RAM is tight. Don't start extra heavy processes.
+
+## How to work with the owner
+- **Reply in Hindi/Hinglish**, simply. The owner does not know git: handle git hygiene yourself (check status, test before commit, separate commits, never touch `main`) and explain each git step simply before doing it.
+- Be ruthless and upfront before acting: say plainly what should be done, the risks, and recommend against bad options.
+- **Ask before opening pages in a browser for screenshots or checks** (it costs tokens). Keep a list of pages not browser-checked and check them together at the end, telling the approximate token cost first.
+- On every push: a descriptive commit message AND an updated `UI-REDESIGN.md`.
+- If the usage limit runs out mid-work, stop and continue after it resets. Never suggest buying more.
+- A PDF of all redesigned screens is made only when the owner says "approved".
