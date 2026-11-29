@@ -1,8 +1,5 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings as SettingsIcon, Link2, ShieldAlert, Database, Layers, KeyRound } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { useState, useEffect, type ReactNode } from "react";
+import { ChevronRight, Info, Lock } from "lucide-react";
 import { useMappingCodeVisibility } from "@/hooks/use-mapping-code-visibility";
 import { useDevOptionsVisibility } from "@/hooks/use-dev-options-visibility";
 import { useDatamatrixUrlMode } from "@/hooks/use-datamatrix-url-mode";
@@ -10,6 +7,52 @@ import { useGetCurrentUser } from "@workspace/api-client-react";
 import { usePackagingHierarchyVisibility } from "@/hooks/use-packaging-hierarchy-visibility";
 import { usePackagingLevelVisibility } from "@/hooks/use-packaging-level-visibility";
 import { useConfirmAlerts } from "@/hooks/useConfirmAlerts";
+import { SelectMenu } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
+
+// ---------- v2 presentation helpers (layout only; same settings, hooks and API) ----------
+
+/** "all" = saved on the server (/api/system-config); "me" = saved in this browser only (localStorage). */
+type Scope = "all" | "me";
+
+function Toggle({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" id={id} role="switch" aria-checked={checked} className={cn("sw", checked && "on")} onClick={() => onChange(!checked)}>
+      <i />
+    </button>
+  );
+}
+
+function Row({ id, title, desc, scope, control }: { id: string; title: string; desc?: string; scope: Scope; control: ReactNode }) {
+  return (
+    <div className="tgr">
+      <div>
+        <label htmlFor={id}>
+          {title}
+          <span className={cn("scp", scope)}>{scope === "all" ? "All users" : "This browser only"}</span>
+        </label>
+        {desc && <span>{desc}</span>}
+      </div>
+      {control}
+    </div>
+  );
+}
+
+function Group({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section className="card fs">
+      <div className="fs-h">
+        <span className="fs-n">{n}</span>
+        <div className="fs-t">
+          <h3>{title}</h3>
+        </div>
+      </div>
+      <div className="fs-b sl">{children}</div>
+    </section>
+  );
+}
+
+const CONFIRM_OPTIONS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n === 1 ? "1 time" : `${n} times` }));
 
 export default function Settings() {
   const { hideMappingCode, toggleVisibility } = useMappingCodeVisibility();
@@ -77,250 +120,145 @@ export default function Settings() {
 
   const isSuperMaster = currentUser?.role === "super_master";
 
-  return (
-    <div className="space-y-6 max-w-6xl mx-auto font-sans">
-      <div className="flex items-center gap-4 text-outline font-bold text-[10px] uppercase tracking-widest mb-6">
-        <span>System Settings</span>
+  const header = (subtitle: string) => (
+    <header className="ph sticky">
+      <nav className="bc" aria-label="Breadcrumb">
+        <span>Account</span>
+        <ChevronRight />
+        <span>Settings</span>
+      </nav>
+      <div className="ph-r">
+        <div>
+          <h1>Settings</h1>
+          <p>{subtitle}</p>
+        </div>
       </div>
-      <Card className="border border-border-subtle shadow-sm bg-white dark:bg-slate-900">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <SettingsIcon className="h-6 w-6 text-safety-blue" />
-            <div>
-              <CardTitle className="text-xl font-bold text-midnight-navy dark:text-white">Global Configuration</CardTitle>
-              <CardDescription className="dark:text-slate-400">Manage your industrial interface settings here.</CardDescription>
-            </div>
+    </header>
+  );
+
+  if (!isSuperMaster) {
+    return (
+      <div className="ari-pg sheet-sc">
+        {header("Platform settings.")}
+        <section className="body ent">
+          <div className="empty bx">
+            <div className="ei"><Lock /></div>
+            <p>Only the Super Master can change these settings</p>
+            <span>Ask the ARIONTRA team if something needs to change.</span>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {!isSuperMaster && (
-            <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-6 font-semibold">
-              Only Super Master users can configure global system settings.
-            </p>
-          )}
+        </section>
+      </div>
+    );
+  }
 
-          {isSuperMaster && (
-            <>
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-safety-blue/10 rounded-lg text-safety-blue mt-0.5">
-                    <Link2 className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="mapping-code-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Hide Mapping Code Link
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, the "Mapping Code" link will be hidden from the sidebar navigation.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="mapping-code-toggle"
-                  checked={hideMappingCode}
-                  onCheckedChange={toggleVisibility}
-                />
-              </div>
+  return (
+    <div className="ari-pg sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-safety-blue/10 rounded-lg text-safety-blue mt-0.5">
-                    <Layers className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="packaging-hierarchy-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Hide Packaging Hierarchy
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, the "Packaging Hierarchy" (Shipper and Pallet inputs) will be hidden from the product creation screen.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="packaging-hierarchy-toggle"
-                  checked={hidePackagingHierarchy}
-                  onCheckedChange={togglePackagingHierarchyVisibility}
-                />
-              </div>
+      {header("Platform settings. Each change saves straight away.")}
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-safety-blue/10 rounded-lg text-safety-blue mt-0.5">
-                    <Layers className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="packaging-level-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Hide Packaging Level Selection
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, the "Packaging Level" dropdown will be hidden from the code generation form.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="packaging-level-toggle"
-                  checked={hidePackagingLevel}
-                  onCheckedChange={togglePackagingLevelVisibility}
-                />
-              </div>
+      <section className="body ent">
+        <div className="sgrid">
+          <Group n={1} title="Login page">
+            <Row
+              id="dev-options-toggle"
+              title="Hide developer & demo options"
+              desc="Hides Device Sim, Passkey Sign In, Demo Credentials and SMTP Test on the login page."
+              scope="me"
+              control={<Toggle id="dev-options-toggle" checked={hideDevOptions} onChange={setDevVisibility} />}
+            />
+            <Row
+              id="sso-options-toggle"
+              title="Hide Microsoft & GitHub sign-in"
+              desc="Hides the Microsoft and GitHub buttons on the login page."
+              scope="me"
+              control={<Toggle id="sso-options-toggle" checked={hideSsoOptions} onChange={setSsoVisibility} />}
+            />
+            <Row
+              id="otp-system-toggle"
+              title="Ask for an email OTP at sign-in"
+              desc="Users must enter the code sent to their email. Off: sign-in skips the OTP step."
+              scope="all"
+              control={<Toggle id="otp-system-toggle" checked={enableOtpSystem} onChange={toggleOtpSystem} />}
+            />
+          </Group>
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-safety-blue/10 rounded-lg text-safety-blue mt-0.5">
-                    <Link2 className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="datamatrix-url-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Use URL-based DataMatrix Codes
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, scanning the generated DataMatrix barcodes will direct scanners/phones to the product verification URL.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="datamatrix-url-toggle"
-                  checked={datamatrixUrlMode}
-                  onCheckedChange={setUrlMode}
-                />
-              </div>
+          <Group n={2} title="Customer verify page">
+            <Row
+              id="customer-scan-otp-toggle"
+              title="Ask customers for an email OTP"
+              desc="Customers must enter the code sent to their email before seeing the result. Off: no OTP step."
+              scope="all"
+              control={<Toggle id="customer-scan-otp-toggle" checked={enableCustomerScanOtp} onChange={toggleCustomerScanOtp} />}
+            />
+          </Group>
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-rose-500/10 rounded-lg text-rose-500 mt-0.5">
-                    <Database className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="recent-serialization-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Hide Recent Product Serialization on Dashboard
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, the "Recent Product Serialization" table will be hidden from the executive dashboard.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="recent-serialization-toggle"
-                  checked={hideRecentSerialization}
-                  onCheckedChange={toggleRecentSerialization}
-                />
-              </div>
+          <Group n={3} title="Codes & products">
+            <Row
+              id="datamatrix-url-toggle"
+              title="Put the verify link in DataMatrix codes"
+              desc="Scanning a code with a phone opens the product verify page."
+              scope="all"
+              control={<Toggle id="datamatrix-url-toggle" checked={datamatrixUrlMode} onChange={setUrlMode} />}
+            />
+            <Row
+              id="packaging-hierarchy-toggle"
+              title="Hide packaging hierarchy in Add Product"
+              desc="Hides the shipper and pallet inputs."
+              scope="all"
+              control={<Toggle id="packaging-hierarchy-toggle" checked={hidePackagingHierarchy} onChange={togglePackagingHierarchyVisibility} />}
+            />
+            <Row
+              id="packaging-level-toggle"
+              title="Hide packaging level in Generate Codes"
+              desc="Hides the packaging level dropdown."
+              scope="all"
+              control={<Toggle id="packaging-level-toggle" checked={hidePackagingLevel} onChange={togglePackagingLevelVisibility} />}
+            />
+          </Group>
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500 mt-0.5">
-                    <ShieldAlert className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="dev-options-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Hide Developer & Demo Options on Login Page
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, the "Device Sim", "Passkey Sign In", "Demo Credentials", and "SMTP Test" options will be hidden from the login screen.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="dev-options-toggle"
-                  checked={hideDevOptions}
-                  onCheckedChange={setDevVisibility}
-                />
-              </div>
+          <Group n={4} title="Sidebar & dashboard">
+            <Row
+              id="mapping-code-toggle"
+              title="Hide Mapping Code in the sidebar"
+              scope="all"
+              control={<Toggle id="mapping-code-toggle" checked={hideMappingCode} onChange={toggleVisibility} />}
+            />
+            <Row
+              id="recent-serialization-toggle"
+              title="Hide recent serialization on the dashboard"
+              scope="me"
+              control={<Toggle id="recent-serialization-toggle" checked={hideRecentSerialization} onChange={toggleRecentSerialization} />}
+            />
+          </Group>
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500 mt-0.5">
-                    <ShieldAlert className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="sso-options-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Hide Microsoft & GitHub SSO Options on Login Page
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, the Microsoft and GitHub SSO buttons will be hidden from the login screen.
-                    </p>
-                  </div>
+          <Group n={5} title="Editing">
+            <Row
+              id="confirm-alerts-count"
+              title="Confirmations before saving a section"
+              desc="How many times a user must confirm when saving changes on an edit page."
+              scope="all"
+              control={
+                <div className="tbp sm" style={{ width: 140 }}>
+                  <SelectMenu
+                    options={CONFIRM_OPTIONS}
+                    value={String(confirmCount)}
+                    onChange={(v) => updateConfirmCount(Number(v))}
+                    placeholder="Select"
+                    ariaLabel="Confirmations before saving a section"
+                  />
                 </div>
-                <Switch
-                  id="sso-options-toggle"
-                  checked={hideSsoOptions}
-                  onCheckedChange={setSsoVisibility}
-                />
-              </div>
+              }
+            />
+          </Group>
+        </div>
 
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500 mt-0.5">
-                    <KeyRound className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="otp-system-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Enable Login OTP Verification System
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, standard user accounts will be required to verify email OTP during login. When disabled, login bypasses OTP step.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="otp-system-toggle"
-                  checked={enableOtpSystem}
-                  onCheckedChange={toggleOtpSystem}
-                />
-              </div>
-
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-teal-500/10 rounded-lg text-teal-500 mt-0.5">
-                    <KeyRound className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="customer-scan-otp-toggle" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Enable OTP in Customer Scan Verification
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      When enabled, customers must send and enter an email OTP code to verify product authenticity. When disabled, OTP step is omitted.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="customer-scan-otp-toggle"
-                  checked={enableCustomerScanOtp}
-                  onCheckedChange={toggleCustomerScanOtp}
-                />
-              </div>
-
-              <div className="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50 dark:bg-slate-950/20 dark:border-slate-800">
-                <div className="flex items-start gap-4">
-                  <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500 mt-0.5">
-                    <ShieldAlert className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="confirm-alerts-count" className="text-sm font-bold text-midnight-navy dark:text-white cursor-pointer">
-                      Number of Edit Confirmation Alerts
-                    </Label>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
-                      Set how many confirmation dialogs a user must confirm when saving edited section changes.
-                    </p>
-                  </div>
-                </div>
-                <select
-                  id="confirm-alerts-count"
-                  value={confirmCount}
-                  onChange={(e) => updateConfirmCount(Number(e.target.value))}
-                  className="bg-[#F8FAFC] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value={1}>1 Alert</option>
-                  <option value={2}>2 Alerts</option>
-                  <option value={3}>3 Alerts</option>
-                  <option value={4}>4 Alerts</option>
-                  <option value={5}>5 Alerts</option>
-                </select>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+        <p className="srcn">
+          <Info />
+          “This browser only” settings are kept in this browser, not on the server. Other users and other browsers do not see them.
+        </p>
+      </section>
     </div>
   );
 }
