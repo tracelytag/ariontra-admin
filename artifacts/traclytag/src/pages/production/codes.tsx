@@ -32,7 +32,9 @@ import {
   ChevronDown,
   ChevronsUpDown,
   QrCode,
-  X
+  X,
+  Layers,
+  Package
 } from "lucide-react";
 import { format } from "date-fns";
 import { ComboBox } from "@/components/ari/pickers";
@@ -820,15 +822,16 @@ export default function Codes() {
   const rowKey = (row: any) => `${row.batchId}|${row.createdAt || ""}`;
   const fmtNum = (n: number) => new Intl.NumberFormat("en-IN").format(Number(n) || 0);
   // v3 KPI cards (owner, 2026-12-07): totals from the code runs already loaded (all runs, not the filters); no new API.
-  const kpis = [
-    { label: "Code runs", value: (reportData as any[]).length, note: "Generation requests" },
-    { label: "QR codes", value: (reportData as any[]).reduce((sum, r) => sum + (Number(r.total) || 0), 0), note: "Generated in all runs" },
-    { label: "Batches", value: reportBatchIds.size, note: "With generated codes" },
-    { label: "Products", value: new Set((reportData as any[]).map((r) => r.productId)).size, note: "With generated codes" },
+  // v4: same totals; icons are presentation only.
+  const kpis: { label: string; value: number; note: string; icon: typeof QrCode }[] = [
+    { label: "Code runs", value: (reportData as any[]).length, note: "Generation requests", icon: List },
+    { label: "QR codes", value: (reportData as any[]).reduce((sum, r) => sum + (Number(r.total) || 0), 0), note: "Generated in all runs", icon: QrCode },
+    { label: "Batches", value: reportBatchIds.size, note: "With generated codes", icon: Layers },
+    { label: "Products", value: new Set((reportData as any[]).map((r) => r.productId)).size, note: "With generated codes", icon: Package },
   ];
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
@@ -840,31 +843,40 @@ export default function Codes() {
           <span>Generate codes</span>
         </nav>
         */}
-        <div className="ph-r">
-          <div>
-            <span className="eb">Production</span>
-            {/* Was: "Generate Product Codes" / "Manage and track unique serialization codes for product inventory." */}
-            <h1>Generate codes</h1>
-            <p>Every QR code run, by product and batch. View or download the codes of any run.</p>
+        {/* v4 (owner, 2026-12-07): light hero card with title, actions and KPI cards. */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Production</span>
+              {/* Was: "Generate Product Codes" / "Manage and track unique serialization codes for product inventory." */}
+              <h1>Generate codes</h1>
+              <p>Every QR code run, by product and batch. View or download the codes of any run.</p>
+            </div>
+            <div className="ph-a">
+              {/* v4: Export moved here from the toolbar (same handler, same count). */}
+              <button type="button" className="btn2" onClick={handleExportReport}>
+                <Download /> <span>Export CSV ({filteredReport.length})</span>
+              </button>
+              <button type="button" className="btn" onClick={() => setLocation("/production/codes/new")}>
+                <Plus /> Generate new
+              </button>
+            </div>
           </div>
-          <div className="ph-a">
-            <button type="button" className="btn" onClick={() => setLocation("/production/codes/new")}>
-              <Plus /> Generate new
-            </button>
-          </div>
+
+          <section className="kpis" aria-label="Overview">
+            {kpis.map((k) => (
+              <div className="kpi" key={k.label}>
+                <i className="ki" aria-hidden="true"><k.icon /></i>
+                <span>{k.label}</span>
+                {isLoadingReport ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmtNum(k.value)}</b>}
+                <small title={k.note}>{isLoadingReport ? <>&nbsp;</> : k.note}</small>
+              </div>
+            ))}
+          </section>
         </div>
       </header>
 
       <section className="body ent">
-        <section className="kpis" aria-label="Overview">
-          {kpis.map((k) => (
-            <div className="kpi" key={k.label}>
-              <span>{k.label}</span>
-              {isLoadingReport ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmtNum(k.value)}</b>}
-              <small title={k.note}>{isLoadingReport ? <>&nbsp;</> : k.note}</small>
-            </div>
-          ))}
-        </section>
 
         <div className="tb">
           <label className="srch s3">
@@ -910,10 +922,10 @@ export default function Codes() {
           <button type="button" className="btn2" onClick={handleClearFilters} title="Reset filters">
             <RotateCcw /> Reset
           </button>
+          {/* v4: Export CSV moved to the hero (same button). Was here:
           <span className="sp" />
-          <button type="button" className="btn2" onClick={handleExportReport}>
-            <Download /> <span>Export CSV ({filteredReport.length})</span>
-          </button>
+          <button type="button" className="btn2" onClick={handleExportReport}>…Export CSV ({filteredReport.length})</button>
+          */}
         </div>
 
         <div className="tw3">
