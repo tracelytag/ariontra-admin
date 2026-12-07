@@ -23,6 +23,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **App frame v2** (light sidebar + workspace + user block, floating white sheet, top header removed on desktop) | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `a493ae2` | ⏳ not yet |
 | **Products list** | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `77a4be6` | ⏳ not yet |
 | **Design System v3: shell + Products list** (centred 1360px container, sidebar groups, KPI cards, v3 table) | ✅ `design-previews/products-shell-v3.html` (1440 + 2560) | ✅ owner, 2026-12-07 (KPI cards, sidebar groups, eyebrow, subtitle, sentence-case sidebar, real category names) | ✅ `afbad49` | ⏳ not yet (typecheck only; browser check batched at the end, owner) |
+| **Design v4 "premium": shared styles + Products list** (light hero, icon KPI cards, roomier table, 1024–2560 sizes) | ✅ `design-previews/products-premium-v4.html` (light hero + screen switcher) | ✅ owner, 2026-12-07 (navy hero rejected → light; category stays a dropdown) | ✅ `b1fbb51` | ⏳ not yet (typecheck only) |
 | **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp); v3 look from `design-previews/products-shell-v3.html` | ✅ (v3: owner working mode, 2026-12-07, no per-page preview) | ✅ `a2649d7` → v3 `1e61c0e` | ⏳ not yet (typecheck only; browser check batched at the end) |
 | **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `c993ada` → v3 `99babe6` | ⏳ not yet (typecheck only) |
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `f05ae86` → v3 `99babe6` | ⏳ not yet (typecheck only) |
@@ -142,6 +143,12 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **QC fix:** Edit → Locked details shows MRP in Indian format (₹ 1,00,000.00); it was `toFixed(2)` without grouping.
 - **Left as is (behaviour):** section-save toasts say e.g. "Product Identification saved successfully" (Title Case) because the same name is the key the save logic uses; changing it needs a separate label map.
 - **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
+
+### Design v4 "premium": shared styles + Products (`b1fbb51`)
+Owner asked for a more premium look (v3 felt too subtle). Preview `design-previews/products-premium-v4.html`: first draft had a navy hero band, owner said it hurts the eyes → light hero. Must work from mini laptops (1024) to large Retina screens (e.g. iMac 4.5K = 2240–2560 CSS px wide) and look the same for every role. Category filter stays a dropdown (owner).
+- **Shared (`ari-v2.css`, opt-in `.ari-pg.v4`):** light hero card (`.hero`) for eyebrow, title, subtitle, actions and KPI cards; KPI cards white with a teal icon tile (`.ki`) and optional share bar (`.kbar`); table rows 72px, 44px tiles in 3 palette tones, meta line, GS1 / No GTIN chips, category chip, two-line packing; illustration slot for empty states. Sizes: ≤1300px tighter; 768–1120px 2 KPI columns, wrapping toolbar, 24px side padding, table scrolls sideways only if needed; wide screens keep the centred 1360px column.
+- **Products:** hero with Export XLSX (moved from the toolbar, same handler and count) and Add product; the same 4 KPIs with icons (With GTIN shows its share of products). Table columns Product (tile + SKU · Marketed by), GTIN · GST, **Category** (shown, not sortable; same value the filter uses: packaging type or unit), MRP, Packing ("10 QR / shipper", "120 per pallet"). Column labels changed from "Name · SKU", "GST / GTIN", "Pack (L1/Shipper)" (approved preview). Same sort keys, filters, pagination, row click. Empty state with a small illustration; "No products match your filters"; "Clear all filters".
+- **Not done yet (next):** the sidebar does not collapse by itself on mini laptops (it still can by hand); that is a shell change for the next step. Other pages still use v3 until each is moved to v4.
 
 ### Design System v3: Mapping Code (`8367f2e`)
 - "Production" eyebrow instead of the breadcrumb (commented out); title "Mapping code" (was "Mapping Code"). Updated time + Refresh unchanged.
@@ -849,6 +856,11 @@ Found while redesigning. Reported here for the dev team.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
    - Generate codes form uses the v3 form look too (see 8s).
+8u. **Products v4** (1024, 1280, 1366, 1440 and ~2560 wide; as Super Master, Master, Admin and Manager):
+   - Light hero with title, Export XLSX (count = filtered list) and Add product; 4 KPI cards with icons; With GTIN bar = share of products with a GTIN.
+   - Table: tile colour per category, SKU · Marketed by line, GS1 chip with the GTIN (or "No GTIN"), company GSTIN under it, category chip, MRP, packing in two lines; nothing cut off at 1280.
+   - At 1024: KPI cards 2 + 2, search on its own line, table scrolls sideways only if needed. At 2560: content centred.
+   - Search, Category, Filters popover, chips, sort, pagination, row click, Export work as before. Empty state shows the illustration.
 8t. **Mapping Code v3** (1366×768 and 1440):
    - KPI cards: Mapped + Remaining = Total; the note says "Filtered list" when a search / filter / status chip is on.
    - "All batches" view: no sideways scroll at 1366; long product names wrap; progress bar and % stay on one line.
@@ -909,3 +921,5 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `2967bdb` | Design System v3: Generate Codes list (eyebrow, KPI cards, v3 table) + form (`.f3`) |
 | 2026-12-07 | `99b72b3` | v3 QC: calendar popup width, no strike-through, ellipsis pagers (Products, Batches), tag wrap on Generate codes, sentence case on Products filters |
 | 2026-12-07 | `8367f2e` | Design System v3: Mapping Code (eyebrow, KPI cards, content-sized v3 table) |
+| 2026-12-07 | `9a49247`, `792d12a` | Design preview v4 Products (premium): navy hero, then light hero + screen sizes 1024–2560 (owner) |
+| 2026-12-07 | `b1fbb51` | Design v4: shared premium styles (`.v4`) + Products list (hero, icon KPIs, Category column, two-line packing, illustrated empty state) |
