@@ -143,6 +143,16 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **Left as is (behaviour):** section-save toasts say e.g. "Product Identification saved successfully" (Title Case) because the same name is the key the save logic uses; changing it needs a separate label map.
 - **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
 
+### Design System v3 QC pass (`99b72b3`)
+Owner sent a screenshot of the Add batch calendar (empty white strip on the right, struck-through future dates) and asked for a line-by-line QC of every v3 page. Found and fixed:
+- **Date picker (all pages):** the popup was stretched to the field width by `.ff .pkr .pkm{min-width:100%}`; it now hugs the calendar. Disabled days are grey only (no strike-through). Same date rules.
+- **Pagination (Products, Batches):** one button per page could overflow at 1366 with many pages; now "1 … 4 5 6 … 40" like Generate codes.
+- **Generate codes table:** batch cell may wrap so the Run / Expired tags are never cut off; actions column 12 %.
+- **Add / Edit Product:** weight-unit menu at least 190px wide.
+- **Products:** filter texts in sentence case ("Marketed by", "All marketed entities"); hover title on long product names. XLSX export column names unchanged (data).
+- **Checked, no change needed:** sidebar groups contain all 16 menu items (no role loses an item); no native `<select>` on any v3 page; header height at 1366×768 does not cover the sticky rail; no API / route / permission changes in any v3 diff.
+- **Limit of a code-only QC:** layout bugs like the calendar one only show in a real browser. The batched browser check at the end is still needed.
+
 ### Design System v3: Generate Codes list + form (`2967bdb`)
 - **List:** "Production" eyebrow instead of the breadcrumb (commented out); title "Generate codes" (was "Generate Product Codes"), subtitle "Every QR code run, by product and batch. View or download the codes of any run."; **4 KPI cards** from the runs already loaded: Code runs, QR codes (sum of all runs), Batches and Products with generated codes. They show all runs, not the current filters (the filters work on the client only). v3 search, table in one rounded box (widths 33/26/13/17/11 %), pagination under the box. Sentence case: "All products", "All batches", "Reset filters"; empty search text "No code runs match your filters".
 - **Form:** v3 form styles (`.f3`); title "Generate codes", subtitle "Create QR codes for one batch of a product." (old texts commented out).
@@ -886,3 +896,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | (docs) | Work moves to branch `ui-upgrade-07-12-2026` (owner); `ui-redesign` stays at v2 |
 | 2026-12-07 | `99babe6` | Design System v3: Batches list (eyebrow, KPI cards, v3 table) + Add Batch (`.f3` form, plain compliance note); `.f3` focus / valid borders fixed |
 | 2026-12-07 | `2967bdb` | Design System v3: Generate Codes list (eyebrow, KPI cards, v3 table) + form (`.f3`) |
+| 2026-12-07 | `99b72b3` | v3 QC: calendar popup width, no strike-through, ellipsis pagers (Products, Batches), tag wrap on Generate codes, sentence case on Products filters |
