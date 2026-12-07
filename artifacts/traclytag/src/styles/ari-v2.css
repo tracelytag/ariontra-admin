@@ -1002,7 +1002,7 @@
 .ari-pg.v4 .go{width:32px;height:32px;border-radius:9px;opacity:.35}
 .ari-pg.v4 tr.rw:hover .go{background:var(--tint)}
 /* Empty state illustration */
-.ari-pg.v4 .empty .ill{width:150px;height:100px;margin-bottom:4px}
+.ari-pg.v4 .empty .ill{display:block;width:150px;height:100px;margin:0 auto 4px}
 /* Screen sizes: small laptops (~1280) */
 @media (max-width:1300px){
  .ari-pg.v4 .hero{padding:22px 22px 20px}.ari-pg.v4 .ph h1{font-size:28px}
