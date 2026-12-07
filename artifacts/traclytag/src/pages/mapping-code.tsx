@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { 
   ChevronRight, Search, Filter, Download, Eye, ChevronLeft, QrCode, Maximize2, Loader2,
   Lock, EyeOff, ShieldCheck, Fingerprint, Smartphone, CheckCircle2, AlertCircle, ArrowRight, Printer, Check,
-  Camera, Volume2, RefreshCw, Wifi, Keyboard, ClipboardList, Info, Clock, CheckCircle, ChevronDown, SlidersHorizontal, RotateCcw
+  Camera, Volume2, RefreshCw, Wifi, Keyboard, ClipboardList, Info, Clock, CheckCircle, ChevronDown, SlidersHorizontal, RotateCcw, Percent
 } from "lucide-react";
 import { ComboBox } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
@@ -545,7 +545,7 @@ export default function MappingCode() {
   })();
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
@@ -557,32 +557,40 @@ export default function MappingCode() {
           <span>Mapping code</span>
         </nav>
         */}
-        <div className="ph-r">
-          <div>
-            <span className="eb">Production</span>
-            {/* Was: "Mapping Code" */}
-            <h1>Mapping code</h1>
-            <p>Track how many QR codes of each batch are mapped into shippers and pallets.</p>
+        {/* v4 (owner, 2026-12-07): light hero card with title, actions and KPI cards. */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Production</span>
+              {/* Was: "Mapping Code" */}
+              <h1>Mapping code</h1>
+              <p>Track how many QR codes of each batch are mapped into shippers and pallets.</p>
+            </div>
+            <div className="ph-a">
+              <span className="upd">{refreshing ? "Refreshing…" : `Updated ${updatedLabel}`}</span>
+              <button type="button" className="btn2" onClick={doRefresh} disabled={refreshing}>
+                {refreshing ? <span className="spin" /> : <RefreshCw />} Refresh
+              </button>
+              {/* v4: Export moved here from the toolbar (same handler, same count). */}
+              <button type="button" className="btn2" onClick={handleExportXLSX}>
+                <Download /> <span>Export CSV ({filteredReport.length})</span>
+              </button>
+            </div>
           </div>
-          <div className="ph-a">
-            <span className="upd">{refreshing ? "Refreshing…" : `Updated ${updatedLabel}`}</span>
-            <button type="button" className="btn2" onClick={doRefresh} disabled={refreshing}>
-              {refreshing ? <span className="spin" /> : <RefreshCw />} Refresh
-            </button>
-          </div>
+
+          {!isLoadingReport && v2Rows.length > 0 && (
+            // Same 4 numbers and the same "only when rows" condition; v4 adds icons. Was: <div className="kp">.
+            <section className="kpis" aria-label="Overview">
+              <div className="kpi"><i className="ki" aria-hidden="true"><QrCode /></i><span>Total QR codes</span><b>{nfmt.format(totals.t)}</b><small>{isFiltered ? "Filtered list" : "All code runs"}</small></div>
+              <div className="kpi"><i className="ki" aria-hidden="true"><CheckCircle2 /></i><span>Mapped</span><b className="ok">{nfmt.format(totals.m)}</b><small>Into shippers and pallets</small></div>
+              <div className="kpi"><i className="ki" aria-hidden="true"><Clock /></i><span>Remaining</span><b className="wa">{nfmt.format(totals.t - totals.m)}</b><small>Not mapped yet</small></div>
+              <div className="kpi"><i className="ki" aria-hidden="true"><Percent /></i><span>Overall mapped</span><b>{totalPct}%</b><span className="kbar" aria-hidden="true"><i style={{ width: `${totalPct}%` }} /></span></div>
+            </section>
+          )}
         </div>
       </header>
 
       <section className="body ent">
-        {!isLoadingReport && v2Rows.length > 0 && (
-          // v3: same 4 numbers, now in the v3 KPI cards. Was: <div className="kp"> with the same values.
-          <section className="kpis" aria-label="Overview">
-            <div className="kpi"><span>Total QR codes</span><b>{nfmt.format(totals.t)}</b><small>{isFiltered ? "Filtered list" : "All code runs"}</small></div>
-            <div className="kpi"><span>Mapped</span><b className="ok">{nfmt.format(totals.m)}</b><small>Into shippers and pallets</small></div>
-            <div className="kpi"><span>Remaining</span><b className="wa">{nfmt.format(totals.t - totals.m)}</b><small>Not mapped yet</small></div>
-            <div className="kpi"><span>Overall mapped</span><b>{totalPct}%</b><div className="prg"><i style={{ width: `${totalPct}%` }} /></div></div>
-          </section>
-        )}
 
         <div className="tb">
           <label className="srch s3">
@@ -622,10 +630,10 @@ export default function MappingCode() {
             />
           </div>
           <button type="button" className="btn2" onClick={resetAll} title="Reset filters"><RotateCcw /> Reset</button>
+          {/* v4: Export CSV moved to the hero (same button). Was here:
           <span className="sp" />
-          <button type="button" className="btn2" onClick={handleExportXLSX}>
-            <Download /> <span>Export CSV ({filteredReport.length})</span>
-          </button>
+          <button type="button" className="btn2" onClick={handleExportXLSX}>…Export CSV ({filteredReport.length})</button>
+          */}
         </div>
 
         <div className="fbar">
