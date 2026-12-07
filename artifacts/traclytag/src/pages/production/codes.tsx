@@ -802,11 +802,11 @@ export default function Codes() {
     }
     return out;
   })();
-  const productOptions = [{ value: "all", label: "All Products", isAll: true }, ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId }))];
+  const productOptions = [{ value: "all", label: "All products", isAll: true }, ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId }))];
   // Batch filter lists only batches that already have generated codes (and belong to the chosen product)
   const reportBatchIds = new Set((reportData as any[]).map((r) => r.batchId));
   const batchOptions = [
-    { value: "all", label: "All Batches", isAll: true },
+    { value: "all", label: "All batches", isAll: true },
     ...(batches as any[])
       .filter((b) => reportBatchIds.has(b.id) && (!filterProductId || b.productId === filterProductId))
       .map((b) => ({
@@ -819,6 +819,13 @@ export default function Codes() {
   ];
   const rowKey = (row: any) => `${row.batchId}|${row.createdAt || ""}`;
   const fmtNum = (n: number) => new Intl.NumberFormat("en-IN").format(Number(n) || 0);
+  // v3 KPI cards (owner, 2026-12-07): totals from the code runs already loaded (all runs, not the filters); no new API.
+  const kpis = [
+    { label: "Code runs", value: (reportData as any[]).length, note: "Generation requests" },
+    { label: "QR codes", value: (reportData as any[]).reduce((sum, r) => sum + (Number(r.total) || 0), 0), note: "Generated in all runs" },
+    { label: "Batches", value: reportBatchIds.size, note: "With generated codes" },
+    { label: "Products", value: new Set((reportData as any[]).map((r) => r.productId)).size, note: "With generated codes" },
+  ];
 
   return (
     <div className="ari-pg sheet-sc">
@@ -826,15 +833,19 @@ export default function Codes() {
       <span className="glow b" aria-hidden="true"></span>
 
       <header className="ph ent">
+        {/* v3: eyebrow instead of the breadcrumb (owner, 2026-12-07). Was:
         <nav className="bc" aria-label="Breadcrumb">
           <a href="#">Production</a>
           <ChevronRight />
           <span>Generate codes</span>
         </nav>
+        */}
         <div className="ph-r">
           <div>
-            <h1>Generate Product Codes</h1>
-            <p>Manage and track unique serialization codes for product inventory.</p>
+            <span className="eb">Production</span>
+            {/* Was: "Generate Product Codes" / "Manage and track unique serialization codes for product inventory." */}
+            <h1>Generate codes</h1>
+            <p>Every QR code run, by product and batch. View or download the codes of any run.</p>
           </div>
           <div className="ph-a">
             <button type="button" className="btn" onClick={() => setLocation("/production/codes/new")}>
@@ -845,14 +856,24 @@ export default function Codes() {
       </header>
 
       <section className="body ent">
+        <section className="kpis" aria-label="Overview">
+          {kpis.map((k) => (
+            <div className="kpi" key={k.label}>
+              <span>{k.label}</span>
+              {isLoadingReport ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmtNum(k.value)}</b>}
+              <small title={k.note}>{isLoadingReport ? <>&nbsp;</> : k.note}</small>
+            </div>
+          ))}
+        </section>
+
         <div className="tb">
-          <label className="srch">
+          <label className="srch s3">
             <Search />
             <input
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              placeholder="Search by product, SKU or batch no..."
+              placeholder="Search product, SKU or batch no."
               aria-label="Search by product, SKU or batch"
             />
           </label>
@@ -866,7 +887,7 @@ export default function Codes() {
                 setFilterBatchId(undefined); // Reset batch when product changes
                 setCurrentPage(1);
               }}
-              placeholder="All Products"
+              placeholder="All products"
               searchPlaceholder="Search by name or SKU..."
               countNoun="products"
               countNounOne="product"
@@ -879,14 +900,14 @@ export default function Codes() {
               options={batchOptions}
               value={filterBatchId ? String(filterBatchId) : "all"}
               onChange={(v) => { setFilterBatchId(v === "all" ? undefined : parseInt(v)); setCurrentPage(1); }}
-              placeholder="All Batches"
+              placeholder="All batches"
               searchPlaceholder="Search batch no..."
               countNoun="batches"
               countNounOne="batch"
               emptyText="No batches found"
             />
           </div>
-          <button type="button" className="btn2" onClick={handleClearFilters} title="Reset Filters">
+          <button type="button" className="btn2" onClick={handleClearFilters} title="Reset filters">
             <RotateCcw /> Reset
           </button>
           <span className="sp" />
@@ -895,8 +916,15 @@ export default function Codes() {
           </button>
         </div>
 
-        <div className="tw">
-          <table className="tbl">
+        <div className="tw3">
+          <table className="tbl tbl3">
+            <colgroup>
+              <col style={{ width: "33%" }} />
+              <col style={{ width: "26%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "17%" }} />
+              <col style={{ width: "11%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <SortHead k="productName" label="Product · SKU" />
@@ -933,7 +961,7 @@ export default function Codes() {
                   <td colSpan={5} className="et">
                     <div className="empty">
                       <div className="ei g"><Search /></div>
-                      <p>No batches found matching criteria.</p>
+                      <p>No code runs match your filters</p>
                       <span>Try a different search or reset the filters.</span>
                       <button type="button" className="btn2" onClick={handleClearFilters}><RotateCcw /> Reset filters</button>
                     </div>
@@ -949,7 +977,7 @@ export default function Codes() {
                       <td>
                         <div className="nm">
                           <div>
-                            <b>{row.productName}</b>
+                            <b title={row.productName}>{row.productName}</b>
                             <span className="sku">{row.size || skuOfProduct(row.productId)}</span>
                           </div>
                         </div>
@@ -983,26 +1011,26 @@ export default function Codes() {
               )}
             </tbody>
           </table>
-
-          {!isLoadingReport && sortedReport.length > 0 && (
-            <div className="pgr">
-              <span>
-                Showing <b>{(v2Page - 1) * V2_PER_PAGE + 1}–{Math.min(sortedReport.length, v2Page * V2_PER_PAGE)}</b> of <b>{fmtNum(sortedReport.length)}</b> records
-              </span>
-              <div className="pgb">
-                <button type="button" className="pgn" disabled={v2Page === 1} onClick={() => setCurrentPage(v2Page - 1)} title="Previous"><ChevronLeft /></button>
-                {pageList.map((n, i) =>
-                  n === "…" ? (
-                    <span key={`e${i}`} className="pge">…</span>
-                  ) : (
-                    <button type="button" key={n} className={cn("pgn", n === v2Page && "on")} onClick={() => setCurrentPage(n)} aria-current={n === v2Page ? "page" : undefined}>{n}</button>
-                  )
-                )}
-                <button type="button" className="pgn" disabled={v2Page === v2Pages} onClick={() => setCurrentPage(v2Page + 1)} title="Next"><ChevronRight /></button>
-              </div>
-            </div>
-          )}
         </div>
+
+        {!isLoadingReport && sortedReport.length > 0 && (
+          <div className="pgr">
+            <span>
+              Showing <b>{(v2Page - 1) * V2_PER_PAGE + 1}–{Math.min(sortedReport.length, v2Page * V2_PER_PAGE)}</b> of <b>{fmtNum(sortedReport.length)}</b> records
+            </span>
+            <div className="pgb">
+              <button type="button" className="pgn" disabled={v2Page === 1} onClick={() => setCurrentPage(v2Page - 1)} title="Previous"><ChevronLeft /></button>
+              {pageList.map((n, i) =>
+                n === "…" ? (
+                  <span key={`e${i}`} className="pge">…</span>
+                ) : (
+                  <button type="button" key={n} className={cn("pgn", n === v2Page && "on")} onClick={() => setCurrentPage(n)} aria-current={n === v2Page ? "page" : undefined}>{n}</button>
+                )
+              )}
+              <button type="button" className="pgn" disabled={v2Page === v2Pages} onClick={() => setCurrentPage(v2Page + 1)} title="Next"><ChevronRight /></button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* dialog modal for Generate New */}

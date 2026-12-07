@@ -132,7 +132,7 @@ export default function GenerateCodes() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
         <span className="glow a" aria-hidden="true"></span>
         <span className="glow b" aria-hidden="true"></span>
 
@@ -146,8 +146,9 @@ export default function GenerateCodes() {
           </nav>
           <div className="ph-r">
             <div>
-              <h1>Generate Product Codes</h1>
-              <p>Initialize secure, GS1-compliant serialization batches.</p>
+              {/* v3 (owner, 2026-12-07). Was: "Generate Product Codes" / "Initialize secure, GS1-compliant serialization batches." */}
+              <h1>Generate codes</h1>
+              <p>Create QR codes for one batch of a product.</p>
             </div>
             <div className="ph-a">
               <span className="rqn"><i className="rq">*</i> Required</span>
