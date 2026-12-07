@@ -28,7 +28,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `f05ae86` → v3 `99babe6` | ⏳ not yet (typecheck only) |
 | **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `7089d69` → v3 `2967bdb` | ⏳ not yet (typecheck only) |
 | **Generate Codes form** | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `ec86f64` → v3 `2967bdb` | ⏳ not yet (typecheck only) |
-| **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
+| **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf); v3 look | ✅ (browser-checked preview; v3: owner working mode, 2026-12-07) | ✅ `153d495` → v3 `8367f2e` | ⏳ not yet (typecheck only) |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
@@ -142,6 +142,13 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **QC fix:** Edit → Locked details shows MRP in Indian format (₹ 1,00,000.00); it was `toFixed(2)` without grouping.
 - **Left as is (behaviour):** section-save toasts say e.g. "Product Identification saved successfully" (Title Case) because the same name is the key the save logic uses; changing it needs a separate label map.
 - **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
+
+### Design System v3: Mapping Code (`8367f2e`)
+- "Production" eyebrow instead of the breadcrumb (commented out); title "Mapping code" (was "Mapping Code"). Updated time + Refresh unchanged.
+- The same 4 totals now sit in the v3 KPI cards with short notes ("Filtered list" / "All code runs", "Into shippers and pallets", "Not mapped yet", progress bar). Same values; still shown only when there are rows, as before.
+- v3 search; sentence case "All products", "All batches", "Reset filters"; empty search text "No batches match your filters" (was "No active batch serialization data found matching criteria.").
+- **Table:** one rounded box. With 7–8 columns, fixed widths do not fit at 1366, so this table sizes columns by content (`.tbl3.mp`): text cells may wrap (product, batch, generated), numbers / progress / View status stay on one line, progress bar 64px. Pagination under the box, count in Indian format.
+- **Unchanged:** status chips, Group by product / All batches, View status popup, Export CSV, refresh, the hidden admin Map wizard (its native selects are never shown).
 
 ### Design System v3 QC pass (`99b72b3`)
 Owner sent a screenshot of the Add batch calendar (empty white strip on the right, struck-through future dates) and asked for a line-by-line QC of every v3 page. Found and fixed:
@@ -842,6 +849,10 @@ Found while redesigning. Reported here for the dev team.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
    - Generate codes form uses the v3 form look too (see 8s).
+8t. **Mapping Code v3** (1366×768 and 1440):
+   - KPI cards: Mapped + Remaining = Total; the note says "Filtered list" when a search / filter / status chip is on.
+   - "All batches" view: no sideways scroll at 1366; long product names wrap; progress bar and % stay on one line.
+   - Group by product: group rows open / close, child rows indented; View status popup, search in it, Load more and Close work as before.
 8s. **Generate Codes v3** (1366×768 and 1440):
    - KPI numbers: Code runs = rows with no filter; QR codes = sum of "Total QR codes"; they do not change with the filters.
    - Search, product / batch filters (batch list follows the product), Reset, sort, pagination, Export CSV, View popup and the per-run download work as before.
@@ -897,3 +908,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `99babe6` | Design System v3: Batches list (eyebrow, KPI cards, v3 table) + Add Batch (`.f3` form, plain compliance note); `.f3` focus / valid borders fixed |
 | 2026-12-07 | `2967bdb` | Design System v3: Generate Codes list (eyebrow, KPI cards, v3 table) + form (`.f3`) |
 | 2026-12-07 | `99b72b3` | v3 QC: calendar popup width, no strike-through, ellipsis pagers (Products, Batches), tag wrap on Generate codes, sentence case on Products filters |
+| 2026-12-07 | `8367f2e` | Design System v3: Mapping Code (eyebrow, KPI cards, content-sized v3 table) |
