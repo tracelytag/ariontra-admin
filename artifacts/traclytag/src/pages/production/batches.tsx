@@ -219,8 +219,17 @@ export default function Batches() {
         <button type="button" onClick={clear} title="Remove"><X /></button>
       </span>
     ) : null;
+  const fmt = new Intl.NumberFormat("en-IN");
+  // v3 KPI cards (owner, 2026-12-07): counts from the batches already loaded (same product filter as the list); no new API.
+  const activatedCount = (batches as any[]).filter((b) => !isExpired(b)).length;
+  const kpis = [
+    { label: "Batches", value: batches.length, note: filterProductId ? "For the selected product" : "All products" },
+    { label: "Activated", value: activatedCount, note: "Expiry date not passed" },
+    { label: "Expired", value: batches.length - activatedCount, note: "Past the expiry date" },
+    { label: "Products", value: new Set((batches as any[]).map((b) => b.productId)).size, note: "With at least one batch" },
+  ];
   const productOptions = [
-    { value: "all", label: "All Products", isAll: true },
+    { value: "all", label: "All products", isAll: true },
     ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId })),
   ];
 
@@ -230,15 +239,19 @@ export default function Batches() {
       <span className="glow b" aria-hidden="true"></span>
 
       <header className="ph ent">
+        {/* v3: eyebrow instead of the breadcrumb (owner, 2026-12-07). Was:
         <nav className="bc" aria-label="Breadcrumb">
           <a href="#">Production</a>
           <ChevronRight />
           <span>Batches</span>
         </nav>
+        */}
         <div className="ph-r">
           <div>
-            <h1>Batch Management</h1>
-            <p>Monitor and control production batch serialization across global factories.</p>
+            <span className="eb">Production</span>
+            {/* Was: "Batch Management" / "Monitor and control production batch serialization across global factories." */}
+            <h1>Batches</h1>
+            <p>Every production lot, with its manufacturing and expiry dates.</p>
           </div>
           <div className="ph-a">
             <button type="button" className="btn" onClick={() => setLocation("/production/batches/new")}>
@@ -249,14 +262,24 @@ export default function Batches() {
       </header>
 
       <section className="body ent">
+        <section className="kpis" aria-label="Overview">
+          {kpis.map((k) => (
+            <div className="kpi" key={k.label}>
+              <span>{k.label}</span>
+              {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmt.format(k.value)}</b>}
+              <small title={k.note}>{isLoading ? <>&nbsp;</> : k.note}</small>
+            </div>
+          ))}
+        </section>
+
         <div className="tb">
-          <label className="srch">
+          <label className="srch s3">
             <Search />
             <input
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              placeholder="Search by batch no. or product name..."
+              placeholder="Search batch no. or product"
               aria-label="Search batches"
             />
           </label>
@@ -266,7 +289,7 @@ export default function Batches() {
               options={productOptions}
               value={filterProductId ? String(filterProductId) : "all"}
               onChange={(v) => { setFilterProductId(v === "all" ? undefined : parseInt(v)); setPage(1); }}
-              placeholder="All Products"
+              placeholder="All products"
               searchPlaceholder="Search by name or SKU..."
               countNoun="products"
               countNounOne="product"
@@ -296,7 +319,7 @@ export default function Batches() {
                 </div>
                 <div className="pf">
                   {dateFilterCount > 0 ? (
-                    <button type="button" className="lnk" onClick={clearDateFilters}><X /> Clear All Filters</button>
+                    <button type="button" className="lnk" onClick={clearDateFilters}><X /> Clear all filters</button>
                   ) : (
                     <span />
                   )}
@@ -317,12 +340,20 @@ export default function Batches() {
             {chip("Mfg to", mfgTo, () => setMfgTo(""))}
             {chip("Expiry from", expiryFrom, () => setExpiryFrom(""))}
             {chip("Expiry to", expiryTo, () => setExpiryTo(""))}
-            <button type="button" className="lnk" onClick={clearDateFilters}><X /> Clear All Filters</button>
+            <button type="button" className="lnk" onClick={clearDateFilters}><X /> Clear all filters</button>
           </div>
         )}
 
-        <div className="tw">
-          <table className="tbl">
+        <div className="tw3">
+          <table className="tbl tbl3">
+            <colgroup>
+              <col style={{ width: "18%" }} />
+              <col style={{ width: "25%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "19%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <SortHead k="batchNumber" label="Batch no." />
@@ -373,11 +404,11 @@ export default function Batches() {
                   const sku = skuOf(batch.productId);
                   return (
                     <tr key={batch.id}>
-                      <td><span className="bno">{batch.batchNumber}</span></td>
+                      <td title={batch.batchNumber}><span className="bno">{batch.batchNumber}</span></td>
                       <td>
                         <div className="nm">
                           <div>
-                            <b>{batch.productName || "-"}</b>
+                            <b title={batch.productName || undefined}>{batch.productName || "-"}</b>
                             {sku && <span className="sku">{sku}</span>}
                           </div>
                         </div>
@@ -392,11 +423,12 @@ export default function Batches() {
               )}
             </tbody>
           </table>
+        </div>
 
-          {!isLoading && filteredBatches.length > 0 && (
-            <div className="pgr">
+        {!isLoading && filteredBatches.length > 0 && (
+          <div className="pgr">
               <span>
-                Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sortedBatches.length, safePage * PER_PAGE)}</b> of <b>{sortedBatches.length}</b> batches
+                Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sortedBatches.length, safePage * PER_PAGE)}</b> of <b>{fmt.format(sortedBatches.length)}</b> batches
               </span>
               <div className="pgb">
                 <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
@@ -407,7 +439,6 @@ export default function Batches() {
               </div>
             </div>
           )}
-        </div>
       </section>
 
       {/* Technical footnote (static "System Status: Optimal", "Last Sync: 2m ago", "© 2026 TracelyTag Systems Inc.") — hidden in redesign. */}

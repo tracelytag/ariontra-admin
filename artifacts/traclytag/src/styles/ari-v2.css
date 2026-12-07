@@ -913,6 +913,7 @@
 .ari-pg.f3 .fl{font-size:13px;color:#3E4A62}
 .ari-pg.f3 .in{border-color:#DDE3EC;background:#fff}
 .ari-pg.f3 .in:hover{border-color:#BFC9DA}
+.ari-pg.f3 .in:focus-within{border-color:var(--teal);background:#fff}
 .ari-pg.f3 .in input::placeholder,.ari-pg.f3 .in textarea::placeholder,.ari-pg.f3 .in.trg .phd{font-size:13px;color:#646E84}
 .ari-pg.f3 .ff.lk .in,.ari-pg.f3 .in:has([readonly]),.ari-pg.f3 .in:has([disabled]){background:#F5F7FB;border-color:#E3E8EF}
 .ari-pg.f3 .hlp{color:#646E84}
@@ -926,5 +927,6 @@
 /* Right rail: sentence-case card titles, v3 surfaces */
 .ari-pg.f3 .steps,.ari-pg.f3 .rc{border-color:#E3E8EF;border-radius:14px}
 .ari-pg.f3 .in.bad,.ari-pg.f3 .ff.er .in,.ari-pg.f3 .ff.er .in:hover{border-color:var(--bad);background:#fff}
+.ari-pg.f3 .in.good{border-color:#9FD9C9}
 .ari-pg.f3 .rc-h,.ari-pg.f3 .dlg h5{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#55607A}
 .ari-pg.f3 .rc .rbig{font-size:30px;font-weight:650;letter-spacing:-.02em}

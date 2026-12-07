@@ -207,7 +207,7 @@ export default function NewBatch() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
         <span className="glow a" aria-hidden="true"></span>
         <span className="glow b" aria-hidden="true"></span>
 
@@ -221,17 +221,19 @@ export default function NewBatch() {
           </nav>
           <div className="ph-r">
             <div>
-              <h1>{isEdit ? "Edit Batch Lot" : "Add New Batch"}</h1>
-              <p>{isEdit ? "Update details for this production lot using section save buttons." : "Initialize a new production lot for GS1 serialization tracking."}</p>
+              {/* v3 (owner, 2026-12-07). Was: "Edit Batch Lot" / "Add New Batch";
+                  "Update details for this production lot using section save buttons." / "Initialize a new production lot for GS1 serialization tracking." */}
+              <h1>{isEdit ? "Edit batch" : "Add batch"}</h1>
+              <p>{isEdit ? "Update this production lot. Each section saves on its own." : "A production lot of one product, with its manufacturing and expiry dates."}</p>
             </div>
             <div className="ph-a">
               {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
               <button type="button" className="btn2" onClick={() => confirmNavigation("/production/batches")}>
-                {isEdit ? "Back to Batches" : "Discard"}
+                {isEdit ? "Back to batches" : "Discard"}
               </button>
               {!isEdit && (
                 <button type="submit" className="btn" disabled={createBatch.isPending}>
-                  {createBatch.isPending ? <span className="spin lt" /> : <Save />} Save Batch
+                  {createBatch.isPending ? <span className="spin lt" /> : <Save />} Save batch
                 </button>
               )}
             </div>
@@ -360,7 +362,10 @@ export default function NewBatch() {
                   <div className="note mt">
                     <Info />
                     <div>
-                      <b>Compliance note.</b> Once saved, batch serialization parameters are locked for GS1 auditing. Ensure all manufacturing dates align with localized facility logs to prevent synchronization errors during Level 2 aggregation.
+                      {/* v3: plain wording of the same rule (batches are never edited or deleted). Was:
+                          "Compliance note. Once saved, batch serialization parameters are locked for GS1 auditing. Ensure all manufacturing
+                          dates align with localized facility logs to prevent synchronization errors during Level 2 aggregation." */}
+                      <b>Check before you save.</b> A batch can't be edited or deleted after it is saved, so make sure the product and dates are right.
                     </div>
                   </div>
                 </div>
