@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Trash2, Plus, Package, CalendarIcon, Upload, Loader2, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Edit, X } from "lucide-react";
+import { Trash2, Plus, Package, CalendarIcon, Upload, Loader2, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Edit, X, Barcode, Briefcase, LayoutGrid } from "lucide-react";
 import { format } from "date-fns";
 import { exportXlsx } from "@/lib/csv";
 
@@ -393,18 +393,22 @@ export default function Products() {
   const categoryNote = availableCategories.length
     ? availableCategories.slice(0, 3).join(", ") + (availableCategories.length > 3 ? "…" : "")
     : "None yet";
-  const kpis = [
-    { label: "Products", value: products.length, note: isMaster ? "All companies" : "In your company" },
-    { label: "With GTIN", value: withGtinCount, note: "GS1 codes" },
-    { label: "Marketed by", value: availableMarketedBy.length, note: "Brand partners used" },
-    { label: "Categories", value: availableCategories.length, note: categoryNote },
+  // v4: same 4 counts; icons and the GTIN share bar are presentation only.
+  const gtinPct = products.length ? Math.round((withGtinCount / products.length) * 100) : 0;
+  const kpis: { label: string; value: number; note: string; icon: typeof Package; bar?: number }[] = [
+    { label: "Products", value: products.length, note: isMaster ? "All companies" : "In your company", icon: Package },
+    { label: "With GTIN", value: withGtinCount, note: products.length ? `${gtinPct}% have GS1 codes` : "GS1 codes", icon: Barcode, bar: gtinPct },
+    { label: "Marketed by", value: availableMarketedBy.length, note: "Brand partners used", icon: Briefcase },
+    { label: "Categories", value: availableCategories.length, note: categoryNote, icon: LayoutGrid },
   ];
+  // v4 tile colour per category (presentation only)
+  const toneOf = (cat: string) => "t" + ((Array.from(cat || "").reduce((a, c) => a + c.charCodeAt(0), 0) % 3) + 1);
   const initials = (name: string) =>
     name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "-";
   const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
@@ -416,31 +420,41 @@ export default function Products() {
           <span>Products</span>
         </nav>
         */}
-        <div className="ph-r">
-          <div>
-            <span className="eb">Master data</span>
-            <h1>Products</h1>
-            {/* Was: "Manage product master data and GS1 compliance parameters." */}
-            <p>Every product you print codes for, with its GTIN, MRP and packing.</p>
+        {/* v4 (owner, 2026-12-07): light hero card holding the title, actions and the KPI cards. */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Master data</span>
+              <h1>Products</h1>
+              {/* Was: "Manage product master data and GS1 compliance parameters." */}
+              <p>Every product you print codes for, with its GTIN, MRP and packing.</p>
+            </div>
+            <div className="ph-a">
+              {/* v4: Export moved here from the toolbar (same handler, same count). */}
+              <button type="button" className="btn2" onClick={handleExportXlsx}>
+                <Download /> <span>Export XLSX ({filteredProducts.length})</span>
+              </button>
+              <button type="button" className="btn" onClick={() => setLocation("/products/new")}>
+                <Plus /> Add product
+              </button>
+            </div>
           </div>
-          <div className="ph-a">
-            <button type="button" className="btn" onClick={() => setLocation("/products/new")}>
-              <Plus /> Add product
-            </button>
-          </div>
+
+          <section className="kpis" aria-label="Overview">
+            {kpis.map((k) => (
+              <div className="kpi" key={k.label}>
+                <i className="ki" aria-hidden="true"><k.icon /></i>
+                <span>{k.label}</span>
+                {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmt.format(k.value)}</b>}
+                <small title={k.note}>{isLoading ? "\u00a0" : k.note}</small>
+                {k.bar !== undefined && !isLoading && <span className="kbar" aria-hidden="true"><i style={{ width: `${k.bar}%` }} /></span>}
+              </div>
+            ))}
+          </section>
         </div>
       </header>
 
       <section className="body ent">
-        <section className="kpis" aria-label="Overview">
-          {kpis.map((k) => (
-            <div className="kpi" key={k.label}>
-              <span>{k.label}</span>
-              {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmt.format(k.value)}</b>}
-              <small title={k.note}>{isLoading ? "\u00a0" : k.note}</small>
-            </div>
-          ))}
-        </section>
 
         <div className="tb">
           <label className="srch s3">
@@ -527,10 +541,10 @@ export default function Products() {
               </div>
             )}
           </div>
+          {/* v4: Export XLSX moved to the hero (same button). Was here:
           <span className="sp" />
-          <button type="button" className="btn2" onClick={handleExportXlsx}>
-            <Download /> <span>Export XLSX ({filteredProducts.length})</span>
-          </button>
+          <button type="button" className="btn2" onClick={handleExportXlsx}>…Export XLSX ({filteredProducts.length})</button>
+          */}
         </div>
 
         {advancedCount > 0 && (
@@ -554,7 +568,7 @@ export default function Products() {
               </span>
             )}
             <button type="button" className="lnk" onClick={clearAdvanced}>
-              <X /> Clear All Filters
+              <X /> Clear all filters
             </button>
           </div>
         )}
@@ -562,18 +576,21 @@ export default function Products() {
         <div className="tw3">
           <table className="tbl tbl3">
             <colgroup>
-              <col style={{ width: "44%" }} />
-              <col style={{ width: "24%" }} />
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "14%" }} />
-              <col style={{ width: "5%" }} />
+              <col style={{ width: "32%" }} />
+              <col style={{ width: "21%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "19%" }} />
+              <col style={{ width: "4%" }} />
             </colgroup>
             <thead>
               <tr>
-                <SortHead k="name" label="Name · SKU" />
-                <SortHead k="gst" label="GST / GTIN" />
+                {/* v4 labels (approved preview). Was: "Name · SKU", "GST / GTIN", "Pack (L1/Shipper)". Same sort keys. */}
+                <SortHead k="name" label="Product" />
+                <SortHead k="gst" label="GTIN · GST" />
+                <th>Category</th>
                 <SortHead k="mrp" label="MRP" right />
-                <SortHead k="shipperSize" label="Pack (L1/Shipper)" right />
+                <SortHead k="shipperSize" label="Packing" right />
                 <th><span className="vh">Open</span></th>
               </tr>
             </thead>
@@ -583,6 +600,7 @@ export default function Products() {
                   <tr key={i} aria-hidden="true">
                     <td><div className="nm"><div><span className="sk" style={{ width: 200 }} /><span className="sk" style={{ width: 90, height: 8, marginTop: 8 }} /></div></div></td>
                     <td><span className="sk" style={{ width: 120 }} /></td>
+                    <td><span className="sk" style={{ width: 60 }} /></td>
                     <td className="r"><span className="sk" style={{ width: 64, marginLeft: "auto" }} /></td>
                     <td className="r"><span className="sk" style={{ width: 54, marginLeft: "auto" }} /></td>
                     <td />
@@ -590,21 +608,32 @@ export default function Products() {
                 ))
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="et">
+                  <td colSpan={6} className="et">
                     <div className="empty">
-                      <div className="ei"><Package /></div>
+                      {/* v4: illustration instead of the icon circle. Was: <div className="ei"><Package /></div>
+                          and "Add your first product to start generating GS1 codes." */}
+                      <svg className="ill" viewBox="0 0 150 100" fill="none" aria-hidden="true">
+                        <ellipse cx="75" cy="88" rx="52" ry="7" fill="#EEF2F8" />
+                        <path d="M45 34 75 20l30 14-30 14z" fill="#E6F4F3" stroke="#056B69" strokeWidth="1.5" />
+                        <path d="M45 34v34l30 14V48M105 34v34L75 82" stroke="#056B69" strokeWidth="1.5" fill="#fff" />
+                        <rect x="54" y="52" width="7" height="7" rx="1.5" fill="#071A38" />
+                        <rect x="63" y="52" width="7" height="7" rx="1.5" fill="#98F3E8" />
+                        <rect x="54" y="61" width="7" height="7" rx="1.5" fill="#98F3E8" />
+                        <circle cx="118" cy="22" r="10" fill="#056B69" />
+                        <path d="M118 17v10M113 22h10" stroke="#fff" strokeWidth="2" />
+                      </svg>
                       <p>No products yet</p>
-                      <span>Add your first product to start generating GS1 codes.</span>
+                      <span>Add your first product to start creating batches and printing codes.</span>
                       <button type="button" className="btn" onClick={() => setLocation("/products/new")}><Plus /> Add product</button>
                     </div>
                   </td>
                 </tr>
               ) : filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="et">
+                  <td colSpan={6} className="et">
                     <div className="empty">
                       <div className="ei g"><Search /></div>
-                      <p>No products found matching criteria</p>
+                      <p>No products match your filters</p>
                       <span>Try a different search or remove a filter.</span>
                       <button type="button" className="btn2" onClick={clearAllFilters}><X /> Clear filters</button>
                     </div>
@@ -614,26 +643,43 @@ export default function Products() {
                 pageRows.map((product: any) => {
                   // Same data as before (company GSTIN, product GTIN); v3 shows them on two lines.
                   const gst = gstOf(product);
+                  const cat = product.packagingType || product.unit || "";
                   const open = () => setLocation(`/products/${product.id}/edit`);
                   return (
                     <tr key={product.id} className="rw" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
                       <td>
                         <div className="nm">
-                          {product.productLogoUrl ? <img className="lg" src={product.productLogoUrl} alt="" /> : <span className="ini" aria-hidden="true">{initials(product.name)}</span>}
+                          {product.productLogoUrl ? <img className="lg" src={product.productLogoUrl} alt="" /> : <span className={cn("ini", toneOf(cat))} aria-hidden="true">{initials(product.name)}</span>}
                           <div>
                             <b title={product.name}>{product.name}</b>
-                            <span className="sku">{product.skuId}</span>
+                            {/* v4: SKU with Marketed by on one line (both already loaded). */}
+                            <span className="meta">
+                              <span className="sku">{product.skuId}</span>
+                              {product.marketedBy && <><i className="dot" /><span title={product.marketedBy}>{product.marketedBy}</span></>}
+                            </span>
                           </div>
                         </div>
                       </td>
                       <td>
+                        {/* v4: GTIN as a GS1 chip (or "No GTIN"), company GSTIN under it. Same data as v3. */}
                         <div className="two-l">
-                          <span>{gst || product.gtin || "—"}</span>
-                          {gst && <i>{product.gtin || "—"}</i>}
+                          {product.gtin ? (
+                            <span className="gchip gs" title={product.gtin}>GS1 · <span className="mono-s">{product.gtin}</span></span>
+                          ) : (
+                            <span className="gchip no">No GTIN</span>
+                          )}
+                          {gst && <span className="mono-s" title={gst}>{gst}</span>}
                         </div>
                       </td>
+                      <td>{cat ? <span className="catc" title={cat}>{cat}</span> : <span className="muted">—</span>}</td>
                       <td className="r mrp">₹{inr.format(Number(product.mrp))}</td>
-                      <td className="r pkc"><span className="pk">{fmt.format(product.l1Size ?? 0)}<i>/</i>{fmt.format(product.shipperSize ?? 0)}</span></td>
+                      {/* v4: packing spelled out. l1Size = QR per shipper, shipperSize = shippers per pallet. Was "l1 / shipper". */}
+                      <td className="r pkc">
+                        <div className="pk2">
+                          <span><b>{fmt.format(product.l1Size ?? 0)}</b> QR / shipper</span>
+                          <span><b>{fmt.format(product.shipperSize ?? 0)}</b> per pallet</span>
+                        </div>
+                      </td>
                       <td className="go-c">
                         {/* v3: the edit-icon button became a chevron that shows on hover (same action: open Edit). */}
                         <button type="button" className="go" title="Edit product" aria-label={`Edit ${product.name}`} onClick={(e) => { e.stopPropagation(); open(); }}>
