@@ -33,27 +33,29 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-u
 main{flex:1;min-width:0;padding:12px 12px 12px 0;display:flex}
 .sheet{flex:1;min-width:0;background:#fff;border-radius:18px;border:1px solid rgba(7,26,56,.06);box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14);overflow:hidden}
 .wrap{max-width:1360px;margin:0 auto;padding:0 40px 40px}
-/* Hero band: solid navy, white text (no gradient, no glow) */
-.hero{margin:24px 0 0;border-radius:20px;background:var(--navy);color:#fff;padding:28px 32px 26px;position:relative;overflow:hidden}
+/* Hero: light surface (owner: the navy band was too heavy on the eyes). No gradient, no glow. */
+.hero{margin:24px 0 0;border-radius:20px;background:#F7F9FC;border:1px solid var(--line);color:var(--navy);padding:28px 30px 26px;position:relative}
 .hero-top{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
-.eb{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--mint)}
-.eb i{width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.eb{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--int)}
+.eb i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
 .hero h1{margin:8px 0 6px;font-size:32px;line-height:1.1;font-weight:650;letter-spacing:-.025em}
-.hero p{margin:0;max-width:52ch;font-size:14.5px;color:#C5D0E0}
+.hero p{margin:0;max-width:52ch;font-size:14.5px;color:var(--body)}
 .acts{display:flex;gap:10px;flex:none}
 .b1{height:42px;padding:0 18px;border:0;border-radius:11px;background:var(--int);color:#fff;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .b1:hover{background:var(--int-h)}
-.b1.lt{background:#fff;color:var(--navy)}
-.b1.lt:hover{background:#F1F4F9}
+.b1.lt{background:#fff;color:var(--ink);border:1px solid #DDE3EC;font-weight:500}
+.b1.lt:hover{background:#FAFBFD;border-color:#BFC9DA}
+.b1.lt svg{stroke:var(--muted)}
 .b1 svg,.b2 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
-.kp{position:relative;margin-top:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.12)}
-.kp>div{padding:18px 20px 2px 0}
-.kp>div+div{padding-left:22px;border-left:1px solid rgba(255,255,255,.12)}
-.kp span{display:block;font-size:12.5px;font-weight:500;color:#AEBBD0}
-.kp b{display:block;margin:4px 0 2px;font-size:30px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
-.kp small{display:block;font-size:12px;color:#93A2BA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kbar{height:5px;margin-top:8px;max-width:180px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
-.kbar i{display:block;height:100%;background:var(--mint);border-radius:5px}
+.kp{margin-top:24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kp>div{position:relative;padding:18px 20px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(7,26,56,.03)}
+.kp .ki{position:absolute;right:16px;top:16px;width:32px;height:32px;border-radius:10px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.kp .ki svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9}
+.kp span{display:block;font-size:12.5px;font-weight:500;color:var(--body)}
+.kp b{display:block;margin:6px 0 2px;font-size:30px;font-weight:650;letter-spacing:-.025em;color:var(--navy);font-variant-numeric:tabular-nums}
+.kp small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbar{height:5px;margin-top:10px;border-radius:5px;background:#E6EBF2;overflow:hidden}
+.kbar i{display:block;height:100%;background:var(--teal);border-radius:5px}
 /* Toolbar */
 .tb{display:flex;align-items:center;gap:10px;margin:26px 0 14px}
 .srch{flex:0 1 380px;display:flex;align-items:center;gap:9px;height:42px;padding:0 13px;border:1px solid #DDE3EC;border-radius:11px;background:#fff}
@@ -113,14 +115,46 @@ tr:hover .go{opacity:1;background:var(--tint)}
 .empty svg.ill{width:150px;height:100px;margin-bottom:6px}
 .empty b{font-size:16px;color:var(--navy)}
 .empty p{margin:0 0 10px;color:var(--body);max-width:44ch}
-@media (max-width:1400px){.wrap{padding:0 32px 32px}.hero{padding:24px 26px 22px}.kp b{font-size:27px}}
+/* ---------- Screen sizes (container queries on the preview stage = the app width) ---------- */
+.vp{overflow:hidden}
+.stage{container-type:inline-size;transform-origin:top left}
+.sb-top .sym{display:none;height:28px;width:28px}
+/* Laptops 1366 / 1440 */
+@container (max-width:1440px){.wrap{padding:0 32px 32px}.hero{padding:24px 26px 22px}.kp b{font-size:27px}}
+/* Small laptops ~1280 */
+@container (max-width:1300px){
+  .sb{flex-basis:208px;padding:16px 10px 12px}.nv{font-size:13px;gap:10px}
+  .wrap{padding:0 24px 28px}.hero{margin-top:18px;padding:22px 22px 20px}.hero h1{font-size:28px}
+  .kp>div{padding:16px 16px 14px}.kp .ki{width:28px;height:28px;right:12px;top:12px}.kp b{font-size:25px}
+  th,td{padding:0 14px}.srch{flex-basis:300px}
+}
+/* Mini laptops ~1024: icon sidebar, 2 KPI columns, toolbar wraps, table scrolls sideways if needed */
+@container (max-width:1120px){
+  .sb{flex-basis:72px;align-items:center}.sb-top{padding:4px 0 0;justify-content:center}.sb-top .full{display:none}.sb-top .sym{display:block}
+  .grp>span{height:1px;padding:0;margin:4px 8px 6px;overflow:hidden;color:transparent;background:rgba(7,26,56,.08)}
+  .nv{width:44px;justify-content:center;padding:0;font-size:0;gap:0}.nv svg{width:18px;height:18px}
+  .me{padding:6px;background:none;border:0}.me>span:last-child{display:none}
+  .hero-top{flex-wrap:wrap}.acts{width:100%}
+  .kp{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb{flex-wrap:wrap}.srch{flex:1 1 100%}.sp{display:none}
+  .tw{overflow-x:auto}table{min-width:880px}
+}
+/* Preview-only screen switcher (not part of the design) */
+.sw{position:fixed;right:16px;bottom:16px;z-index:99;display:flex;align-items:center;gap:4px;padding:5px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -10px rgba(7,26,56,.3);font:500 12.5px Inter,sans-serif}
+.sw span{padding:0 8px;color:var(--muted)}
+.sw button{height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:inherit;color:var(--ink);cursor:pointer}
+.sw button.on{background:var(--navy);color:#fff}
 </style>
 </head>
 <body>
+<div class="sw" role="group" aria-label="Preview screen width"><span>Screen</span>
+  <button type="button" data-w="1024">1024 mini laptop</button><button type="button" data-w="1280">1280</button><button type="button" data-w="1440">1440</button><button type="button" data-w="2560">2560 big Mac</button><button type="button" data-w="0" class="on">Fit window</button>
+</div>
+<div class="vp" id="vp"><div class="stage" id="stage">
 <div class="app">
 
 <aside class="sb" id="sb">
-  <div class="sb-top"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
+  <div class="sb-top"><img class="full" src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"><img class="sym" src="../artifacts/traclytag/public/ariontra-symbol.png" alt="ARIONTRA"></div>
   <nav id="nav" style="display:flex;flex-direction:column;gap:16px;flex:1"></nav>
   <a class="me" href="#"><span class="av">PA</span><span style="min-width:0"><b>Parth1</b><small>Admin · Pd's LTD</small></span></a>
 </aside>
@@ -141,10 +175,10 @@ tr:hover .go{opacity:1;background:var(--tint)}
       </div>
     </div>
     <div class="kp">
-      <div><span>Products</span><b>14</b><small>In your company</small></div>
-      <div><span>With GTIN</span><b>9</b><small>64% of products have GS1 codes</small><div class="kbar"><i style="width:64%"></i></div></div>
-      <div><span>Marketed by</span><b>3</b><small>Brand partners used</small></div>
-      <div><span>Categories</span><b>5</b><small>Strip, bottle, sachet…</small></div>
+      <div><span class="ki"><svg viewBox="0 0 24 24"><path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/></svg></span><span>Products</span><b>14</b><small>In your company</small></div>
+      <div><span class="ki"><svg viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg></span><span>With GTIN</span><b>9</b><small>64% have GS1 codes</small><div class="kbar"><i style="width:64%"></i></div></div>
+      <div><span class="ki"><svg viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></svg></span><span>Marketed by</span><b>3</b><small>Brand partners used</small></div>
+      <div><span class="ki"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Categories</span><b>5</b><small>Strip, bottle, sachet…</small></div>
     </div>
   </section>
 
@@ -195,8 +229,14 @@ tr:hover .go{opacity:1;background:var(--tint)}
 
 </div></div></main>
 </div>
+</div></div>
 
 <script>
+// Preview-only: show the page at a chosen app width, scaled down to fit this window when wider.
+const stage=document.getElementById("stage");let W=0;
+function fit(){const vw=document.documentElement.clientWidth;const w=W||vw;stage.style.width=w+"px";const k=Math.min(1,vw/w);stage.style.transform=k<1?`scale(${k})`:"none";document.getElementById("vp").style.height=k<1?(stage.scrollHeight*k)+"px":"";}
+document.querySelectorAll(".sw button").forEach(b=>b.onclick=()=>{W=+b.dataset.w;document.querySelectorAll(".sw button").forEach(x=>x.classList.toggle("on",x===b));fit();});
+addEventListener("resize",fit);
 // Sidebar (same items, order and groups as the live v3 sidebar)
 const I={dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
 box:'<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/>',
@@ -233,6 +273,7 @@ document.getElementById("rows").innerHTML=P.map(([n,s,g,gst,c,m,mrp,l1,sh,t])=>`
 <td class="r"><span class="mrp">₹${inr.format(mrp)}</span></td>
 <td class="r"><div class="pk"><span><b>${l1}</b> QR / shipper</span><span><b>${sh}</b> per pallet</span></div></td>
 <td style="padding:0 14px 0 0;text-align:right"><span class="go"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>`).join("");
+fit();
 </script>
 </body>
 </html>
