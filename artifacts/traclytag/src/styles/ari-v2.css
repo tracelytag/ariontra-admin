@@ -939,3 +939,15 @@
 .ari-pg .dp-d[disabled]{text-decoration:none}
 /* v3 QC: table cells that may wrap (e.g. batch no. + Run + Expired tags on Generate codes) */
 .ari-pg .tbl3 td.wr{white-space:normal;overflow:visible;padding-top:10px;padding-bottom:10px;line-height:1.7}
+
+/* v3 — Mapping code (owner working mode, 2026-12-07) */
+.ari-pg .kpi>b.ok{color:#0B7A3E}
+.ari-pg .kpi>b.wa{color:#B45309}
+.ari-pg .kpi .prg{max-width:none;display:block;margin-top:6px}
+/* 7–8 columns: content-sized columns, tighter padding, product names may wrap, compact progress bar */
+.ari-pg .tbl3.mp{table-layout:auto}
+.ari-pg .tbl3.mp th,.ari-pg .tbl3.mp td{padding:0 14px}
+.ari-pg .tbl3.mp td{white-space:normal;padding-top:10px;padding-bottom:10px}
+.ari-pg .tbl3.mp td:first-child{min-width:180px}
+.ari-pg .tbl3.mp td.r,.ari-pg .tbl3.mp td:has(> .prg),.ari-pg .tbl3.mp td:has(> .ra){white-space:nowrap}
+.ari-pg .tbl3.mp .prg{width:64px}
