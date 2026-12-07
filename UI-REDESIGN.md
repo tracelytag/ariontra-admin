@@ -152,6 +152,8 @@ Owner asked for a more premium look (v3 felt too subtle). Preview `design-previe
 - **Moved to v4:** Batches list (`d8f7342`), Generate codes list (`5f3448f`), Mapping code (`98997a3`): light hero with title + actions + the same KPI cards (icons added; Batches shows the Activated share, Mapping the overall mapped share as a bar), Export moved from the toolbar into the hero (same handler and count; old markup commented out), v4 table rows. Data, filters, popups and conditions unchanged.
 - **Forms stay on the v3 card look (`.f3`), no hero** (decision taken without the owner, changes no data): Add / Edit Product, Add batch and Generate codes form have a sticky header; a tall hero card would take about half of a 768px-high laptop screen. Their card style already matches v4.
 - Other pages (Customer scan onward) get v4 when they are re-skinned.
+- **v4 QC by role (owner asked, code review; `39a9ab8`):** all v4 pages use only `ProtectedRoute` (login), no role guard; which pages a role sees comes from the sidebar's role / module / plan rules, which v4 did not change. Inside the pages the only role difference is on Products: Super Master / Master see "All companies" and each product's own company GSTIN, Admin / Manager / Operator see "In your company" and their company GSTIN. Hero, KPI cards, table and the 1024–2560 sizes are the same for every role. Plan-locked items (e.g. Batches / Mapping on the free plan) still open "Feature Locked". One fix: the empty-state illustration is now a centred block (no gap under it). Handlers on all four pages checked: only the Export buttons moved (same handler and count).
+- **Still needed:** a real browser check per role (Super Master, Master, Admin, Manager) at 1024 / 1366 / 2560 — the code review cannot see pixels.
 
 ### Design System v3: Mapping Code (`8367f2e`)
 - "Production" eyebrow instead of the breadcrumb (commented out); title "Mapping code" (was "Mapping Code"). Updated time + Refresh unchanged.
@@ -929,3 +931,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `b1fbb51` | Design v4: shared premium styles (`.v4`) + Products list (hero, icon KPIs, Category column, two-line packing, illustrated empty state) |
 | 2026-12-07 | `99b3bfa` | Design v4: sidebar icons-only by default at 768–1120px (saved preference untouched) |
 | 2026-12-07 | `d8f7342`, `5f3448f`, `98997a3` | Design v4: Batches, Generate codes list and Mapping code (hero, icon KPIs, Export in the hero); forms stay on `.f3` |
+| 2026-12-07 | `39a9ab8` | v4 QC by role (code review): same design for every role; empty-state illustration centred |
