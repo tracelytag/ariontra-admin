@@ -45,6 +45,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { Textarea } from "@/components/ui/textarea";
 
 const productSchema = z.object({
@@ -640,14 +641,17 @@ export default function NewProduct() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
         <span className="glow a" aria-hidden="true"></span>
         <span className="glow b" aria-hidden="true"></span>
 
         {/* Header (sticky) */}
         <header className="ph sticky">
+          {/* v3 (owner, 2026-12-07): breadcrumb kept (it is the way back to Products); the dead "Master Data" link (href="#") is now plain text. Was:
+          <a href="#">Master Data</a>
+          */}
           <nav className="bc" aria-label="Breadcrumb">
-            <a href="#">Master Data</a>
+            <span>Master data</span>
             <ChevronRight />
             <a href="/products" onClick={(e) => { e.preventDefault(); confirmNavigation("/products"); }}>Products</a>
             <ChevronRight />
@@ -655,23 +659,26 @@ export default function NewProduct() {
           </nav>
           <div className="ph-r">
             <div>
-              <h1>{isEdit ? "Edit Product Master Data" : "Add Product Master Data"}</h1>
+              {/* Was: "Edit Product Master Data" / "Add Product Master Data" */}
+              <h1>{isEdit ? "Edit product" : "Add product"}</h1>
+              {/* Was: "Update product specifications and GS1 parameters using section save buttons." /
+                  "Populate GS1 compliant product specifications for unique serialization tagging." */}
               <p>
                 {isEdit
-                  ? "Update product specifications and GS1 parameters using section save buttons."
-                  : "Populate GS1 compliant product specifications for unique serialization tagging."}
+                  ? "Only a few details can change after creation. Each section saves on its own."
+                  : "The details printed on labels and used when you generate codes."}
               </p>
             </div>
             <div className="ph-a">
               {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
               <button type="button" className="btn2" onClick={() => confirmNavigation("/products")}>
-                {isEdit ? (<><ArrowLeft /> Back to Products</>) : "Discard"}
+                {isEdit ? (<><ArrowLeft /> Back to products</>) : "Discard"}
               </button>
               {isEdit ? (
-                <button type="submit" className="btn"><Save /> Update Product</button>
+                <button type="submit" className="btn"><Save /> Update product</button>
               ) : (
                 <button type="submit" className="btn" disabled={createProduct.isPending}>
-                  {createProduct.isPending ? <span className="spin lt" /> : <Save />} Save Product
+                  {createProduct.isPending ? <span className="spin lt" /> : <Save />} Save product
                 </button>
               )}
             </div>
@@ -697,17 +704,17 @@ export default function NewProduct() {
                               return (
                                 <FormItem className={cn("ff", missing && "er")}>
                                   <FormLabel className="fl">Company <i className="rq">*</i></FormLabel>
-                                  <div className="sel in">
-                                    <FormControl>
-                                      <select value={field.value?.toString() ?? ""} onChange={(e) => field.onChange(Number(e.target.value))} ref={field.ref} name={field.name} onBlur={field.onBlur}>
-                                        <option value="" disabled hidden>Select target company node</option>
-                                        {companies.map((company: any) => (
-                                          <option key={company.id} value={company.id.toString()}>{company.name}</option>
-                                        ))}
-                                      </select>
-                                    </FormControl>
-                                    <ChevronDown />
-                                  </div>
+                                  {/* v3: native <select> replaced by the shared ComboBox (same values: company id; same onChange → Number). */}
+                                  <ComboBox
+                                    ariaLabel="Company"
+                                    placeholder="Select company"
+                                    searchPlaceholder="Search companies..."
+                                    countNoun="companies"
+                                    countNounOne="company"
+                                    value={field.value?.toString() ?? ""}
+                                    onChange={(v) => { field.onChange(Number(v)); field.onBlur(); }}
+                                    options={companies.map((company: any) => ({ value: company.id.toString(), label: company.name }))}
+                                  />
                                   <FormMessage />
                                   {missing && <p className="erm"><Info /> Company must be selected</p>}
                                 </FormItem>
@@ -789,14 +796,14 @@ export default function NewProduct() {
                           render={({ field }) => (
                             <FormItem className="ff">
                               <FormLabel className="fl">Packaging type</FormLabel>
-                              <div className="sel in">
-                                <FormControl>
-                                  <select value={field.value || "Piece"} onChange={(e) => field.onChange(e.target.value)} ref={field.ref} name={field.name} onBlur={field.onBlur}>
-                                    {UNIT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                                  </select>
-                                </FormControl>
-                                <ChevronDown />
-                              </div>
+                              {/* v3: native <select> replaced by the shared SelectMenu (same UNIT_OPTIONS values, same "Piece" default). */}
+                              <SelectMenu
+                                ariaLabel="Packaging type"
+                                placeholder="Select packaging type"
+                                value={field.value || "Piece"}
+                                onChange={(v) => field.onChange(v)}
+                                options={UNIT_OPTIONS.map(([v, l]) => ({ value: v, label: l }))}
+                              />
                               <FormMessage />
                             </FormItem>
                           )}
@@ -817,12 +824,16 @@ export default function NewProduct() {
                                 control={form.control}
                                 name="weightUnit"
                                 render={({ field }) => (
-                                  <select aria-label="Weight / volume unit" value={field.value || "g"} onChange={(e) => field.onChange(e.target.value)} ref={field.ref} name={field.name} onBlur={field.onBlur}>
-                                    {WEIGHT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                                  </select>
+                                  // v3: native <select> replaced by the shared SelectMenu (same WEIGHT_OPTIONS values, same "g" default).
+                                  <SelectMenu
+                                    ariaLabel="Weight / volume unit"
+                                    placeholder="Unit"
+                                    value={field.value || "g"}
+                                    onChange={(v) => field.onChange(v)}
+                                    options={WEIGHT_OPTIONS.map(([v, l]) => ({ value: v, label: l }))}
+                                  />
                                 )}
                               />
-                              <ChevronDown />
                             </div>
                           </div>
                           {(form.formState.errors.weightValue || form.formState.errors.weightUnit) && (
@@ -873,16 +884,21 @@ export default function NewProduct() {
                           render={({ field }) => (
                             <FormItem className={cn("ff", fieldErr("marketedBy") && "er")}>
                               <FormLabel className="fl">Marketed by <i className="rq">*</i></FormLabel>
-                              <div className="sel in">
-                                <FormControl>
-                                  <select value={field.value || ""} onChange={(e) => field.onChange(e.target.value)} ref={field.ref} name={field.name} onBlur={field.onBlur}>
-                                    <option value="" disabled hidden>Select marketed by entity</option>
-                                    {marketedByList.map((m: any) => <option key={m.id} value={m.name}>{m.name}</option>)}
-                                    {field.value && !marketedByList.some((m: any) => m.name === field.value) && <option value={field.value}>{field.value}</option>}
-                                  </select>
-                                </FormControl>
-                                <ChevronDown />
-                              </div>
+                              {/* v3: native <select> replaced by the shared ComboBox. Same values (marketed-by name), and the
+                                  current value is still listed when it is not in the list. Duplicate names collapse to one option. */}
+                              <ComboBox
+                                ariaLabel="Marketed by"
+                                placeholder="Select marketed by"
+                                searchPlaceholder="Search marketed by..."
+                                countNoun="entities"
+                                countNounOne="entity"
+                                value={field.value || ""}
+                                onChange={(v) => { field.onChange(v); field.onBlur(); }}
+                                options={Array.from(new Set([
+                                  ...marketedByList.map((m: any) => String(m.name)),
+                                  ...(field.value ? [String(field.value)] : []),
+                                ])).map((n) => ({ value: n, label: n }))}
+                              />
                               <FormMessage />
                             </FormItem>
                           )}

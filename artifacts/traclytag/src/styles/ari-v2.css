@@ -890,3 +890,41 @@
 .ari-pg .tw3+.pgr{padding-top:14px}
 .ari-pg .tbl3 td.et{white-space:normal;overflow:visible}
 @media (max-height:820px){.ari-v2 .nav.grp{gap:8px;padding-top:8px}.ari-v2 .grp-l{padding-bottom:3px;font-size:10.5px}.ari-v2 .nav.grp .ni{height:30px}}
+
+/* ======================================================================
+   Design System v3 — forms (.ari-pg.f3 on the form root). First used by Add / Edit Product.
+   Opt-in class so forms not yet re-skinned (Add batch, Generate codes…) keep their v2 look.
+   ====================================================================== */
+.ari-pg.f3 .bc{margin-bottom:8px}
+.ari-pg.f3 .bc>span:first-child{color:var(--int);font-weight:600}
+.ari-pg.f3 .flay{padding-top:22px;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
+@media (max-width:1400px){.ari-pg.f3 .flay{grid-template-columns:minmax(0,1fr) 256px;gap:20px}}
+.ari-pg.f3 .fcol{gap:20px}
+/* Section cards */
+.ari-pg.f3 .card.fs{border-color:#E3E8EF;border-radius:14px}
+.ari-pg.f3 .fs-h{padding:18px 22px;border-bottom-color:#EEF1F5}
+.ari-pg.f3 .fs-n{width:30px;height:30px;border-radius:10px;background:#EEF2F8;color:var(--navy);font-size:13px}
+.ari-pg.f3 .fs-t h3{font-size:15.5px}
+.ari-pg.f3 .fs-t p{font-size:12.5px;color:#646E84}
+.ari-pg.f3 .fs-b{padding:20px 22px 22px}
+.ari-pg.f3 .grid2{gap:18px 20px}
+.ari-pg.f3 .lockc{background:#F7F9FC}
+/* Fields */
+.ari-pg.f3 .fl{font-size:13px;color:#3E4A62}
+.ari-pg.f3 .in{border-color:#DDE3EC;background:#fff}
+.ari-pg.f3 .in:hover{border-color:#BFC9DA}
+.ari-pg.f3 .in input::placeholder,.ari-pg.f3 .in textarea::placeholder,.ari-pg.f3 .in.trg .phd{font-size:13px;color:#646E84}
+.ari-pg.f3 .ff.lk .in,.ari-pg.f3 .in:has([readonly]),.ari-pg.f3 .in:has([disabled]){background:#F5F7FB;border-color:#E3E8EF}
+.ari-pg.f3 .hlp{color:#646E84}
+/* Weight unit picker inside the value field (was a native select) */
+.ari-pg.f3 .gsel{border-left-color:#DDE3EC;flex-basis:140px}
+.ari-pg.f3 .gsel .pkr{height:100%}
+.ari-pg.f3 .gsel .in.trg{height:100%;min-height:0;border:0;border-radius:0 9px 9px 0;background:#F5F7FB;box-shadow:none}
+.ari-pg.f3 .gsel .in.trg .v{font-size:13px;font-weight:500}
+.ari-pg.f3 .gsel svg{position:static;transform:none}
+.ari-pg.f3 .gsel .pkm{right:0;left:auto}
+/* Right rail: sentence-case card titles, v3 surfaces */
+.ari-pg.f3 .steps,.ari-pg.f3 .rc{border-color:#E3E8EF;border-radius:14px}
+.ari-pg.f3 .in.bad,.ari-pg.f3 .ff.er .in,.ari-pg.f3 .ff.er .in:hover{border-color:var(--bad);background:#fff}
+.ari-pg.f3 .rc-h,.ari-pg.f3 .dlg h5{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#55607A}
+.ari-pg.f3 .rc .rbig{font-size:30px;font-weight:650;letter-spacing:-.02em}
