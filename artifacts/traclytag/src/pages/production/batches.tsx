@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Plus, Layers, CalendarIcon, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Loader2, X } from "lucide-react";
+import { Plus, Layers, CalendarIcon, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Loader2, X, CheckCircle2, CalendarX, Package } from "lucide-react";
 import { ComboBox, DateField, toIso } from "@/components/ari/pickers";
 import { exportXlsx } from "@/lib/csv";
 import { format } from "date-fns";
@@ -230,11 +230,13 @@ export default function Batches() {
   };
   // v3 KPI cards (owner, 2026-12-07): counts from the batches already loaded (same product filter as the list); no new API.
   const activatedCount = (batches as any[]).filter((b) => !isExpired(b)).length;
-  const kpis = [
-    { label: "Batches", value: batches.length, note: filterProductId ? "For the selected product" : "All products" },
-    { label: "Activated", value: activatedCount, note: "Expiry date not passed" },
-    { label: "Expired", value: batches.length - activatedCount, note: "Past the expiry date" },
-    { label: "Products", value: new Set((batches as any[]).map((b) => b.productId)).size, note: "With at least one batch" },
+  // v4: same counts; icons and the Activated share bar are presentation only.
+  const activePct = batches.length ? Math.round((activatedCount / batches.length) * 100) : 0;
+  const kpis: { label: string; value: number; note: string; icon: typeof Layers; bar?: number }[] = [
+    { label: "Batches", value: batches.length, note: filterProductId ? "For the selected product" : "All products", icon: Layers },
+    { label: "Activated", value: activatedCount, note: batches.length ? `${activePct}% not expired` : "Expiry date not passed", icon: CheckCircle2, bar: activePct },
+    { label: "Expired", value: batches.length - activatedCount, note: "Past the expiry date", icon: CalendarX },
+    { label: "Products", value: new Set((batches as any[]).map((b) => b.productId)).size, note: "With at least one batch", icon: Package },
   ];
   const productOptions = [
     { value: "all", label: "All products", isAll: true },
@@ -242,7 +244,7 @@ export default function Batches() {
   ];
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
@@ -254,31 +256,41 @@ export default function Batches() {
           <span>Batches</span>
         </nav>
         */}
-        <div className="ph-r">
-          <div>
-            <span className="eb">Production</span>
-            {/* Was: "Batch Management" / "Monitor and control production batch serialization across global factories." */}
-            <h1>Batches</h1>
-            <p>Every production lot, with its manufacturing and expiry dates.</p>
+        {/* v4 (owner, 2026-12-07): light hero card with title, actions and KPI cards. */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Production</span>
+              {/* Was: "Batch Management" / "Monitor and control production batch serialization across global factories." */}
+              <h1>Batches</h1>
+              <p>Every production lot, with its manufacturing and expiry dates.</p>
+            </div>
+            <div className="ph-a">
+              {/* v4: Export moved here from the toolbar (same handler, same count). */}
+              <button type="button" className="btn2" onClick={handleExportXlsx} title={`Export ${filteredBatches.length} filtered batch(es) to XLSX`}>
+                <Download /> <span>Export XLSX ({filteredBatches.length})</span>
+              </button>
+              <button type="button" className="btn" onClick={() => setLocation("/production/batches/new")}>
+                <Plus /> Add batch
+              </button>
+            </div>
           </div>
-          <div className="ph-a">
-            <button type="button" className="btn" onClick={() => setLocation("/production/batches/new")}>
-              <Plus /> Add batch
-            </button>
-          </div>
+
+          <section className="kpis" aria-label="Overview">
+            {kpis.map((k) => (
+              <div className="kpi" key={k.label}>
+                <i className="ki" aria-hidden="true"><k.icon /></i>
+                <span>{k.label}</span>
+                {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b className={k.label === "Activated" ? "ok" : undefined}>{fmt.format(k.value)}</b>}
+                <small title={k.note}>{isLoading ? <>&nbsp;</> : k.note}</small>
+                {k.bar !== undefined && !isLoading && <span className="kbar" aria-hidden="true"><i style={{ width: `${k.bar}%` }} /></span>}
+              </div>
+            ))}
+          </section>
         </div>
       </header>
 
       <section className="body ent">
-        <section className="kpis" aria-label="Overview">
-          {kpis.map((k) => (
-            <div className="kpi" key={k.label}>
-              <span>{k.label}</span>
-              {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmt.format(k.value)}</b>}
-              <small title={k.note}>{isLoading ? <>&nbsp;</> : k.note}</small>
-            </div>
-          ))}
-        </section>
 
         <div className="tb">
           <label className="srch s3">
@@ -336,10 +348,10 @@ export default function Batches() {
               </div>
             )}
           </div>
+          {/* v4: Export XLSX moved to the hero (same button). Was here:
           <span className="sp" />
-          <button type="button" className="btn2" onClick={handleExportXlsx} title={`Export ${filteredBatches.length} filtered batch(es) to XLSX`}>
-            <Download /> <span>Export XLSX ({filteredBatches.length})</span>
-          </button>
+          <button type="button" className="btn2" onClick={handleExportXlsx}>…Export XLSX ({filteredBatches.length})</button>
+          */}
         </div>
 
         {dateFilterCount > 0 && (
