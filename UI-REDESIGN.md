@@ -23,7 +23,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **App frame v2** (light sidebar + workspace + user block, floating white sheet, top header removed on desktop) | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `a493ae2` | ⏳ not yet |
 | **Products list** | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `77a4be6` | ⏳ not yet |
 | **Design System v3: shell + Products list** (centred 1360px container, sidebar groups, KPI cards, v3 table) | ✅ `design-previews/products-shell-v3.html` (1440 + 2560) | ✅ owner, 2026-12-07 (KPI cards, sidebar groups, eyebrow, subtitle, sentence-case sidebar, real category names) | ✅ `afbad49` | ⏳ not yet (typecheck only; browser check batched at the end, owner) |
-| **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp) | ✅ | ✅ `a2649d7` | ⏳ not yet |
+| **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp); v3 look from `design-previews/products-shell-v3.html` | ✅ (v3: owner working mode, 2026-12-07, no per-page preview) | ✅ `a2649d7` → v3 `1e61c0e` | ⏳ not yet (typecheck only; browser check batched at the end) |
 | **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR) | ✅ | ✅ `c993ada` | ⏳ not yet |
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview) | ✅ | ✅ `f05ae86` | ⏳ not yet |
 | **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz) | ✅ | ✅ `7089d69` | ⏳ not yet |
@@ -133,6 +133,13 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **Products list (`products.tsx`):** "Master data" eyebrow instead of the breadcrumb (breadcrumb commented out); subtitle "Every product you print codes for, with its GTIN, MRP and packing."; 4 KPI cards from the loaded list (Products — "All companies" for masters / "In your company"; With GTIN; Marketed by; Categories with the first 3 real category names); search 380px; **Category and Marketed By filters now use the shared SelectMenu / ComboBox (they were native `<select>`)**, same values; table in one rounded box with fixed widths 44/24/13/14/5 %, initials tile when there is no logo, SKU / GTIN in mono, MRP bold, edit icon → hover chevron (same action); pagination under the box.
 - Same API, filters, sorting, pagination, row click, empty states, export (with count) and column labels.
 - **Owner to decide:** the design shows the product GST **rate** ("12% GST", field `gstRate`); the column has always shown the **company GSTIN** (or the GTIN). The code keeps the GSTIN (data binding unchanged) and shows the GTIN under it.
+
+### Design System v3: Add / Edit Product (`1e61c0e`)
+- **Opt-in v3 form styles:** new `.ari-pg.f3` block at the end of `ari-v2.css`, set on the form root. Section cards radius 14, soft number tiles (`#EEF2F8`), white inputs with v3 borders and `#646E84` placeholders, wider rail (300px; 256px at ≤1400px), sentence-case rail titles ("QR codes needed", "Editable fields") and locked-details group titles. Forms not re-skinned yet (Add batch, Generate codes) keep the v2 look; they add `f3` when their turn comes.
+- **Header:** "Add product" / "Edit product" (was "Add/Edit Product Master Data"), shorter subtitles, sentence-case buttons ("Save product", "Update product", "Back to products"). Breadcrumb kept (it is the way back to Products, with the same unsaved-changes check); its dead "Master Data" link (`href="#"`) is plain text now (old markup commented out).
+- **Native `<select>` removed (4):** Company and Marketed by → shared ComboBox (searchable); Packaging type and the weight unit → shared SelectMenu (the unit stays inside the weight field). Same values, defaults ("Piece", "g") and onChange. Marketed by still shows the current value when it is not in the list; duplicate names in the list now show once.
+- **Unchanged:** API calls, fields, zod validation, section saves and confirmations, edit locks, uploads, QR calculator, routes.
+- **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
 
 ### Commit `77a4be6`: Products list (`pages/products.tsx`)
 - New page header (breadcrumb, title, "Add product"), toolbar (search, category, Filters popover, Export XLSX), active-filter chips, flush table, empty/loading states.
@@ -806,6 +813,12 @@ Found while redesigning. Reported here for the dev team.
    - Every v2 page: content centred in the sheet on a wide window, no glow top-right, flat primary button, sticky headers still cover the full sheet width when scrolling.
    - Sidebar: groups and order as in the preview; each role sees the same items as before (Companies / Marketed by / Users only Master, Super Master, Admin; System only Super Master; plan-locked items still open "Feature Locked"); collapsed sidebar shows thin dividers instead of labels.
    - Products: KPI numbers match the list (Admin: own company only); Category and Marketed By pickers filter the same as before; sort arrows on the right for MRP / Pack; hover shows the chevron; row click and chevron open Edit; Export count matches the filtered list.
+8q. **Add / Edit Product v3** (`/products/new` and an existing product's edit, at 1366×768 and 1440; as Super Master, Master and Admin):
+   - Company (masters only) and Marketed by open a searchable list; picking one fills the field, Company GST updates; submitting empty still shows the red errors.
+   - Packaging type and weight unit pickers show the same options; defaults are "Piece" and "g"; the unit menu opens below the weight field and is not cut off.
+   - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
+   - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
+   - Add batch and Generate codes forms look unchanged (still v2).
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -846,3 +859,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-29 | `20e00cb` + next | Profile redesign (frame v2): same form, fields, validation and API; plan card only for company users with a plan; `/profile` added to AppLayout v2 pages |
 | 2026-11-29 | `ded4fde` | Settings redesign (redo; earlier commits were never pushed and lost): same 10 settings, hooks and API; 5 numbered groups with All users / This browser only tags; SelectMenu instead of native select; lock state for non-Super Master |
 | 2026-12-07 | `afbad49` | Design System v3: centred 1360px shell, sidebar groups (sentence case), flat primary button, glow and reversed sort arrows removed; Products list with KPI cards, eyebrow, v3 table, shared pickers instead of native selects; JetBrains Mono loaded |
+| 2026-12-07 | `1e61c0e` | Design System v3: Add / Edit Product (opt-in `.f3` form styles, sentence-case header, 4 native selects → shared ComboBox / SelectMenu) |
