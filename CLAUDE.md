@@ -41,8 +41,13 @@ Read this file and `UI-REDESIGN.md` before doing anything in this repo.
 - Mapping Code page is monitoring only (in-admin mapping is removed).
 - More decisions per page are in `UI-REDESIGN.md`.
 
-## What is next (order)
-1. **Settings** (`pages/settings.tsx`): design in `design-previews/admin-pages-v2.html` → Settings. Its code was written earlier but never pushed and is lost, so it must be redone.
+## What is next (order) — updated 2026-12-07 for Design System v3
+Owner handoff `CLAUDE-CODE-HANDOFF.md` (Design System v3) is the look for every page; preview `design-previews/products-shell-v3.html`.
+0. Done: v3 shell + Products list (browser check still pending). Settings was redone and pushed (`ded4fde`); the old `settings-redesign.patch` is obsolete (it does not apply).
+1. Re-skin the other v2 pages to v3, in this order: Add / Edit Product, Batches + Add Batch, Generate Codes list + form, Mapping Code, Customer Scan, Reports, Profile, Settings.
+2. Then the old pages below (restyle their v2 previews to v3 first):
+Old list (kept for reference):
+1. ~~Settings~~ (done, `ded4fde`)
 2. Marketed By (`pages/marketed-by.tsx`): `design-previews/marketed-by-v2.html`
 3. System (`pages/system.tsx`): `design-previews/admin-pages-v2.html` → System
 4. Users (`pages/users.tsx`, `pages/new-user.tsx`): admin-pages preview → Users

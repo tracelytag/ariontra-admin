@@ -22,6 +22,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | App Shell: Sidebar | ✅ [preview](https://claude.ai/artifact/AMKgjHVEGWnZwy6wTXHbLy) | ✅ | ✅ `f62f1af` → replaced by frame v2 | ⏳ not yet |
 | **App frame v2** (light sidebar + workspace + user block, floating white sheet, top header removed on desktop) | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `a493ae2` | ⏳ not yet |
 | **Products list** | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `77a4be6` | ⏳ not yet |
+| **Design System v3: shell + Products list** (centred 1360px container, sidebar groups, KPI cards, v3 table) | ✅ `design-previews/products-shell-v3.html` (1440 + 2560) | ✅ owner, 2026-12-07 (KPI cards, sidebar groups, eyebrow, subtitle, sentence-case sidebar, real category names) | ✅ `afbad49` | ⏳ not yet (typecheck only; browser check batched at the end, owner) |
 | **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp) | ✅ | ✅ `a2649d7` | ⏳ not yet |
 | **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR) | ✅ | ✅ `c993ada` | ⏳ not yet |
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview) | ✅ | ✅ `f05ae86` | ⏳ not yet |
@@ -120,6 +121,18 @@ Behaviour kept as before: password login, OTP, passkey, device flow, forgot pass
 - Hidden (commented out, not deleted): the `v2.4` version tag.
 - Old `sidebar-redesign.css` (from `f62f1af`) deleted; its rules are replaced by `ari-v2.css`.
 - Impersonation banner: unchanged (on hold).
+
+### Design System v3: shell + Products list (`afbad49`)
+Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarchy, mixed sort arrows, button glow, sheet smudge). Handoff: `CLAUDE-CODE-HANDOFF.md` (owner's Downloads); preview `design-previews/products-shell-v3.html`.
+- **Shell (all v2 pages, `ari-v2.css` v3 block + `AppLayout.tsx`):**
+  - Canvas `#EEF2F8`, sheet radius 18 / 12px gap / soft shadow. Page header, body and footer keep full width (so the sticky header still covers the sheet) but their content sits in a centred **1360px** column (padding `max(40px, (100% - 1360px)/2 + 40px)`).
+  - Sheet glow hidden (CSS commented out). Primary button flat (no shadow). Sort arrow always right of the label (the right-aligned columns had it on the left).
+  - Sidebar: same items and the same role / module / plan rules, now in groups — Dashboard · **Master data** (Products, Companies, Marketed by, Users, Locations) · **Production** (Batches, Generate codes, Mapping code, Customer scan, Summary, Reports) · **Account** (Profile, Settings, System, Support). Labels in sentence case ("Marketed by", "Generate codes", "Mapping code", "Customer scan"). Company card kept (restyled). User block shows "Admin · Company". Mobile menu unchanged (labels follow).
+  - JetBrains Mono added to the Google Fonts link in `index.html` (SKU / GTIN; it was not loaded before).
+  - Not done yet: the other pages keep their breadcrumbs and old table style until each is re-skinned (order in `CLAUDE.md`).
+- **Products list (`products.tsx`):** "Master data" eyebrow instead of the breadcrumb (breadcrumb commented out); subtitle "Every product you print codes for, with its GTIN, MRP and packing."; 4 KPI cards from the loaded list (Products — "All companies" for masters / "In your company"; With GTIN; Marketed by; Categories with the first 3 real category names); search 380px; **Category and Marketed By filters now use the shared SelectMenu / ComboBox (they were native `<select>`)**, same values; table in one rounded box with fixed widths 44/24/13/14/5 %, initials tile when there is no logo, SKU / GTIN in mono, MRP bold, edit icon → hover chevron (same action); pagination under the box.
+- Same API, filters, sorting, pagination, row click, empty states, export (with count) and column labels.
+- **Owner to decide:** the design shows the product GST **rate** ("12% GST", field `gstRate`); the column has always shown the **company GSTIN** (or the GTIN). The code keeps the GSTIN (data binding unchanged) and shows the GTIN under it.
 
 ### Commit `77a4be6`: Products list (`pages/products.tsx`)
 - New page header (breadcrumb, title, "Add product"), toolbar (search, category, Filters popover, Export XLSX), active-filter chips, flush table, empty/loading states.
@@ -789,6 +802,10 @@ Found while redesigning. Reported here for the dev team.
    - "This browser only" switches (dev options, SSO, recent serialization) change only this browser; another browser still sees the old value.
    - Confirmations: pick 3 times, open Edit Product, save a section and confirm 3 times; the menu opens below the box and stays on the page.
    - As master / admin / manager: the lock empty state shows and no switches.
+8p. **Design System v3 shell + Products** (at 1366, 1440 and ~2560 wide; as Super Master and as Admin):
+   - Every v2 page: content centred in the sheet on a wide window, no glow top-right, flat primary button, sticky headers still cover the full sheet width when scrolling.
+   - Sidebar: groups and order as in the preview; each role sees the same items as before (Companies / Marketed by / Users only Master, Super Master, Admin; System only Super Master; plan-locked items still open "Feature Locked"); collapsed sidebar shows thin dividers instead of labels.
+   - Products: KPI numbers match the list (Admin: own company only); Category and Marketed By pickers filter the same as before; sort arrows on the right for MRP / Pack; hover shows the chevron; row click and chevron open Edit; Export count matches the filtered list.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -828,3 +845,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-29 | (docs) | Users, Locations, Profile, Settings, System, Support: findings, one design preview, backend items (env leak, per-browser login settings, unused API key, widget scans); code not changed |
 | 2026-11-29 | `20e00cb` + next | Profile redesign (frame v2): same form, fields, validation and API; plan card only for company users with a plan; `/profile` added to AppLayout v2 pages |
 | 2026-11-29 | `ded4fde` | Settings redesign (redo; earlier commits were never pushed and lost): same 10 settings, hooks and API; 5 numbered groups with All users / This browser only tags; SelectMenu instead of native select; lock state for non-Super Master |
+| 2026-12-07 | `afbad49` | Design System v3: centred 1360px shell, sidebar groups (sentence case), flat primary button, glow and reversed sort arrows removed; Products list with KPI cards, eyebrow, v3 table, shared pickers instead of native selects; JetBrains Mono loaded |
