@@ -53,9 +53,12 @@
 
 
 .ari-v2 .sheet-sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+/* v3 (owner): sheet glow removed (palette rule: no glows). Kept for reference:
 .ari-v2 .glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(70px)}
 .ari-v2 .glow.a{width:420px;height:260px;right:-120px;top:-150px;background:#86E2D8;opacity:.35}
 .ari-v2 .glow.b{width:300px;height:200px;right:220px;top:-160px;background:#9CCFE0;opacity:.25}
+*/
+.ari-v2 .glow{display:none}
 .ari-pg .ph{position:relative;z-index:1;padding:26px 36px 22px}
 .ari-pg .bc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:10px}
 .ari-pg .bc a{color:var(--muted);text-decoration:none}
@@ -166,7 +169,7 @@
 .ari-pg .srt:hover svg{color:var(--muted)}
 .ari-pg .srt.on{color:var(--navy)}
 .ari-pg .srt.on svg{color:var(--int)}
-.ari-pg th.r .srt{flex-direction:row-reverse}
+/* v3: sort arrow always to the right of the label. Was: .ari-pg th.r .srt{flex-direction:row-reverse} */
 .ari-pg .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ari-pg .nm{display:flex;align-items:center;gap:12px}
 .ari-pg .nm>div{display:grid;gap:2px}
@@ -809,3 +812,79 @@
 .ari-pg .tgr .tbp{flex:none}
 .ari-pg .tbp.sm .pkm{min-width:100%}
 .ari-pg .empty.bx{background:#fff;border:1px solid var(--line);border-radius:16px}
+
+/* ======================================================================
+   Design System v3 (owner, 2026-12-07) — design-previews/products-shell-v3.html
+   Shell rules apply to every v2 page; Products-only parts use v3 classes.
+   ====================================================================== */
+/* Canvas + sheet */
+.ari-v2{--bg:#EEF2F8;--muted:#646E84;--ph:#646E84}
+@media (min-width:768px){
+ .ari-v2 .main{padding:12px 12px 12px 0}
+ .ari-v2 .sheet{border-radius:18px;box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14)}
+ /* Centred content: header / body / footer keep full width (sticky header background), content sits in a 1360px column */
+ .ari-pg .ph,.ari-pg .body,.ari-pg .foot{padding-left:max(40px,calc((100% - 1360px) / 2 + 40px));padding-right:max(40px,calc((100% - 1360px) / 2 + 40px))}
+ .ari-pg .ph{padding-top:36px}
+}
+.ari-pg .flay{max-width:none}
+.ari-pg .ph h1{font-size:28px;letter-spacing:-.02em}
+/* Eyebrow (top-level pages, instead of a breadcrumb) */
+.ari-pg .eb{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--int)}
+/* Primary button: flat, no glow */
+.ari-pg .btn{box-shadow:none}
+.ari-pg .btn2{border-color:#DDE3EC;font-weight:500}
+.ari-pg .btn2:hover{border-color:#BFC9DA;background:#FAFBFD}
+
+/* Sidebar groups */
+.ari-v2 .sb{width:248px}
+.ari-v2 .nav.grp{gap:18px;padding-top:14px}
+.ari-v2 .nav.grp .list+.list{padding-top:0}
+.ari-v2 .nav.grp .list+.list::before{display:none}
+.ari-v2 .grp-l{padding:0 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#646E84;white-space:nowrap}
+.ari-v2 .ni{color:#3E4A62}
+.ari-v2 .ni.on::before{display:none}
+.ari-v2.collapsed .nav.grp{gap:8px}
+.ari-v2.collapsed .grp-l{display:block;height:1px;padding:0;margin:4px 14px 6px;overflow:hidden;color:transparent;background:rgba(7,26,56,.08)}
+.ari-v2 .me .mt span{color:#55607A;font-weight:400;font-size:11.5px;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ari-v2 .ws,.ari-v2 .me{background:rgba(255,255,255,.6);border-color:rgba(7,26,56,.06)}
+@media (max-width:1400px){.ari-v2 .sb{width:236px}}
+
+/* KPI cards */
+.ari-pg .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 28px}
+.ari-pg .kpi{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:14px;background:#F5F7FB}
+.ari-pg .kpi>span{font-size:12.5px;font-weight:500;color:#55607A}
+.ari-pg .kpi>b{font-size:24px;font-weight:650;letter-spacing:-.02em;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.2}
+.ari-pg .kpi>small{font-size:12px;color:#646E84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Toolbar */
+.ari-pg .tb .srch.s3{flex:0 1 380px;border-color:#DDE3EC}
+.ari-pg .tb .srch.s3 input::placeholder{font-size:13.5px;color:#646E84}
+.ari-pg .tbp.cat{width:auto;min-width:170px}
+.ari-pg .tbp.cat .pkm{min-width:220px}
+
+/* Table v3: one rounded box, fixed columns, arrow right of label */
+.ari-pg .tw3{margin-top:14px;border:1px solid #E3E8EF;border-radius:14px;overflow-x:auto;background:#fff}
+.ari-pg .tbl3{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
+.ari-pg .tbl3 th{position:static;height:42px;padding:0 20px;background:#F7F9FC;border:0;border-bottom:1px solid #E3E8EF;border-radius:0;font-size:12px;font-weight:600;letter-spacing:0;color:#55607A;text-align:left;white-space:nowrap}
+.ari-pg .tbl3 th:first-child,.ari-pg .tbl3 th:last-child{border-left:0;border-right:0;border-radius:0}
+.ari-pg .tbl3 th.r{text-align:right}
+.ari-pg .tbl3 th.r .srt{justify-content:flex-end}
+.ari-pg .tbl3 td{height:60px;padding:0 20px;border-bottom:1px solid #EEF1F5;color:#17233C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ari-pg .tbl3 tbody tr:last-child td{border-bottom:0}
+.ari-pg .tbl3 tbody tr.rw:hover{background:#F7F9FC}
+.ari-pg .tbl3 td.r{font-variant-numeric:tabular-nums}
+.ari-pg .tbl3 td.mrp{font-weight:600;color:var(--navy)}
+.ari-pg .tbl3 td.pkc{color:#3E4A62}
+.ari-pg .tbl3 td.go-c{padding:0 16px 0 0;text-align:right}
+.ari-pg .tbl3 .srt.on svg{color:var(--int)}
+.ari-pg .ini{width:36px;height:36px;border-radius:10px;background:#EEF2F8;color:var(--navy);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.ari-pg .tbl3 .nm .lg{border-radius:10px}
+.ari-pg .tbl3 .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ari-pg .tbl3 .nm .sku,.ari-pg .two-l i{font-family:var(--mono);font-size:11.5px;font-weight:500;font-style:normal;color:#646E84}
+.ari-pg .two-l{display:grid;gap:2px}
+.ari-pg .two-l>span,.ari-pg .two-l>i{overflow:hidden;text-overflow:ellipsis}
+.ari-pg .go{display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--int);opacity:.45;cursor:pointer;transition:opacity .15s,background .15s}
+.ari-pg .go svg{width:16px;height:16px}
+.ari-pg tr.rw:hover .go,.ari-pg .go:focus-visible{opacity:1}
+.ari-pg .go:hover{background:#EEF2F8}
+.ari-pg .tw3+.pgr{padding-top:14px}

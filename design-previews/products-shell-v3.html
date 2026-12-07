@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIONTRA admin — Design System v3 preview: Products + shell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;-webkit-font-smoothing:antialiased}
+a{color:#056B69}a:hover{color:#06807E}
+.nv:hover{background:rgba(255,255,255,.7);color:#071A38}
+.rw:hover{background:#F7F9FC}
+.rw:hover .go{opacity:1}
+.bt2:hover{border-color:#BFC9DA;background:#FAFBFD}
+.bt1:hover{background:#06807E}
+.pg:hover{border-color:#BFC9DA}
+input::placeholder{color:#646E84}
+</style>
+</head>
+<body>
+<!-- Static preview. Open from the repo folder design-previews/ so the logo path resolves. Resize the window: 1440px laptop and 2560px wide monitor must both look balanced. -->
+<div style="font-family: Inter, system-ui, sans-serif; font-feature-settings: 'cv11','ss01'; background: #EEF2F8; color: #17233C; min-height: 1120px; display: flex; flex-wrap: wrap; box-sizing: border-box">
+
+<aside style="flex: 0 0 248px; box-sizing: border-box; padding: 20px 14px 16px; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 0 10px">
+    <img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA" style="height: 30px; width: auto">
+    <button aria-label="Collapse sidebar" style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #646E84; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
+  </div>
+
+  <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 18px; flex: 1">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="padding: 0 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #646E84">Master data</span>
+      <a class="nv" href="#" aria-current="page" style="position: relative; display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; background: #FFFFFF; color: #071A38; font-size: 13.5px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgba(7,26,56,.06), 0 2px 8px -2px rgba(7,26,56,.08)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#079F9D" stroke-width="1.75" aria-hidden="true"><path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/></svg>Products</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>Companies</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></svg>Marketed by</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Users</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Locations</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="padding: 0 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #646E84">Production</span>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z"/><path d="m22 17.6-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6M22 12.6l-9.2 4.2a2 2 0 0 1-1.6 0L2 12.6"/></svg>Batches</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M12 16v5M16 12h5"/></svg>Generate codes</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Mapping code</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10"/></svg>Customer scan</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1M3.3 7 12 12l8.7-5M12 22V12"/></svg>Summary</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg>Reports</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="padding: 0 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #646E84">Account</span>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</a>
+      <a class="nv" href="#" style="display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 10px; color: #3E4A62; font-size: 13.5px; font-weight: 500; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Support</a>
+    </div>
+  </nav>
+
+  <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.6); border: 1px solid rgba(7,26,56,.06); text-decoration: none">
+    <span style="width: 34px; height: 34px; border-radius: 50%; background: #071A38; color: #FFFFFF; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">PA</span>
+    <span style="flex: 1; display: grid; line-height: 1.3; min-width: 0"><b style="font-size: 13px; font-weight: 600; color: #071A38">Parth1</b><span style="font-size: 11.5px; color: #55607A">Admin · Pd&#39;s LTD</span></span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#646E84" stroke-width="1.75" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+  </a>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 12px 12px 12px 0; box-sizing: border-box; display: flex">
+<div style="flex: 1; min-width: 0; background: #FFFFFF; border-radius: 18px; border: 1px solid rgba(7,26,56,.06); box-shadow: 0 1px 2px rgba(7,26,56,.04), 0 16px 40px -20px rgba(7,26,56,.14)">
+<div style="max-width: 1360px; margin: 0 auto; padding: 36px 40px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12.5px; font-weight: 600; color: #056B69">Master data</span>
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.15; font-weight: 650; letter-spacing: -.02em; color: #071A38">Products</h1>
+      <p style="margin: 0; font-size: 14px; color: #55607A">Every product you print codes for, with its GTIN, MRP and packing.</p>
+    </div>
+    <a class="bt1" href="#" style="height: 40px; padding: 0 16px; border-radius: 10px; background: #056B69; color: #FFFFFF; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add product</a>
+  </header>
+
+  <section aria-label="Overview" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+    
+      <div style="padding: 16px 18px; border-radius: 14px; background: #F5F7FB; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12.5px; color: #55607A; font-weight: 500">Products</span>
+        <b style="font-size: 24px; font-weight: 650; letter-spacing: -.02em; color: #071A38; font-variant-numeric: tabular-nums">14</b>
+        <span style="font-size: 12px; color: #646E84">In your company</span>
+      </div>
+    
+      <div style="padding: 16px 18px; border-radius: 14px; background: #F5F7FB; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12.5px; color: #55607A; font-weight: 500">With GTIN</span>
+        <b style="font-size: 24px; font-weight: 650; letter-spacing: -.02em; color: #071A38; font-variant-numeric: tabular-nums">9</b>
+        <span style="font-size: 12px; color: #646E84">GS1 codes</span>
+      </div>
+    
+      <div style="padding: 16px 18px; border-radius: 14px; background: #F5F7FB; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12.5px; color: #55607A; font-weight: 500">Marketed by</span>
+        <b style="font-size: 24px; font-weight: 650; letter-spacing: -.02em; color: #071A38; font-variant-numeric: tabular-nums">3</b>
+        <span style="font-size: 12px; color: #646E84">Brand partners used</span>
+      </div>
+    
+      <div style="padding: 16px 18px; border-radius: 14px; background: #F5F7FB; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12.5px; color: #55607A; font-weight: 500">Categories</span>
+        <b style="font-size: 24px; font-weight: 650; letter-spacing: -.02em; color: #071A38; font-variant-numeric: tabular-nums">5</b>
+        <span style="font-size: 12px; color: #646E84">Strip, bottle, sachet…</span>
+      </div>
+    
+  </section>
+
+  <section aria-label="Product list" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      <label style="flex: 0 1 380px; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px; border: 1px solid #DDE3EC; border-radius: 10px; background: #FFFFFF; box-sizing: border-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#646E84" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input aria-label="Search products" placeholder="Search name, SKU, GTIN or GST" style="flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 13.5px; color: #17233C; background: transparent">
+      </label>
+      <button class="bt2" style="height: 40px; padding: 0 12px 0 14px; border: 1px solid #DDE3EC; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: 500; color: #17233C; display: inline-flex; align-items: center; gap: 10px; cursor: pointer">All categories<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#646E84" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="bt2" style="height: 40px; padding: 0 14px; border: 1px solid #DDE3EC; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: 500; color: #17233C; display: inline-flex; align-items: center; gap: 8px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#646E84" stroke-width="1.75" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"/></svg>Filters</button>
+      <span style="flex: 1"></span>
+      <button class="bt2" style="height: 40px; padding: 0 14px; border: 1px solid #DDE3EC; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 13.5px; font-weight: 500; color: #17233C; display: inline-flex; align-items: center; gap: 8px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#646E84" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export XLSX (14)</button>
+    </div>
+
+    <div style="border: 1px solid #E3E8EF; border-radius: 14px; overflow-x: auto">
+      <table style="width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px">
+        <colgroup><col style="width: 44%"><col style="width: 24%"><col style="width: 13%"><col style="width: 14%"><col style="width: 5%"></colgroup>
+        <thead>
+          <tr style="background: #F7F9FC">
+            <th scope="col" style="text-align: left; padding: 0 20px; height: 42px; font-size: 12px; font-weight: 600; color: #55607A; border-bottom: 1px solid #E3E8EF"><button style="border: 0; background: none; padding: 0; font: inherit; color: #071A38; display: inline-flex; align-items: center; gap: 6px; cursor: pointer">Name · SKU<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#056B69" stroke-width="2" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg></button></th>
+            <th scope="col" style="text-align: left; padding: 0 20px; font-size: 12px; font-weight: 600; color: #55607A; border-bottom: 1px solid #E3E8EF"><button style="border: 0; background: none; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 6px; cursor: pointer">GST / GTIN<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A3ABB8" stroke-width="2" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button></th>
+            <th scope="col" style="text-align: right; padding: 0 20px; font-size: 12px; font-weight: 600; color: #55607A; border-bottom: 1px solid #E3E8EF"><button style="border: 0; background: none; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 6px; cursor: pointer">MRP<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A3ABB8" stroke-width="2" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button></th>
+            <th scope="col" style="text-align: right; padding: 0 20px; font-size: 12px; font-weight: 600; color: #55607A; border-bottom: 1px solid #E3E8EF"><button style="border: 0; background: none; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 6px; cursor: pointer">Pack (L1/Shipper)<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A3ABB8" stroke-width="2" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button></th>
+            <th scope="col" style="border-bottom: 1px solid #E3E8EF"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">P5</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Paracetamol 500mg Strip</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">PCM-500</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567890</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹32.50</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">10 / 120</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Paracetamol 500mg Strip" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">A2</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Amoxicillin 250mg Bottle</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">AMX-250</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567906</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹118.00</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">1 / 48</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Amoxicillin 250mg Bottle" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">VD</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Vitamin D3 60K Sachet</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">VD3-60K</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">5% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567913</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹45.00</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">4 / 200</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Vitamin D3 60K Sachet" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">C1</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Cetirizine 10mg Strip</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">CTZ-10</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567920</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹24.75</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">10 / 150</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Cetirizine 10mg Strip" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">IP</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Insulin Pen 3ml</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">INS-3ML</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">5% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567937</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹415.00</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">5 / 20</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Insulin Pen 3ml" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">OP</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">ORS Powder 21g</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">ORS-21</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">—</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹21.00</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">20 / 400</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open ORS Powder 21g" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">A5</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Azithromycin 500mg Strip</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">AZT-500</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567951</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹96.40</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">3 / 180</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Azithromycin 500mg Strip" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">CS</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Cough Syrup 100ml</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">CGH-100</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">—</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹89.00</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">1 / 60</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Cough Syrup 100ml" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">P4</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Pantoprazole 40mg Strip</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">PAN-40</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567975</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹112.00</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">10 / 150</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Pantoprazole 40mg Strip" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+            <tr class="rw" style="cursor: pointer">
+              <td style="padding: 0 20px; height: 60px; border-bottom: 1px solid #EEF1F5">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 36px; height: 36px; border-radius: 10px; background: #EEF2F8; color: #071A38; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none">M5</span>
+                  <div style="display: grid; gap: 2px; min-width: 0"><b style="font-weight: 600; color: #071A38">Metformin 500mg Strip</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">MTF-500</span></div>
+                </div>
+              </td>
+              <td style="padding: 0 20px; border-bottom: 1px solid #EEF1F5"><div style="display: grid; gap: 2px"><span style="color: #17233C">12% GST</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #646E84">8901234567982</span></div></td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #071A38; border-bottom: 1px solid #EEF1F5">₹38.90</td>
+              <td style="padding: 0 20px; text-align: right; font-variant-numeric: tabular-nums; color: #3E4A62; border-bottom: 1px solid #EEF1F5">15 / 180</td>
+              <td style="padding: 0 16px 0 0; text-align: right; border-bottom: 1px solid #EEF1F5"><a class="go" href="#" aria-label="Open Metformin 500mg Strip" style="opacity: .45; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #056B69"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></td>
+            </tr>
+          
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: #55607A">
+      <span>Showing <b style="color: #17233C; font-weight: 600">1–10</b> of <b style="color: #17233C; font-weight: 600">14</b> products</span>
+      <div style="display: flex; gap: 4px">
+        <button class="pg" aria-label="Previous page" disabled style="width: 34px; height: 34px; border: 1px solid #E3E8EF; border-radius: 9px; background: #FFFFFF; color: #A3ABB8; display: grid; place-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button aria-current="page" style="width: 34px; height: 34px; border: 0; border-radius: 9px; background: #071A38; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600">1</button>
+        <button class="pg" style="width: 34px; height: 34px; border: 1px solid #E3E8EF; border-radius: 9px; background: #FFFFFF; color: #17233C; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">2</button>
+        <button class="pg" aria-label="Next page" style="width: 34px; height: 34px; border: 1px solid #E3E8EF; border-radius: 9px; background: #FFFFFF; color: #17233C; display: grid; place-items: center; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

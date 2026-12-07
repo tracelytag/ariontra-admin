@@ -103,9 +103,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard, module: "dashboard" },
     { title: "Products", href: "/products", icon: Package, module: "products" },
     { title: "Batches", href: "/production/batches", icon: Layers, module: "batches" },
-    { title: "Generate Codes", href: "/production/codes", icon: QrCode, module: "generate_codes" },
-    ...(!hideMappingCode ? [{ title: "Mapping Code", href: "/mapping-code", icon: LinkIcon, module: "mapping_code" }] : []),
-    { title: "Customer Scan", href: "/customer-scan", icon: ScanBarcode, module: "customer_scan" },
+    { title: "Generate codes", href: "/production/codes", icon: QrCode, module: "generate_codes" },
+    ...(!hideMappingCode ? [{ title: "Mapping code", href: "/mapping-code", icon: LinkIcon, module: "mapping_code" }] : []),
+    { title: "Customer scan", href: "/customer-scan", icon: ScanBarcode, module: "customer_scan" },
     { title: "Summary", href: "/production/summary", icon: PackageCheck, module: "summary" },
     { title: "Reports", href: "/reports", icon: BarChart3, module: "reports" },
   ].filter(item => userModules.includes(item.module));
@@ -113,7 +113,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const bottomNavigation = [
     ...(isMasterOrAdmin ? [
       { title: "Companies", href: "/companies", icon: Building2, module: "companies" },
-      { title: "Marketed By", href: "/marketed-by", icon: Briefcase, module: "companies" },
+      { title: "Marketed by", href: "/marketed-by", icon: Briefcase, module: "companies" },
     ] : []),
     // Owner 2026-11-28: only Super Master, Master and Admin manage users (API enforces it too)
     ...(isMasterOrAdmin ? [{ title: "Users", href: "/users", icon: Users, module: "users" }] : []),
@@ -123,6 +123,63 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     ...(user.role === "super_master" ? [{ title: "System", href: "/system", icon: Terminal }] : []),
     { title: "Support", href: "/support", icon: HelpCircle },
   ].filter(item => !item.module || userModules.includes(item.module));
+
+  // Design System v3 (owner, 2026-12-07): desktop sidebar shows the SAME items, grouped and re-ordered.
+  // Which items exist, and the plan lock on the "navigation" items, are unchanged (computed above).
+  type NavItem = { title: string; href: string; icon: React.ComponentType<{ className?: string }>; module?: string; gated: boolean };
+  const allNavItems: NavItem[] = [
+    ...navigation.map((i) => ({ ...i, gated: true })),
+    ...bottomNavigation.map((i) => ({ ...i, gated: false })),
+  ];
+  const navGroups = ([
+    [null, ["/dashboard"]],
+    ["Master data", ["/products", "/companies", "/marketed-by", "/users", "/locations"]],
+    ["Production", ["/production/batches", "/production/codes", "/mapping-code", "/customer-scan", "/production/summary", "/reports"]],
+    ["Account", ["/profile", "/settings", "/system", "/support"]],
+  ] as [string | null, string[]][])
+    .map(([label, hrefs]) => ({
+      label,
+      items: hrefs.map((h) => allNavItems.find((i) => i.href === h)).filter((i): i is NavItem => Boolean(i)),
+    }))
+    .filter((g) => g.items.length > 0);
+  const ROLE_NAME: Record<string, string> = { super_master: "Super Master", master: "Master", admin: "Admin", client_admin: "Manager", operator: "Operator" };
+
+  const renderNavItem = (item: NavItem) => {
+    const isActive = location === item.href || location.startsWith(item.href + "/");
+    if (item.gated) {
+      const required = getRequiredPlan(item.href);
+      const allowed = isPlanSufficient(required, currentPlan) || userModules.includes(item.module as string);
+      if (!allowed) {
+        return (
+          <button
+            key={item.href}
+            onClick={() => {
+              setRequiredTier(required);
+              setUpgradeModalOpen(true);
+            }}
+            className="ni locked"
+            title={isCollapsed ? `${item.title} (Requires ${required.toUpperCase()})` : undefined}
+          >
+            <item.icon />
+            <span className="lbl">{item.title}</span>
+            {!isCollapsed && <Lock className="lk" />}
+          </button>
+        );
+      }
+    }
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={cn("ni", isActive && "on")}
+        aria-current={isActive ? "page" : undefined}
+        title={isCollapsed ? item.title : undefined}
+      >
+        <item.icon />
+        <span className="lbl">{item.title}</span>
+      </Link>
+    );
+  };
 
 
   const toggleSidebar = () => {
@@ -159,63 +216,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </span>
         </div>
 
-        <nav className="nav">
-          <div className="list">
-            {navigation.map((item, i) => {
-              const isActive = location === item.href || location.startsWith(item.href + "/");
-              const required = getRequiredPlan(item.href);
-              const allowed = isPlanSufficient(required, currentPlan) || userModules.includes(item.module);
-
-              if (!allowed) {
-                return (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      setRequiredTier(required);
-                      setUpgradeModalOpen(true);
-                    }}
-                    className="ni locked"
-                    title={isCollapsed ? `${item.title} (Requires ${required.toUpperCase()})` : undefined}
-                  >
-                    <item.icon />
-                    <span className="lbl">{item.title}</span>
-                    {!isCollapsed && <Lock className="lk" />}
-                  </button>
-                );
-              }
-
-              return (
-                <Link
-                  key={i}
-                  href={item.href}
-                  className={cn("ni", isActive && "on")}
-                  aria-current={isActive ? "page" : undefined}
-                  title={isCollapsed ? item.title : undefined}
-                >
-                  <item.icon />
-                  <span className="lbl">{item.title}</span>
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="list">
-            {bottomNavigation.map((item, i) => {
-              const isActive = location === item.href || location.startsWith(item.href + "/");
-              return (
-                <Link
-                  key={i}
-                  href={item.href}
-                  className={cn("ni", isActive && "on")}
-                  aria-current={isActive ? "page" : undefined}
-                  title={isCollapsed ? item.title : undefined}
-                >
-                  <item.icon />
-                  <span className="lbl">{item.title}</span>
-                </Link>
-              );
-            })}
-          </div>
+        {/* v3: groups (Dashboard · Master data · Production · Account). The v2 two-list markup was replaced; same items and rules. */}
+        <nav className="nav grp">
+          {navGroups.map((g) => (
+            <div className="list" key={g.label ?? "top"}>
+              {g.label && <span className="grp-l">{g.label}</span>}
+              {g.items.map(renderNavItem)}
+            </div>
+          ))}
         </nav>
 
         {/* User block — moved here from the old top header (same profile link + logout) */}
@@ -224,7 +232,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <span className="av">{user.username.substring(0, 2).toUpperCase()}</span>
             <span className="mt">
               <b>{user.username}</b>
-              <span>{user.role === "client_admin" ? "manager" : user.role.replace("_", " ")}</span>
+              <span>{ROLE_NAME[user.role] || user.role.replace("_", " ")}{user.companyName ? ` · ${user.companyName}` : ""}</span>
             </span>
           </Link>
           <button type="button" className="lo" onClick={handleLogout} title="Log out" aria-label="Log out">

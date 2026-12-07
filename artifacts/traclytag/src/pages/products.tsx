@@ -60,6 +60,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 
 const productSchema = z.object({
   skuId: z.string().min(1, "SKU ID required"),
@@ -379,6 +380,19 @@ export default function Products() {
     </th>
   );
   const fmt = new Intl.NumberFormat("en-IN");
+  // v3 KPI cards (owner, 2026-12-07): counts from the products already loaded; no new API.
+  const withGtinCount = products.filter((p: any) => p.gtin && String(p.gtin).trim()).length;
+  const categoryNote = availableCategories.length
+    ? availableCategories.slice(0, 3).join(", ") + (availableCategories.length > 3 ? "…" : "")
+    : "None yet";
+  const kpis = [
+    { label: "Products", value: products.length, note: isMaster ? "All companies" : "In your company" },
+    { label: "With GTIN", value: withGtinCount, note: "GS1 codes" },
+    { label: "Marketed by", value: availableMarketedBy.length, note: "Brand partners used" },
+    { label: "Categories", value: availableCategories.length, note: categoryNote },
+  ];
+  const initials = (name: string) =>
+    name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "-";
   const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
@@ -387,15 +401,19 @@ export default function Products() {
       <span className="glow b" aria-hidden="true"></span>
 
       <header className="ph ent">
+        {/* v3: eyebrow instead of the breadcrumb (owner, 2026-12-07). Was:
         <nav className="bc" aria-label="Breadcrumb">
           <a href="#">Master Data</a>
           <ChevronRight />
           <span>Products</span>
         </nav>
+        */}
         <div className="ph-r">
           <div>
+            <span className="eb">Master data</span>
             <h1>Products</h1>
-            <p>Manage product master data and GS1 compliance parameters.</p>
+            {/* Was: "Manage product master data and GS1 compliance parameters." */}
+            <p>Every product you print codes for, with its GTIN, MRP and packing.</p>
           </div>
           <div className="ph-a">
             <button type="button" className="btn" onClick={() => setLocation("/products/new")}>
@@ -406,8 +424,18 @@ export default function Products() {
       </header>
 
       <section className="body ent">
+        <section className="kpis" aria-label="Overview">
+          {kpis.map((k) => (
+            <div className="kpi" key={k.label}>
+              <span>{k.label}</span>
+              {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{fmt.format(k.value)}</b>}
+              <small title={k.note}>{isLoading ? "\u00a0" : k.note}</small>
+            </div>
+          ))}
+        </section>
+
         <div className="tb">
-          <label className="srch">
+          <label className="srch s3">
             <Search />
             <input
               type="text"
@@ -416,27 +444,25 @@ export default function Products() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by SKU, Name, GTIN or GST..."
+              placeholder="Search name, SKU, GTIN or GST"
               aria-label="Search products"
             />
           </label>
-          <div className="sel">
-            <select
+          {/* Native <select> replaced by the shared SelectMenu (same values: "All Categories" / category name). */}
+          <div className="tbp sm cat">
+            <SelectMenu
+              ariaLabel="Category"
+              placeholder="All categories"
               value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
+              onChange={(v) => {
+                setCategory(v);
                 setPage(1);
               }}
-              aria-label="Category"
-            >
-              <option value="All Categories">All Categories</option>
-              {availableCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            <ChevronDown />
+              options={[
+                { value: "All Categories", label: "All categories", isAll: true },
+                ...availableCategories.map((cat) => ({ value: cat, label: cat })),
+              ]}
+            />
           </div>
           <div className="pop" ref={popRef}>
             <button
@@ -452,18 +478,21 @@ export default function Products() {
               <div className="popm" role="dialog" aria-label="Advanced filters">
                 <h4>Advanced filters</h4>
                 <div className="fld">
-                  <label htmlFor="flt-mb">Marketed By</label>
-                  <div className="sel">
-                    <select id="flt-mb" value={filterMarketedBy} onChange={(e) => { setFilterMarketedBy(e.target.value); setPage(1); }}>
-                      <option value="All">All Marketed Entities</option>
-                      {availableMarketedBy.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown />
-                  </div>
+                  <label>Marketed By</label>
+                  {/* Native <select> replaced by the shared ComboBox (same values: "All" / marketed-by name). */}
+                  <ComboBox
+                    ariaLabel="Marketed By"
+                    placeholder="All Marketed Entities"
+                    searchPlaceholder="Search marketed by..."
+                    countNoun="entities"
+                    countNounOne="entity"
+                    value={filterMarketedBy}
+                    onChange={(v) => { setFilterMarketedBy(v); setPage(1); }}
+                    options={[
+                      { value: "All", label: "All Marketed Entities", isAll: true },
+                      ...[...availableMarketedBy].sort((a, b) => a.localeCompare(b)).map((m) => ({ value: m, label: m })),
+                    ]}
+                  />
                 </div>
                 <div className="two">
                   <div className="fld">
@@ -522,15 +551,22 @@ export default function Products() {
           </div>
         )}
 
-        <div className="tw">
-          <table className="tbl">
+        <div className="tw3">
+          <table className="tbl tbl3">
+            <colgroup>
+              <col style={{ width: "44%" }} />
+              <col style={{ width: "24%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "5%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <SortHead k="name" label="Name · SKU" />
                 <SortHead k="gst" label="GST / GTIN" />
                 <SortHead k="mrp" label="MRP" right />
                 <SortHead k="shipperSize" label="Pack (L1/Shipper)" right />
-                <th className="r"><span className="vh">Actions</span></th>
+                <th><span className="vh">Open</span></th>
               </tr>
             </thead>
             <tbody>
@@ -568,28 +604,33 @@ export default function Products() {
                 </tr>
               ) : (
                 pageRows.map((product: any) => {
-                  const displayGstGtin = gstOf(product) || product.gtin || "-";
+                  // Same data as before (company GSTIN, product GTIN); v3 shows them on two lines.
+                  const gst = gstOf(product);
                   const open = () => setLocation(`/products/${product.id}/edit`);
                   return (
                     <tr key={product.id} className="rw" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
                       <td>
                         <div className="nm">
-                          {product.productLogoUrl && <img className="lg" src={product.productLogoUrl} alt="" />}
+                          {product.productLogoUrl ? <img className="lg" src={product.productLogoUrl} alt="" /> : <span className="ini" aria-hidden="true">{initials(product.name)}</span>}
                           <div>
                             <b>{product.name}</b>
                             <span className="sku">{product.skuId}</span>
                           </div>
                         </div>
                       </td>
-                      <td><span className="mono">{displayGstGtin}</span></td>
-                      <td className="r">₹{inr.format(Number(product.mrp))}</td>
-                      <td className="r"><span className="pk">{fmt.format(product.l1Size ?? 0)}<i>/</i>{fmt.format(product.shipperSize ?? 0)}</span></td>
                       <td>
-                        <div className="ra">
-                          <button type="button" className="ib" title="Edit product" aria-label={`Edit ${product.name}`} onClick={(e) => { e.stopPropagation(); open(); }}>
-                            <Edit />
-                          </button>
+                        <div className="two-l">
+                          <span>{gst || product.gtin || "—"}</span>
+                          {gst && <i>{product.gtin || "—"}</i>}
                         </div>
+                      </td>
+                      <td className="r mrp">₹{inr.format(Number(product.mrp))}</td>
+                      <td className="r pkc"><span className="pk">{fmt.format(product.l1Size ?? 0)}<i>/</i>{fmt.format(product.shipperSize ?? 0)}</span></td>
+                      <td className="go-c">
+                        {/* v3: the edit-icon button became a chevron that shows on hover (same action: open Edit). */}
+                        <button type="button" className="go" title="Edit product" aria-label={`Edit ${product.name}`} onClick={(e) => { e.stopPropagation(); open(); }}>
+                          <ChevronRight />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -597,6 +638,7 @@ export default function Products() {
               )}
             </tbody>
           </table>
+        </div>
 
           {!isLoading && filteredProducts.length > 0 && (
             <div className="pgr">
@@ -614,7 +656,6 @@ export default function Products() {
               </div>
             </div>
           )}
-        </div>
       </section>
 
       {/* Technical footnote (static text: "System Status: Optimal", "Last Sync: 2m ago", "© 2026 TracelyTag Systems Inc.") — hidden in redesign.
