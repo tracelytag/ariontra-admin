@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIONTRA admin — Premium preview (v4): Products</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<!-- Static preview. Open from design-previews/ so the logo path resolves. Check at 1366x768, 1440 and ~2560 wide.
+     Uses only data the Products page already loads: name, SKU, logo, GTIN, company GSTIN, MRP, category, marketed by,
+     packing ratio (QR per shipper, shippers per pallet). Colours: locked ARIONTRA palette v1.1, no gradients, no glows. -->
+<style>
+:root{--navy:#071A38;--navy2:#103158;--ink:#17233C;--body:#55607A;--muted:#646E84;--line:#E3E8EF;--line2:#EEF1F5;
+--int:#056B69;--int-h:#06807E;--teal:#079F9D;--tint:#E6F4F3;--mint:#98F3E8;--bg:#EEF2F8;--ok:#0B7A3E;--warn:#B45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+/* Sidebar (same items and groups as v3) */
+.sb{flex:0 0 236px;padding:18px 12px 14px;display:flex;flex-direction:column;gap:16px}
+.sb-top{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 0 10px}
+.sb-top img{height:30px}
+.grp{display:flex;flex-direction:column;gap:2px}
+.grp>span{padding:0 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.nv{display:flex;align-items:center;gap:11px;height:34px;padding:0 12px;border-radius:10px;color:#3E4A62;font-size:13.5px;font-weight:500;text-decoration:none}
+.nv svg{width:17px;height:17px;stroke:#7D879A;fill:none;stroke-width:1.75}
+.nv:hover{background:rgba(255,255,255,.7);color:var(--navy)}
+.nv.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.06),0 2px 8px -2px rgba(7,26,56,.08)}
+.nv.on svg{stroke:var(--teal)}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(7,26,56,.06)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.me b{display:block;font-size:13px;color:var(--navy)}.me small{font-size:11.5px;color:var(--body)}
+/* Sheet */
+main{flex:1;min-width:0;padding:12px 12px 12px 0;display:flex}
+.sheet{flex:1;min-width:0;background:#fff;border-radius:18px;border:1px solid rgba(7,26,56,.06);box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14);overflow:hidden}
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px 40px}
+/* Hero band: solid navy, white text (no gradient, no glow) */
+.hero{margin:24px 0 0;border-radius:20px;background:var(--navy);color:#fff;padding:28px 32px 26px;position:relative;overflow:hidden}
+.hero-top{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.eb{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--mint)}
+.eb i{width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.hero h1{margin:8px 0 6px;font-size:32px;line-height:1.1;font-weight:650;letter-spacing:-.025em}
+.hero p{margin:0;max-width:52ch;font-size:14.5px;color:#C5D0E0}
+.acts{display:flex;gap:10px;flex:none}
+.b1{height:42px;padding:0 18px;border:0;border-radius:11px;background:var(--int);color:#fff;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.b1:hover{background:var(--int-h)}
+.b1.lt{background:#fff;color:var(--navy)}
+.b1.lt:hover{background:#F1F4F9}
+.b1 svg,.b2 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.kp{position:relative;margin-top:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.12)}
+.kp>div{padding:18px 20px 2px 0}
+.kp>div+div{padding-left:22px;border-left:1px solid rgba(255,255,255,.12)}
+.kp span{display:block;font-size:12.5px;font-weight:500;color:#AEBBD0}
+.kp b{display:block;margin:4px 0 2px;font-size:30px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kp small{display:block;font-size:12px;color:#93A2BA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbar{height:5px;margin-top:8px;max-width:180px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.kbar i{display:block;height:100%;background:var(--mint);border-radius:5px}
+/* Toolbar */
+.tb{display:flex;align-items:center;gap:10px;margin:26px 0 14px}
+.srch{flex:0 1 380px;display:flex;align-items:center;gap:9px;height:42px;padding:0 13px;border:1px solid #DDE3EC;border-radius:11px;background:#fff}
+.srch svg{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:1.75}
+.srch input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:13.5px;background:transparent}
+.srch input::placeholder{color:var(--muted)}
+.srch:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px rgba(7,159,157,.12)}
+.b2{height:42px;padding:0 14px;border:1px solid #DDE3EC;border-radius:11px;background:#fff;font:500 13.5px Inter,sans-serif;color:var(--ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.b2 svg{stroke:var(--muted)}
+.b2:hover{border-color:#BFC9DA;background:#FAFBFD}
+.sp{flex:1}
+.seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:#F1F4F8}
+.seg button{height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:500 13px Inter,sans-serif;color:var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);background:#E6EBF2;border-radius:999px;padding:0 7px}
+.seg button.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.08)}
+.seg button.on em{background:var(--tint);color:var(--int)}
+/* Table */
+.tw{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
+th{height:44px;padding:0 20px;background:#F7F9FC;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--body);text-align:left;white-space:nowrap}
+th.r{text-align:right}
+td{height:72px;padding:0 20px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:#F7F9FC}
+td.r{text-align:right;font-variant-numeric:tabular-nums}
+.nm{display:flex;align-items:center;gap:14px;min-width:0}
+.tile{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.t1{background:var(--tint);color:var(--int)}.t2{background:#EEF2F8;color:var(--navy)}.t3{background:#98F3E8;color:var(--navy)}
+.nm>div{display:grid;gap:3px;min-width:0}
+.nm b{font-weight:600;color:var(--navy);overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);overflow:hidden}
+.mono{font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:500}
+.dot{width:3px;height:3px;border-radius:50%;background:#B8C1CE;flex:none}
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.chip.gs{background:#E7F7EE;color:var(--ok)}.chip.gs::before{content:"";width:6px;height:6px;border-radius:50%;background:#12A150}
+.chip.no{background:#F3F5F8;color:var(--muted)}
+.cat{display:inline-flex;height:24px;align-items:center;padding:0 9px;border-radius:7px;background:#F3F5F8;color:#3E4A62;font-size:12px;font-weight:500}
+.two{display:grid;gap:3px}
+.mrp{font-size:15px;font-weight:650;color:var(--navy)}
+.pk{display:grid;gap:3px;justify-items:end;font-size:12.5px;color:var(--body)}
+.pk b{color:var(--ink);font-weight:600}
+.go{width:32px;height:32px;border-radius:9px;display:inline-grid;place-items:center;color:var(--int);opacity:.35;transition:all .12s}
+.go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+tr:hover .go{opacity:1;background:var(--tint)}
+.pgr{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:13px;color:var(--body)}
+.pgr b{color:var(--ink);font-weight:600}
+.pgb{display:flex;gap:4px}
+.pgb button{min-width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;font:600 13px Inter,sans-serif;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.pgb button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.pgb button[disabled]{color:#B8C1CE;cursor:default}
+.pgb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.pgb span{min-width:24px;display:grid;place-items:center;color:var(--muted)}
+/* Empty state sample */
+.lbl{margin:40px 0 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.empty{border:1px dashed #D5DCE5;border-radius:16px;padding:36px 20px;display:grid;justify-items:center;text-align:center;gap:6px}
+.empty svg.ill{width:150px;height:100px;margin-bottom:6px}
+.empty b{font-size:16px;color:var(--navy)}
+.empty p{margin:0 0 10px;color:var(--body);max-width:44ch}
+@media (max-width:1400px){.wrap{padding:0 32px 32px}.hero{padding:24px 26px 22px}.kp b{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sb" id="sb">
+  <div class="sb-top"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
+  <nav id="nav" style="display:flex;flex-direction:column;gap:16px;flex:1"></nav>
+  <a class="me" href="#"><span class="av">PA</span><span style="min-width:0"><b>Parth1</b><small>Admin · Pd's LTD</small></span></a>
+</aside>
+
+<main><div class="sheet"><div class="wrap">
+
+  <!-- Hero: title, actions and the 4 counts (same numbers as v3, from the loaded list) -->
+  <section class="hero" aria-label="Products overview">
+    <div class="hero-top">
+      <div>
+        <span class="eb"><i></i>Master data</span>
+        <h1>Products</h1>
+        <p>Every product you print codes for, with its GTIN, MRP and packing.</p>
+      </div>
+      <div class="acts">
+        <button class="b1 lt" type="button"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export XLSX</button>
+        <button class="b1" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add product</button>
+      </div>
+    </div>
+    <div class="kp">
+      <div><span>Products</span><b>14</b><small>In your company</small></div>
+      <div><span>With GTIN</span><b>9</b><small>64% of products have GS1 codes</small><div class="kbar"><i style="width:64%"></i></div></div>
+      <div><span>Marketed by</span><b>3</b><small>Brand partners used</small></div>
+      <div><span>Categories</span><b>5</b><small>Strip, bottle, sachet…</small></div>
+    </div>
+  </section>
+
+  <!-- Toolbar: same search + category + Marketed by filters; category shown as segmented tabs with counts -->
+  <div class="tb">
+    <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Search name, SKU, GTIN or GST" aria-label="Search products"></label>
+    <div class="seg" role="group" aria-label="Category">
+      <button class="on" type="button">All <em>14</em></button>
+      <button type="button">Strip <em>6</em></button>
+      <button type="button">Bottle <em>3</em></button>
+      <button type="button">Sachet <em>2</em></button>
+      <button type="button">More</button>
+    </div>
+    <span class="sp"></span>
+    <button class="b2" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>Filters</button>
+  </div>
+
+  <div class="tw">
+    <table>
+      <colgroup><col style="width:35%"><col style="width:19%"><col style="width:12%"><col style="width:12%"><col style="width:18%"><col style="width:4%"></colgroup>
+      <thead><tr><th>Product</th><th>GTIN · GST</th><th>Category</th><th class="r">MRP</th><th class="r">Packing</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Open</span></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="pgr">
+    <span>Showing <b>1–8</b> of <b>14</b> products</span>
+    <div class="pgb">
+      <button disabled aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="on" aria-current="page">1</button><button>2</button>
+      <button aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </div>
+
+  <p class="lbl">Empty state (no products yet)</p>
+  <div class="empty">
+    <svg class="ill" viewBox="0 0 150 100" aria-hidden="true" fill="none">
+      <ellipse cx="75" cy="88" rx="52" ry="7" fill="#EEF2F8"/>
+      <path d="M45 34 75 20l30 14-30 14z" fill="#E6F4F3" stroke="#056B69" stroke-width="1.5"/>
+      <path d="M45 34v34l30 14V48M105 34v34L75 82" stroke="#056B69" stroke-width="1.5" fill="#fff"/>
+      <rect x="54" y="52" width="7" height="7" rx="1.5" fill="#071A38"/><rect x="63" y="52" width="7" height="7" rx="1.5" fill="#98F3E8"/><rect x="54" y="61" width="7" height="7" rx="1.5" fill="#98F3E8"/>
+      <circle cx="118" cy="22" r="10" fill="#056B69"/><path d="M118 17v10M113 22h10" stroke="#fff" stroke-width="2"/>
+    </svg>
+    <b>No products yet</b>
+    <p>Add your first product to start creating batches and printing codes.</p>
+    <button class="b1" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add product</button>
+  </div>
+
+</div></div></main>
+</div>
+
+<script>
+// Sidebar (same items, order and groups as the live v3 sidebar)
+const I={dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+box:'<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/>',
+bld:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M10 6h4M10 10h4M10 14h4"/>',
+brf:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>',
+usr:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+lay:'<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z"/><path d="m22 17.6-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6"/>',
+qr:'<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7"/>',
+lnk:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+scn:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10"/>',
+rep:'<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>',
+gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'};
+const NAV=[[null,[["Dashboard","dash"]]],["Master data",[["Products","box",1],["Companies","bld"],["Marketed by","brf"],["Users","usr"],["Locations","pin"]]],
+["Production",[["Batches","lay"],["Generate codes","qr"],["Mapping code","lnk"],["Customer scan","scn"],["Reports","rep"]]],["Account",[["Settings","gear"],["Support","help"]]]];
+document.getElementById("nav").innerHTML=NAV.map(([g,items])=>'<div class="grp">'+(g?'<span>'+g+'</span>':'')+items.map(([t,i,on])=>'<a class="nv'+(on?' on':'')+'" href="#"'+(on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24">'+I[i]+'</svg>'+t+'</a>').join("")+'</div>').join("");
+
+// Sample rows (fields the list already loads). Packing: l1Size = QR per shipper, shipperSize = shippers per pallet.
+const P=[["Paracetamol 500mg Strip","PCM-500","8901234567890","27AABCP1234M1Z5","Strip","Pd's LTD",32.5,10,120,1],
+["Amoxicillin 250mg Bottle","AMX-250","8901234567906","27AABCP1234M1Z5","Bottle","Medline",118,1,48,2],
+["Vitamin D3 60K Sachet","VD3-60K","8901234567913","27AABCP1234M1Z5","Sachet","Pd's LTD",45,4,200,3],
+["Cetirizine 10mg Strip","CTZ-10","8901234567920","27AABCP1234M1Z5","Strip","Medline",24.75,10,150,1],
+["Insulin Pen 3ml","INS-3ML","8901234567937","27AABCP1234M1Z5","Injectable","CarePlus",1415,5,20,2],
+["ORS Powder 21g","ORS-21","","27AABCP1234M1Z5","Sachet","Pd's LTD",21,20,400,3],
+["Cough Syrup 100ml","CGH-100","","27AABCP1234M1Z5","Bottle","CarePlus",89,1,60,2],
+["Pantoprazole 40mg Strip","PAN-40","8901234567975","27AABCP1234M1Z5","Strip","Medline",112,10,150,1]];
+const inr=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const ini=n=>n.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+document.getElementById("rows").innerHTML=P.map(([n,s,g,gst,c,m,mrp,l1,sh,t])=>`<tr>
+<td><div class="nm"><span class="tile t${t}">${ini(n)}</span><div><b>${n}</b><span class="meta"><span class="mono">${s}</span><i class="dot"></i>${m}</span></div></div></td>
+<td><div class="two">${g?`<span class="chip gs">GS1 · <span class="mono" style="font-weight:600">${g}</span></span>`:`<span class="chip no">No GTIN</span>`}<span class="meta mono">${gst}</span></div></td>
+<td><span class="cat">${c}</span></td>
+<td class="r"><span class="mrp">₹${inr.format(mrp)}</span></td>
+<td class="r"><div class="pk"><span><b>${l1}</b> QR / shipper</span><span><b>${sh}</b> per pallet</span></div></td>
+<td style="padding:0 14px 0 0;text-align:right"><span class="go"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></td></tr>`).join("");
+</script>
+</body>
+</html>
