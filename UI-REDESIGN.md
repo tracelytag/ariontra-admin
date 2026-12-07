@@ -149,7 +149,9 @@ Owner asked for a more premium look (v3 felt too subtle). Preview `design-previe
 - **Shared (`ari-v2.css`, opt-in `.ari-pg.v4`):** light hero card (`.hero`) for eyebrow, title, subtitle, actions and KPI cards; KPI cards white with a teal icon tile (`.ki`) and optional share bar (`.kbar`); table rows 72px, 44px tiles in 3 palette tones, meta line, GS1 / No GTIN chips, category chip, two-line packing; illustration slot for empty states. Sizes: ≤1300px tighter; 768–1120px 2 KPI columns, wrapping toolbar, 24px side padding, table scrolls sideways only if needed; wide screens keep the centred 1360px column.
 - **Products:** hero with Export XLSX (moved from the toolbar, same handler and count) and Add product; the same 4 KPIs with icons (With GTIN shows its share of products). Table columns Product (tile + SKU · Marketed by), GTIN · GST, **Category** (shown, not sortable; same value the filter uses: packaging type or unit), MRP, Packing ("10 QR / shipper", "120 per pallet"). Column labels changed from "Name · SKU", "GST / GTIN", "Pack (L1/Shipper)" (approved preview). Same sort keys, filters, pagination, row click. Empty state with a small illustration; "No products match your filters"; "Clear all filters".
 - **Sidebar on mini laptops (`99b3bfa`):** at 768–1120px wide the sidebar starts icons-only. The saved collapse preference is not changed; the expand button / symbol opens it for the current visit (resets when the window crosses the breakpoint). Wider screens behave as before.
-- Other pages still use v3 until each is moved to v4.
+- **Moved to v4:** Batches list (`d8f7342`), Generate codes list (`5f3448f`), Mapping code (`98997a3`): light hero with title + actions + the same KPI cards (icons added; Batches shows the Activated share, Mapping the overall mapped share as a bar), Export moved from the toolbar into the hero (same handler and count; old markup commented out), v4 table rows. Data, filters, popups and conditions unchanged.
+- **Forms stay on the v3 card look (`.f3`), no hero** (decision taken without the owner, changes no data): Add / Edit Product, Add batch and Generate codes form have a sticky header; a tall hero card would take about half of a 768px-high laptop screen. Their card style already matches v4.
+- Other pages (Customer scan onward) get v4 when they are re-skinned.
 
 ### Design System v3: Mapping Code (`8367f2e`)
 - "Production" eyebrow instead of the breadcrumb (commented out); title "Mapping code" (was "Mapping Code"). Updated time + Refresh unchanged.
@@ -857,6 +859,7 @@ Found while redesigning. Reported here for the dev team.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
    - Generate codes form uses the v3 form look too (see 8s).
+8v. **Batches, Generate codes, Mapping code v4** (1024, 1366, 2560): hero with Export in it (count = filtered list, same file as before), KPI icons, Batches Activated bar = Activated ÷ Batches, Mapping overall bar = mapped %. Mapping KPIs still only show when there are rows. All filters, popups and downloads as before.
 8u. **Products v4** (1024, 1280, 1366, 1440 and ~2560 wide; as Super Master, Master, Admin and Manager):
    - Light hero with title, Export XLSX (count = filtered list) and Add product; 4 KPI cards with icons; With GTIN bar = share of products with a GTIN.
    - Table: tile colour per category, SKU · Marketed by line, GS1 chip with the GTIN (or "No GTIN"), company GSTIN under it, category chip, MRP, packing in two lines; nothing cut off at 1280.
@@ -925,3 +928,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `9a49247`, `792d12a` | Design preview v4 Products (premium): navy hero, then light hero + screen sizes 1024–2560 (owner) |
 | 2026-12-07 | `b1fbb51` | Design v4: shared premium styles (`.v4`) + Products list (hero, icon KPIs, Category column, two-line packing, illustrated empty state) |
 | 2026-12-07 | `99b3bfa` | Design v4: sidebar icons-only by default at 768–1120px (saved preference untouched) |
+| 2026-12-07 | `d8f7342`, `5f3448f`, `98997a3` | Design v4: Batches, Generate codes list and Mapping code (hero, icon KPIs, Export in the hero); forms stay on `.f3` |
