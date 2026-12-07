@@ -963,7 +963,7 @@
 .ari-pg.v4 .eb{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px}
 .ari-pg.v4 .eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
 .ari-pg.v4 .ph h1{font-size:32px;line-height:1.1;letter-spacing:-.025em}
-.ari-pg.v4 .ph p{margin-top:6px;font-size:14.5px}
+.ari-pg.v4 .ph p{margin-top:6px;font-size:14.5px;max-width:72ch}
 .ari-pg.v4 .ph .btn,.ari-pg.v4 .ph .btn2{height:42px;border-radius:11px}
 /* KPI cards inside the hero */
 .ari-pg.v4 .kpis{margin:24px 0 0}
@@ -1013,7 +1013,9 @@
 @media (min-width:768px) and (max-width:1120px){
  .ari-pg.v4 .ph,.ari-pg.v4 .body,.ari-pg.v4 .foot{padding-left:24px;padding-right:24px}
  .ari-pg.v4 .hero .ph-r{flex-wrap:wrap}
- .ari-pg.v4 .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* Browser check (2026-12-07): 2 + 2 KPI cards made the hero too tall on 700px-high screens; keep 4 compact cards in one row. Was: grid-template-columns:repeat(2,minmax(0,1fr)) */
+ .ari-pg.v4 .hero{padding:18px 18px 16px}.ari-pg.v4 .ph h1{font-size:26px}
+ .ari-pg.v4 .kpis{margin-top:16px;gap:8px}.ari-pg.v4 .kpi{padding:12px 14px;gap:4px}.ari-pg.v4 .kpi .ki{display:none}.ari-pg.v4 .kpi>span:first-of-type{padding-right:0}.ari-pg.v4 .kpi>b{font-size:22px}
  .ari-pg.v4 .tb{flex-wrap:wrap}.ari-pg.v4 .tb .srch.s3{flex:1 1 100%}.ari-pg.v4 .tb .sp{display:none}
  .ari-pg.v4 .tbl3{min-width:820px}
 }
