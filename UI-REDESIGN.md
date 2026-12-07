@@ -24,8 +24,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Products list** | ✅ [preview](https://claude.ai/artifact/JquT3c46TdQAtCZXPF7PHw) | ✅ | ✅ `77a4be6` | ⏳ not yet |
 | **Design System v3: shell + Products list** (centred 1360px container, sidebar groups, KPI cards, v3 table) | ✅ `design-previews/products-shell-v3.html` (1440 + 2560) | ✅ owner, 2026-12-07 (KPI cards, sidebar groups, eyebrow, subtitle, sentence-case sidebar, real category names) | ✅ `afbad49` | ⏳ not yet (typecheck only; browser check batched at the end, owner) |
 | **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp); v3 look from `design-previews/products-shell-v3.html` | ✅ (v3: owner working mode, 2026-12-07, no per-page preview) | ✅ `a2649d7` → v3 `1e61c0e` | ⏳ not yet (typecheck only; browser check batched at the end) |
-| **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR) | ✅ | ✅ `c993ada` | ⏳ not yet |
-| **Add Batch** (no edit: batches are never edited) | ✅ (same preview) | ✅ | ✅ `f05ae86` | ⏳ not yet |
+| **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `c993ada` → v3 `99babe6` | ⏳ not yet (typecheck only) |
+| **Add Batch** (no edit: batches are never edited) | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `f05ae86` → v3 `99babe6` | ⏳ not yet (typecheck only) |
 | **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz) | ✅ | ✅ `7089d69` | ⏳ not yet |
 | **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
@@ -142,6 +142,12 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **QC fix:** Edit → Locked details shows MRP in Indian format (₹ 1,00,000.00); it was `toFixed(2)` without grouping.
 - **Left as is (behaviour):** section-save toasts say e.g. "Product Identification saved successfully" (Title Case) because the same name is the key the save logic uses; changing it needs a separate label map.
 - **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
+
+### Design System v3: Batches list + Add Batch (`99babe6`)
+- **Batches list:** "Production" eyebrow instead of the breadcrumb (commented out); title "Batches" (was "Batch Management"), subtitle "Every production lot, with its manufacturing and expiry dates."; **4 KPI cards** from the batches already loaded: Batches, Activated, Expired, Products (with at least one batch). They follow the product filter, because the list itself is loaded per product. v3 search (380px), table in one rounded box (fixed widths 18/25/13/13/12/19 %), hover titles on long batch numbers and product names, pagination under the box, count in Indian format. Sentence case: "All products", "Clear all filters".
+- **Add Batch:** v3 form styles (`.f3`); "Add batch" / "Edit batch" (was "Add New Batch" / "Edit Batch Lot"), plain subtitle, "Save batch", "Back to batches". The "Compliance note" (GS1 auditing / Level 2 aggregation wording) now states the real rule: "Check before you save. A batch can't be edited or deleted after it is saved…". Old text commented out.
+- **Shared fix in the v3 form CSS:** inside `.f3` forms the teal focus border and the green "valid batch no." border were overridden; both restored (this also fixes Add / Edit Product from `1e61c0e`).
+- **Unchanged:** API calls, fields, validation, date rules, product / date filters, sorting, export columns, routes. Batches still cannot be edited or deleted.
 
 ### Commit `77a4be6`: Products list (`pages/products.tsx`)
 - New page header (breadcrumb, title, "Add product"), toolbar (search, category, Filters popover, Export XLSX), active-filter chips, flush table, empty/loading states.
@@ -820,7 +826,12 @@ Found while redesigning. Reported here for the dev team.
    - Packaging type and weight unit pickers show the same options; defaults are "Piece" and "g"; the unit menu opens below the weight field and is not cut off.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
-   - Add batch and Generate codes forms look unchanged (still v2).
+   - Generate codes form looks unchanged (still v2).
+8r. **Batches + Add Batch v3** (1366×768 and 1440):
+   - KPI numbers match the list: Activated + Expired = Batches; picking a product in the filter changes the KPIs to that product.
+   - Search, product filter, date filters, chips, sort, pagination and Export XLSX work as before; long batch numbers show in full on hover.
+   - Add batch: product search, typed / calendar dates and their rules, facility picker, Save batch → back to the list; Discard asks about unsaved changes.
+   - Click into any field: teal focus border (also on Add / Edit Product); a batch no. longer than 5 characters shows the green border and tick.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -862,3 +873,6 @@ Found while redesigning. Reported here for the dev team.
 | 2026-11-29 | `ded4fde` | Settings redesign (redo; earlier commits were never pushed and lost): same 10 settings, hooks and API; 5 numbered groups with All users / This browser only tags; SelectMenu instead of native select; lock state for non-Super Master |
 | 2026-12-07 | `afbad49` | Design System v3: centred 1360px shell, sidebar groups (sentence case), flat primary button, glow and reversed sort arrows removed; Products list with KPI cards, eyebrow, v3 table, shared pickers instead of native selects; JetBrains Mono loaded |
 | 2026-12-07 | `1e61c0e` | Design System v3: Add / Edit Product (opt-in `.f3` form styles, sentence-case header, 4 native selects → shared ComboBox / SelectMenu) |
+| 2026-12-07 | `35f106d` | Add / Edit Product QC: MRP in Indian number format in Locked details |
+| 2026-12-07 | (docs) | Work moves to branch `ui-upgrade-07-12-2026` (owner); `ui-redesign` stays at v2 |
+| 2026-12-07 | `99babe6` | Design System v3: Batches list (eyebrow, KPI cards, v3 table) + Add Batch (`.f3` form, plain compliance note); `.f3` focus / valid borders fixed |
