@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useGetCurrentUser, useLogout, getGetCurrentUserQueryKey, customFetch } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -64,6 +64,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(() => {
     return localStorage.getItem("traclytag_sidebar_collapsed") === "true";
   });
+
+  // v4 (owner, 2026-12-07): on mini laptops (768–1120px wide) the sidebar shows icons only by default.
+  // The saved preference (localStorage) is not changed; the expand button opens it for this visit only.
+  const NARROW_MQ = "(min-width: 768px) and (max-width: 1120px)";
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(NARROW_MQ).matches);
+  const [narrowOpen, setNarrowOpen] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW_MQ);
+    const onChange = () => {
+      setIsNarrow(mq.matches);
+      setNarrowOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const collapsedView = isNarrow ? !narrowOpen : isCollapsed;
 
   if (!user) return null;
 
@@ -158,11 +174,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               setUpgradeModalOpen(true);
             }}
             className="ni locked"
-            title={isCollapsed ? `${item.title} (Requires ${required.toUpperCase()})` : undefined}
+            title={collapsedView ? `${item.title} (Requires ${required.toUpperCase()})` : undefined}
           >
             <item.icon />
             <span className="lbl">{item.title}</span>
-            {!isCollapsed && <Lock className="lk" />}
+            {!collapsedView && <Lock className="lk" />}
           </button>
         );
       }
@@ -173,7 +189,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         href={item.href}
         className={cn("ni", isActive && "on")}
         aria-current={isActive ? "page" : undefined}
-        title={isCollapsed ? item.title : undefined}
+        title={collapsedView ? item.title : undefined}
       >
         <item.icon />
         <span className="lbl">{item.title}</span>
@@ -183,13 +199,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
 
   const toggleSidebar = () => {
+    if (isNarrow) {
+      setNarrowOpen(!narrowOpen);
+      return;
+    }
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
     localStorage.setItem("traclytag_sidebar_collapsed", String(nextState));
   };
 
   return (
-    <div className={cn("ari-v2 relative min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row", isCollapsed && "collapsed")}>
+    <div className={cn("ari-v2 relative min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row", collapsedView && "collapsed")}>
       {/* Desktop sidebar — App frame v2 (presentation only: same items, order, icons, role/module/plan rules, collapse). */}
       <aside className="sb hidden md:flex flex-col" aria-label="Main navigation">
         <div className="sb-top">
@@ -198,13 +218,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             src="/ariontra-symbol.png"
             alt="ARIONTRA"
             className="sym"
-            onClick={isCollapsed ? toggleSidebar : undefined}
-            title={isCollapsed ? "Expand sidebar" : undefined}
+            onClick={collapsedView ? toggleSidebar : undefined}
+            title={collapsedView ? "Expand sidebar" : undefined}
           />
           <button type="button" className="sb-tg" onClick={toggleSidebar} title="Collapse sidebar" aria-label="Collapse sidebar">
             <PanelLeft />
           </button>
-          {/* Version tag hidden in redesign: {!isCollapsed && <span className="ari-ver">v2.4</span>} */}
+          {/* Version tag hidden in redesign: {!collapsedView && <span className="ari-ver">v2.4</span>} */}
         </div>
 
         {/* Workspace block — same text the old top header showed ("Company: …" / "Global Admin") */}
@@ -228,7 +248,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
         {/* User block — moved here from the old top header (same profile link + logout) */}
         <div className="me">
-          <Link href="/profile" className="me-l" title={isCollapsed ? user.username : "Open profile"}>
+          <Link href="/profile" className="me-l" title={collapsedView ? user.username : "Open profile"}>
             <span className="av">{user.username.substring(0, 2).toUpperCase()}</span>
             <span className="mt">
               <b>{user.username}</b>
