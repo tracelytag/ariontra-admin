@@ -640,22 +640,22 @@ export default function Products() {
           </table>
         </div>
 
-          {!isLoading && filteredProducts.length > 0 && (
-            <div className="pgr">
-              <span>
-                Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sortedProducts.length, safePage * PER_PAGE)}</b> of <b>{fmt.format(sortedProducts.length)}</b> products
-              </span>
-              <div className="pgb">
-                <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>
-                    {n}
-                  </button>
-                ))}
-                <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
-              </div>
+        {!isLoading && filteredProducts.length > 0 && (
+          <div className="pgr">
+            <span>
+              Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sortedProducts.length, safePage * PER_PAGE)}</b> of <b>{fmt.format(sortedProducts.length)}</b> products
+            </span>
+            <div className="pgb">
+              <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>
+                  {n}
+                </button>
+              ))}
+              <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
             </div>
-          )}
+          </div>
+        )}
       </section>
 
       {/* Technical footnote (static text: "System Status: Optimal", "Last Sync: 2m ago", "© 2026 TracelyTag Systems Inc.") — hidden in redesign.

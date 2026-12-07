@@ -818,14 +818,14 @@
    Shell rules apply to every v2 page; Products-only parts use v3 classes.
    ====================================================================== */
 /* Canvas + sheet */
-.ari-v2{--bg:#EEF2F8;--muted:#646E84;--ph:#646E84}
+.ari-v2{--bg:#EEF2F8;--muted:#646E84}
 @media (min-width:768px){
  .ari-v2 .main{padding:12px 12px 12px 0}
  .ari-v2 .sheet{border-radius:18px;box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14)}
  /* Centred content: header / body / footer keep full width (sticky header background), content sits in a 1360px column */
  .ari-pg .ph,.ari-pg .body,.ari-pg .foot{padding-left:max(40px,calc((100% - 1360px) / 2 + 40px));padding-right:max(40px,calc((100% - 1360px) / 2 + 40px))}
- .ari-pg .ph{padding-top:36px}
-}
+ }
+@media (min-width:768px) and (min-height:821px){.ari-pg .ph{padding-top:36px}}
 .ari-pg .flay{max-width:none}
 .ari-pg .ph h1{font-size:28px;letter-spacing:-.02em}
 /* Eyebrow (top-level pages, instead of a breadcrumb) */
@@ -888,3 +888,5 @@
 .ari-pg tr.rw:hover .go,.ari-pg .go:focus-visible{opacity:1}
 .ari-pg .go:hover{background:#EEF2F8}
 .ari-pg .tw3+.pgr{padding-top:14px}
+.ari-pg .tbl3 td.et{white-space:normal;overflow:visible}
+@media (max-height:820px){.ari-v2 .nav.grp{gap:8px;padding-top:8px}.ari-v2 .grp-l{padding-bottom:3px;font-size:10.5px}.ari-v2 .nav.grp .ni{height:30px}}
