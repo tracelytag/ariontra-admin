@@ -26,8 +26,8 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Add / Edit Product** | ✅ [preview](https://claude.ai/artifact/JJ6EEGJWoMUh791RJ5PAXp); v3 look from `design-previews/products-shell-v3.html` | ✅ (v3: owner working mode, 2026-12-07, no per-page preview) | ✅ `a2649d7` → v3 `1e61c0e` | ⏳ not yet (typecheck only; browser check batched at the end) |
 | **Batches list** | ✅ [preview](https://claude.ai/artifact/8pwUrs1YrV1kAoV9nZUuYR); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `c993ada` → v3 `99babe6` | ⏳ not yet (typecheck only) |
 | **Add Batch** (no edit: batches are never edited) | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `f05ae86` → v3 `99babe6` | ⏳ not yet (typecheck only) |
-| **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz) | ✅ | ✅ `7089d69` | ⏳ not yet |
-| **Generate Codes form** | ✅ (same preview) | ✅ | ✅ `ec86f64` | ⏳ not yet |
+| **Generate Codes list + View codes popup** | ✅ [preview](https://claude.ai/artifact/7h3xPTM28GMSgT71jKTtxz); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `7089d69` → v3 `2967bdb` | ⏳ not yet (typecheck only) |
+| **Generate Codes form** | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `ec86f64` → v3 `2967bdb` | ⏳ not yet (typecheck only) |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf) | ✅ (browser-checked preview) | ✅ `153d495` | ⏳ not yet |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` | ⏳ not yet |
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
@@ -142,6 +142,11 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **QC fix:** Edit → Locked details shows MRP in Indian format (₹ 1,00,000.00); it was `toFixed(2)` without grouping.
 - **Left as is (behaviour):** section-save toasts say e.g. "Product Identification saved successfully" (Title Case) because the same name is the key the save logic uses; changing it needs a separate label map.
 - **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
+
+### Design System v3: Generate Codes list + form (`2967bdb`)
+- **List:** "Production" eyebrow instead of the breadcrumb (commented out); title "Generate codes" (was "Generate Product Codes"), subtitle "Every QR code run, by product and batch. View or download the codes of any run."; **4 KPI cards** from the runs already loaded: Code runs, QR codes (sum of all runs), Batches and Products with generated codes. They show all runs, not the current filters (the filters work on the client only). v3 search, table in one rounded box (widths 33/26/13/17/11 %), pagination under the box. Sentence case: "All products", "All batches", "Reset filters"; empty search text "No code runs match your filters".
+- **Form:** v3 form styles (`.f3`); title "Generate codes", subtitle "Create QR codes for one batch of a product." (old texts commented out).
+- **Unchanged:** View codes popup, per-run CSV download, filters, sort, Export CSV, the 1,00,000 limit, hidden Packaging Level, API calls and routes.
 
 ### Design System v3: Batches list + Add Batch (`99babe6`)
 - **Batches list:** "Production" eyebrow instead of the breadcrumb (commented out); title "Batches" (was "Batch Management"), subtitle "Every production lot, with its manufacturing and expiry dates."; **4 KPI cards** from the batches already loaded: Batches, Activated, Expired, Products (with at least one batch). They follow the product filter, because the list itself is loaded per product. v3 search (380px), table in one rounded box (fixed widths 18/25/13/13/12/19 %), hover titles on long batch numbers and product names, pagination under the box, count in Indian format. Sentence case: "All products", "Clear all filters".
@@ -826,7 +831,11 @@ Found while redesigning. Reported here for the dev team.
    - Packaging type and weight unit pickers show the same options; defaults are "Piece" and "g"; the unit menu opens below the weight field and is not cut off.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
-   - Generate codes form looks unchanged (still v2).
+   - Generate codes form uses the v3 form look too (see 8s).
+8s. **Generate Codes v3** (1366×768 and 1440):
+   - KPI numbers: Code runs = rows with no filter; QR codes = sum of "Total QR codes"; they do not change with the filters.
+   - Search, product / batch filters (batch list follows the product), Reset, sort, pagination, Export CSV, View popup and the per-run download work as before.
+   - Form: product / batch pickers, quantity limit 1,00,000, expired-batch warning, request summary and Generate codes → codes list, as before.
 8r. **Batches + Add Batch v3** (1366×768 and 1440):
    - KPI numbers match the list: Activated + Expired = Batches; picking a product in the filter changes the KPIs to that product.
    - Search, product filter, date filters, chips, sort, pagination and Export XLSX work as before; long batch numbers show in full on hover.
@@ -876,3 +885,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `35f106d` | Add / Edit Product QC: MRP in Indian number format in Locked details |
 | 2026-12-07 | (docs) | Work moves to branch `ui-upgrade-07-12-2026` (owner); `ui-redesign` stays at v2 |
 | 2026-12-07 | `99babe6` | Design System v3: Batches list (eyebrow, KPI cards, v3 table) + Add Batch (`.f3` form, plain compliance note); `.f3` focus / valid borders fixed |
+| 2026-12-07 | `2967bdb` | Design System v3: Generate Codes list (eyebrow, KPI cards, v3 table) + form (`.f3`) |
