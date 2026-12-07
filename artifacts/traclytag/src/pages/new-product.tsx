@@ -1011,7 +1011,8 @@ export default function NewProduct() {
                           {dd("SKU ID", form.watch("skuId"), { mono: true })}
                           {dd("Packaging type", optLabel(UNIT_OPTIONS, form.watch("unit")))}
                           {dd("Weight / volume", form.watch("weightValue") ? `${form.watch("weightValue")} ${form.watch("weightUnit") || ""}` : "")}
-                          {dd("MRP (unit price)", form.watch("mrp") ? `₹ ${Number(form.watch("mrp")).toFixed(2)}` : "")}
+                          {/* v3 QC: Indian number format (1,00,000.00). Was: `₹ ${Number(form.watch("mrp")).toFixed(2)}` */}
+                          {dd("MRP (unit price)", form.watch("mrp") ? `₹ ${new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(form.watch("mrp")))}` : "")}
                         </dl>
                       </div>
                       <div className="dlg">

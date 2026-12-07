@@ -139,6 +139,8 @@ Owner rated the live v2 pages 4/10 (wide screens: content stuck left, no hierarc
 - **Header:** "Add product" / "Edit product" (was "Add/Edit Product Master Data"), shorter subtitles, sentence-case buttons ("Save product", "Update product", "Back to products"). Breadcrumb kept (it is the way back to Products, with the same unsaved-changes check); its dead "Master Data" link (`href="#"`) is plain text now (old markup commented out).
 - **Native `<select>` removed (4):** Company and Marketed by → shared ComboBox (searchable); Packaging type and the weight unit → shared SelectMenu (the unit stays inside the weight field). Same values, defaults ("Piece", "g") and onChange. Marketed by still shows the current value when it is not in the list; duplicate names in the list now show once.
 - **Unchanged:** API calls, fields, zod validation, section saves and confirmations, edit locks, uploads, QR calculator, routes.
+- **QC fix:** Edit → Locked details shows MRP in Indian format (₹ 1,00,000.00); it was `toFixed(2)` without grouping.
+- **Left as is (behaviour):** section-save toasts say e.g. "Product Identification saved successfully" (Title Case) because the same name is the key the save logic uses; changing it needs a separate label map.
 - **Decision taken without the owner (changes no data):** breadcrumb kept on this sub-page instead of the v3 eyebrow (the Products list uses the eyebrow because it is a top-level page).
 
 ### Commit `77a4be6`: Products list (`pages/products.tsx`)
