@@ -41,6 +41,13 @@ Read this file and `UI-REDESIGN.md` before doing anything in this repo.
 - Mapping Code page is monitoring only (in-admin mapping is removed).
 - More decisions per page are in `UI-REDESIGN.md`.
 
+## Working mode (owner, 2026-12-07) — overrides the per-page approval wait
+- Do NOT ask the owner for confirmation page by page. The v3 design system (`CLAUDE-CODE-HANDOFF.md` §5 + `design-previews/products-shell-v3.html`) is the approved look for every remaining page; apply it and keep going until no page is left.
+- **No browser checks** (token cost). Instead review every changed line yourself before each commit: same API calls / fields / routes / permissions, no native `<select>`, nothing deleted (comment out), JSX/CSS side effects on other pages, 1366×768 fit. Then run the typecheck.
+- One commit per page (code), plus the `UI-REDESIGN.md` update. **Push only when the owner says "push".**
+- Where a page needs an owner decision that the docs do not settle, choose the option that changes no data or behaviour, note it in `UI-REDESIGN.md` under the page, and continue.
+- Keep token use low: read only what you need, no screenshots.
+
 ## What is next (order) — updated 2026-12-07 for Design System v3
 Owner handoff `CLAUDE-CODE-HANDOFF.md` (Design System v3) is the look for every page; preview `design-previews/products-shell-v3.html`.
 0. Done: v3 shell + Products list (browser check still pending). Settings was redone and pushed (`ded4fde`); the old `settings-redesign.patch` is obsolete (it does not apply).
