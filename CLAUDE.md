@@ -5,7 +5,7 @@ Read this file and `UI-REDESIGN.md` before doing anything in this repo.
 ## The project
 - This repo is the ARIONTRA Admin Panel (the code is still branded "TraclyTag"). We are doing a **UI/UX redesign only**.
 - **Golden rule: change how the admin panel looks, never what it does.**
-- Work only on branch **`ui-redesign`**. `main` is the untouched baseline: never check it out to edit, never commit to it, never merge, never deploy.
+- Work only on branch **`ui-upgrade-07-12-2026`** (owner, 2026-12-07: all Design System v3 work goes here). It starts from `ui-redesign` plus the v3 commits; `ui-redesign` stays at the pushed v2 state (`eecc548`), do not commit to it. `main` is the untouched baseline: never check it out to edit, never commit to it, never merge, never deploy.
 - `UI-REDESIGN.md` (repo root) is the source of truth: status per screen, per-page decisions, scope exceptions the owner approved (§3), roles (§3a), backend work for other teams (§4), things to hide (§5), test steps (§7), change log (§8).
 - Frontend: `artifacts/traclytag` (React 19, Vite, Tailwind v4, shadcn/Radix). Backend: `artifacts/api-server` (Express + Drizzle + PostgreSQL). Shared DB schema: `lib/db`.
 

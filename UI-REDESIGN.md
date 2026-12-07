@@ -2,7 +2,7 @@
 
 This file is the single place to see what the UI redesign has changed, what is still pending, and what other teams need to decide or do. **Update it with every push to `ui-redesign`.**
 
-- **Branch:** `ui-redesign`. `main` is the untouched baseline. Nothing is merged or deployed.
+- **Branch:** `ui-upgrade-07-12-2026` (Design System v3, from 2026-12-07; owner). `ui-redesign` holds the earlier v2 work (up to `eecc548`). `main` is the untouched baseline. Nothing is merged or deployed.
 - **Scope (project rule):** UI/UX only. No backend, API, database or business-logic changes, no new modules, no removal of functionality. Any exception is listed under "Scope exceptions" below with the owner's approval.
 - **Frontend:** `artifacts/traclytag` (React 19, Vite, Tailwind v4, shadcn/Radix).
 - **Locked design reference:** https://claude.ai/artifact/WK4VEPRt2yF2z2L6BtW651
