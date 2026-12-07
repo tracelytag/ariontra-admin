@@ -380,6 +380,14 @@ export default function Products() {
     </th>
   );
   const fmt = new Intl.NumberFormat("en-IN");
+  const pageList = (pages: number, cur: number) => {
+    const out: (number | "…")[] = [];
+    for (let n = 1; n <= pages; n++) {
+      if (pages <= 7 || n === 1 || n === pages || Math.abs(n - cur) <= 1) out.push(n);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  };
   // v3 KPI cards (owner, 2026-12-07): counts from the products already loaded; no new API.
   const withGtinCount = products.filter((p: any) => p.gtin && String(p.gtin).trim()).length;
   const categoryNote = availableCategories.length
@@ -469,7 +477,7 @@ export default function Products() {
               type="button"
               className={cn("btn2", (showFilters || advancedCount > 0) && "on")}
               onClick={() => setShowFilters(!showFilters)}
-              title="Toggle Advanced Filters"
+              title="Toggle advanced filters"
               aria-expanded={showFilters}
             >
               <Filter /> Filters {advancedCount > 0 && <span className="cnt">{advancedCount}</span>}
@@ -478,18 +486,18 @@ export default function Products() {
               <div className="popm" role="dialog" aria-label="Advanced filters">
                 <h4>Advanced filters</h4>
                 <div className="fld">
-                  <label>Marketed By</label>
+                  <label>Marketed by</label>
                   {/* Native <select> replaced by the shared ComboBox (same values: "All" / marketed-by name). */}
                   <ComboBox
-                    ariaLabel="Marketed By"
-                    placeholder="All Marketed Entities"
+                    ariaLabel="Marketed by"
+                    placeholder="All marketed entities"
                     searchPlaceholder="Search marketed by..."
                     countNoun="entities"
                     countNounOne="entity"
                     value={filterMarketedBy}
                     onChange={(v) => { setFilterMarketedBy(v); setPage(1); }}
                     options={[
-                      { value: "All", label: "All Marketed Entities", isAll: true },
+                      { value: "All", label: "All marketed entities", isAll: true },
                       ...[...availableMarketedBy].sort((a, b) => a.localeCompare(b)).map((m) => ({ value: m, label: m })),
                     ]}
                   />
@@ -529,7 +537,7 @@ export default function Products() {
           <div className="chips">
             {filterMarketedBy !== "All" && (
               <span className="chip">
-                <em>Marketed By:</em> {filterMarketedBy}
+                <em>Marketed by:</em> {filterMarketedBy}
                 <button type="button" onClick={() => setFilterMarketedBy("All")} title="Remove"><X /></button>
               </span>
             )}
@@ -613,7 +621,7 @@ export default function Products() {
                         <div className="nm">
                           {product.productLogoUrl ? <img className="lg" src={product.productLogoUrl} alt="" /> : <span className="ini" aria-hidden="true">{initials(product.name)}</span>}
                           <div>
-                            <b>{product.name}</b>
+                            <b title={product.name}>{product.name}</b>
                             <span className="sku">{product.skuId}</span>
                           </div>
                         </div>
@@ -647,11 +655,16 @@ export default function Products() {
             </span>
             <div className="pgb">
               <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>
-                  {n}
-                </button>
-              ))}
+              {/* v3 QC: long lists show "1 … 4 5 6 … 40" (as on Generate codes) so the pager fits at 1366. Was: one button per page. */}
+              {pageList(totalPages, safePage).map((n, i) =>
+                n === "…" ? (
+                  <span key={`e${i}`} className="pge">…</span>
+                ) : (
+                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>
+                    {n}
+                  </button>
+                )
+              )}
               <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
             </div>
           </div>

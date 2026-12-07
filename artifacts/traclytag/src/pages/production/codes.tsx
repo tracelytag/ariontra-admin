@@ -922,8 +922,8 @@ export default function Codes() {
               <col style={{ width: "33%" }} />
               <col style={{ width: "26%" }} />
               <col style={{ width: "13%" }} />
-              <col style={{ width: "17%" }} />
-              <col style={{ width: "11%" }} />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "12%" }} />
             </colgroup>
             <thead>
               <tr>
@@ -982,7 +982,8 @@ export default function Codes() {
                           </div>
                         </div>
                       </td>
-                      <td>
+                      {/* v3 QC: this cell may wrap so the Run / Expired tags are never cut off. */}
+                      <td className="wr">
                         <span className="bno">{row.batchNumber}</span>
                         {info && info.runs > 1 && <span className="run" title={`Run ${info.run} of ${info.runs} for this batch`}>Run {info.run}</span>}
                         {isExpiredBatch(b) && <span className="pill bad sm">Expired</span>}

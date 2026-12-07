@@ -220,6 +220,14 @@ export default function Batches() {
       </span>
     ) : null;
   const fmt = new Intl.NumberFormat("en-IN");
+  const pageList = (pages: number, cur: number) => {
+    const out: (number | "…")[] = [];
+    for (let n = 1; n <= pages; n++) {
+      if (pages <= 7 || n === 1 || n === pages || Math.abs(n - cur) <= 1) out.push(n);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  };
   // v3 KPI cards (owner, 2026-12-07): counts from the batches already loaded (same product filter as the list); no new API.
   const activatedCount = (batches as any[]).filter((b) => !isExpired(b)).length;
   const kpis = [
@@ -432,9 +440,14 @@ export default function Batches() {
               </span>
               <div className="pgb">
                 <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>{n}</button>
-                ))}
+                {/* v3 QC: long lists show "1 … 4 5 6 … 40" (as on Generate codes) so the pager fits at 1366. Was: one button per page. */}
+                {pageList(totalPages, safePage).map((n, i) =>
+                  n === "…" ? (
+                    <span key={`e${i}`} className="pge">…</span>
+                  ) : (
+                    <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>{n}</button>
+                  )
+                )}
                 <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
               </div>
             </div>
