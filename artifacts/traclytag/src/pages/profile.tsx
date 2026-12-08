@@ -129,7 +129,7 @@ export default function Profile() {
 
   if (!user) {
     return (
-      <div className="ari-pg sheet-sc">
+      <div className="ari-pg f3 sheet-sc">
         <div className="empty pf-load">
           <i className="spin dk" aria-hidden="true" />
           <p>Loading user profile...</p>
@@ -185,10 +185,11 @@ export default function Profile() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg sheet-sc" noValidate>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
         <span className="glow a" aria-hidden="true"></span>
         <span className="glow b" aria-hidden="true"></span>
 
+        {/* v4: forms keep the v3 card look (.f3) and the sticky header, no hero (see UI-REDESIGN.md). */}
         <header className="ph sticky">
           <nav className="bc" aria-label="Breadcrumb">
             <span>Account</span>
