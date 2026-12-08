@@ -1205,3 +1205,10 @@
 .ari-pg .swt{display:flex;align-items:center;gap:10px;flex:none}
 .ari-pg .swt em{font-style:normal;font-size:12px;font-weight:600;color:#646E84;min-width:22px;text-align:right}
 .ari-pg .swt em.on{color:#056b69}
+
+/* QC fixes */
+.ari-pg .ra .ib,.ari-pg .ra .btn2{flex:none;white-space:nowrap}
+.ari-pg .tgr>div>span.scp{display:inline-block;margin-top:8px;font-size:11px;line-height:1.4}
+.ari-pg.f3 .rc .rc-h + .hlp,.ari-pg.f3 .rc .rc-h + dl{margin-top:10px}
+.ari-pg.f3 .rc dl + .hlp{margin-top:12px}
+.ari-pg.f3 .rc .hlp + .hlp{margin-top:10px}

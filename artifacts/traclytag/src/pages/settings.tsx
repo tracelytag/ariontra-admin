@@ -30,11 +30,10 @@ function Row({ id, title, desc, scope, control }: { id: string; title: string; d
   return (
     <div className="tgr">
       <div>
-        <label htmlFor={id}>
-          {title}
-          <span className={cn("scp", scope)}>{scope === "all" ? "All users" : "This browser only"}</span>
-        </label>
+        <label htmlFor={id}>{title}</label>
         {desc && <span>{desc}</span>}
+        {/* v4 QC: the "who it affects" chip always sits on its own line under the text, so long titles do not push it around */}
+        <span className={cn("scp", scope)}>{scope === "all" ? "Affects all users" : "This browser only"}</span>
       </div>
       {control}
     </div>
