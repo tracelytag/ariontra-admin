@@ -21,6 +21,7 @@ import MarketedByPage from "@/pages/marketed-by";
 import NewMarketedBy from "@/pages/new-marketed-by";
 import NewCompany from "@/pages/new-company";
 import Users from "@/pages/users";
+import EditUser from "@/pages/edit-user";
 import NewUser from "@/pages/new-user";
 import Products from "@/pages/products";
 import NewProduct from "@/pages/new-product";
@@ -225,6 +226,7 @@ function Router() {
       <Route path="/marketed-by/:id/edit"><ProtectedRoute component={NewMarketedBy} /></Route>
       <Route path="/users"><ProtectedRoute component={Users} /></Route>
       <Route path="/users/new"><ProtectedRoute component={NewUser} /></Route>
+      <Route path="/users/:id/edit"><ProtectedRoute component={EditUser} /></Route>
       <Route path="/products"><ProtectedRoute component={Products} /></Route>
       <Route path="/products/new"><ProtectedRoute component={NewProduct} /></Route>
       <Route path="/products/:id/edit"><ProtectedRoute component={NewProduct} /></Route>

@@ -482,7 +482,7 @@ export default function Users() {
                             </button>
                           )}
                           {canEdit && (
-                            <button type="button" className="ib" onClick={() => handleOpenEdit(userRow)} title="Edit" aria-label={`Edit ${userRow.username}`}><Pencil /></button>
+                            <button type="button" className="ib" onClick={() => setLocation(`/users/${userRow.id}/edit`)} title="Edit" aria-label={`Edit ${userRow.username}`}><Pencil /></button>
                           )}
                           {canEdit && userRow.id !== currentUser?.id && (
                             <button type="button" className="ib dl" onClick={() => setDeleting(userRow)} title="Delete" aria-label={`Delete ${userRow.username}`}><Trash2 /></button>
@@ -514,12 +514,12 @@ export default function Users() {
         <p className="srcn"><Info /> Switching "Can sign in" off in Edit is the softer option: the person keeps their data but cannot log in.</p>
       </section>
 
-      {/* Edit popup (same fields, same PUT, same checks; 3 numbered sections) */}
+      {/* Edit popup REMOVED (owner, 2026-12-08: no popups for Edit). Editing now happens on the page /users/:id/edit (pages/edit-user.tsx). Kept here commented out so it can come back.
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="ari-pg ari-dlg sm:max-w-[680px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
           <DialogHeader className="dlg-h text-left space-y-0">
             <div>
-              {/* Was: "Edit User: {username}" */}
+              << Was: "Edit User: {username}" >>
               <DialogTitle asChild><h3><Pencil />Edit user</h3></DialogTitle>
               <DialogDescription asChild><p>{editingUser?.username}</p></DialogDescription>
             </div>
@@ -546,7 +546,7 @@ export default function Users() {
                 </div>
                 {isMaster && needsCompany(editRole) && (
                   <div className="ff full">
-                    {/* Was: "Company Scope *" */}
+                    << Was: "Company Scope *" >>
                     <label className="fl">Company <i className="rq">*</i></label>
                     <ComboBox
                       ariaLabel="Company" placeholder="Select company" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
@@ -596,6 +596,7 @@ export default function Users() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      */}
 
       {/* Delete popup (same DELETE; points to "Can sign in" as the softer option) */}
       <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>
