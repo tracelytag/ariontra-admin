@@ -1024,3 +1024,5 @@
  .ari-pg.v4 .tbl3{min-width:820px}
  .ari-pg.v4 .hero .kcs{margin-top:16px;gap:8px}.ari-pg.v4 .hero .kc{padding:12px 14px}.ari-pg.v4 .hero .kc-i{display:none}.ari-pg.v4 .hero .kc-t b{font-size:22px}
 }
+/* Settings (QC with screenshots, 2026-12-08): the cards touched the sticky header; same top space as the .f3 forms (.flay) */
+.ari-pg.f3 .sgrid{padding-top:22px}
