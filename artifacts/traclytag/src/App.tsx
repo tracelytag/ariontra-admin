@@ -15,7 +15,9 @@ import ResetPassword from "@/pages/reset-password";
 import PublicVerify from "@/pages/public-verify";
 import Activate from "@/pages/activate";
 import { BrandedPortal } from "@/components/BrandedPortal";
-import Dashboard from "@/pages/dashboard";
+// v4 dashboard replaces the old page on this route; the old file stays untouched (pages/dashboard.tsx)
+// import Dashboard from "@/pages/dashboard";
+import Dashboard from "@/pages/dashboard-v4";
 import Companies from "@/pages/companies";
 import MarketedByPage from "@/pages/marketed-by";
 import NewMarketedBy from "@/pages/new-marketed-by";
