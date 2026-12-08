@@ -1067,3 +1067,20 @@
 .ari-pg textarea.seedj{font-family:var(--mono);font-size:11.5px;line-height:1.5;height:auto}
 .ari-pg .lnk{border:0;background:transparent;padding:0;font:600 12.5px var(--sans);color:var(--int);cursor:pointer}
 .ari-pg .lnk:hover{text-decoration:underline}
+/* Users (v4): "You" mark, module tiles in the edit popup */
+.ari-pg .you{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#EEF2F8;color:var(--navy);font-size:10.5px;font-weight:700;vertical-align:1px}
+.ari-pg .btn2.sm{height:30px;padding:0 10px;font-size:12px;gap:6px;border-radius:8px}
+.ari-pg .btn2.sm svg{width:14px;height:14px}
+.ari-pg .opt{margin-left:6px;font-size:11px;font-weight:500;color:var(--muted)}
+.ari-pg .mods{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--line2)}
+.ari-pg .mtl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ari-pg .mt{display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;user-select:none}
+.ari-pg .mt:hover{border-color:#C9D2DD}
+.ari-pg .mt.on{border-color:var(--teal);background:#F2F9F8;color:var(--int)}
+.ari-pg .mt input{position:absolute;opacity:0;pointer-events:none}
+.ari-pg .mtc{width:16px;height:16px;border-radius:5px;border:1.5px solid #C2CBD7;display:grid;place-items:center;flex:none;background:#fff;color:#fff}
+.ari-pg .mtc svg{width:11px;height:11px;opacity:0}
+.ari-pg .mt.on .mtc{background:var(--int);border-color:var(--int)}
+.ari-pg .mt.on .mtc svg{opacity:1}
+.ari-pg .mt:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
+.ari-pg .dgp .tgr{padding:8px 0 14px}

@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { 
-  useGetCurrentUser, 
-  useListUsers, 
-  getListUsersQueryKey, 
-  useCreateUser, 
-  useDeleteUser, 
-  useListCompanies, 
+import {
+  useGetCurrentUser,
+  useListUsers,
+  getListUsersQueryKey,
+  useCreateUser,
+  useDeleteUser,
+  useListCompanies,
   useUpdateUser,
   customFetch
 } from "@workspace/api-client-react";
@@ -15,19 +15,20 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Trash2, Plus, Users as UsersIcon, Pencil, CheckCircle2, XCircle, UserCheck } from "lucide-react";
+import {
+  Plus, Users as UsersIcon, Pencil, Trash2, UserCheck, Search, Download, RotateCcw, CheckCircle2, XCircle, ShieldCheck,
+  Info, AlertTriangle, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ChevronsUpDown,
+} from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
+import { ComboBox, SelectMenu } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
 
-import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same API calls (list / update / delete / impersonate), same rules for who can edit,
+ * delete or log in as whom, same validation messages. The old v1 screen was replaced by the v4 hero, KPI cards, table
+ * and light popups. Presentation only; counts, chips, sorting and CSV are worked out in the browser from the users list.
+ */
 
 const userSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -75,6 +76,14 @@ export default function Users() {
   const [editModules, setEditModules] = useState<string[]>([]);
   const [editPassword, setEditPassword] = useState("");
   const [editCompanyId, setEditCompanyId] = useState<number | null>(null);
+  // v4 presentation state
+  const [search, setSearch] = useState("");
+  const [companyFilter, setCompanyFilter] = useState("all");
+  const [chip, setChip] = useState<"all" | "super_master" | "master" | "admin" | "client_admin" | "operator" | "inactive">("all");
+  const [sortKey, setSortKey] = useState("");
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [page, setPage] = useState(1);
+  const [deleting, setDeleting] = useState<any | null>(null);
 
   const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
 
@@ -168,6 +177,7 @@ export default function Users() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         toast.success("User deleted successfully");
+        setDeleting(null);
       },
       onError: (error: any) => {
         toast.error(error?.data?.error || "Failed to delete user");
@@ -194,274 +204,413 @@ export default function Users() {
 
 
 
-  return (
-    <div className="space-y-6">
-      <div className="mb-4 flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" href="#">Master Data</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">Users</span>
-      </div>
-      <div className="flex justify-between items-end mb-8">
-        <div>
-          <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">Users</h2>
-          <p className="text-[16px] text-slate-600 mt-1">Manage system access, roles, and user accounts.</p>
-        </div>
-        {(isMaster || currentUser?.role === "client_admin") && (
-          <Button 
-            onClick={() => setLocation("/users/new")}
-            className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-auto cursor-pointer"
-          >
-            <Plus className="h-5 w-5" />
-            Add User
-          </Button>
-        )}
-      </div>
+  const PER_PAGE = 10;
+  const nfmt = new Intl.NumberFormat("en-IN");
+  const ROLE_NAME: Record<string, string> = { super_master: "Super Master", master: "Master", admin: "Admin", client_admin: "Manager", operator: "Operator" };
+  const ROLE_TXT: Record<string, string> = {
+    operator: "Uses only the modules ticked for them (e.g. mapping on the line).",
+    client_admin: "Company staff (production, QA). Uses only the modules the Admin ticks.",
+    admin: "Owns the company in ARIONTRA: company details, users and all modules of its plan.",
+    master: "ARIONTRA team: all companies, no destructive actions.",
+    super_master: "ARIONTRA owner: whole platform, plans and System settings.",
+  };
+  // v4: "Add user" follows the API (Master, Super Master and Admin). Was: Master, Super Master and Manager (client_admin).
+  const canAdd = isMaster || currentUser?.role === "admin";
+  const needsCompany = (r: string) => r === "admin" || r === "client_admin" || r === "operator";
+  const isActiveRow = (u: any) => u.isActive !== false;
+  const initials = (name: string) => String(name || "").slice(0, 2).toUpperCase() || "-";
+  const toneOf = (name: string) => "t" + ((Array.from(name || "").reduce((a, c) => a + c.charCodeAt(0), 0) % 3) + 1);
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 border-b border-[#E2E8F0] bg-[#faf8ff] flex items-center justify-between py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[18px] font-semibold text-[#0F172A]">System Users</span>
-            <span className="bg-[#ededf9] text-slate-600 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest">Active</span>
+  const list = users as any[];
+  const filtered = list.filter((u) => {
+    const q = search.trim().toLowerCase();
+    const okSearch = !q || [u.username, u.email, u.phone, u.companyName].some((v) => String(v || "").toLowerCase().includes(q));
+    const okCompany = companyFilter === "all" || (companyFilter === "none" ? !u.companyId : String(u.companyId) === companyFilter);
+    const okChip = chip === "all" || (chip === "inactive" ? !isActiveRow(u) : u.role === chip);
+    return okSearch && okCompany && okChip;
+  });
+  const sorted = useMemo(() => {
+    if (!sortKey) return filtered;
+    const val = (u: any) =>
+      sortKey === "user" ? String(u.username || "").toLowerCase()
+      : sortKey === "role" ? (ROLE_NAME[u.role] || u.role)
+      : sortKey === "status" ? (isActiveRow(u) ? 0 : 1)
+      : String(u.companyName || "").toLowerCase();
+    return [...filtered].sort((a, b) => {
+      const va: any = val(a), vb: any = val(b);
+      return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * sortDir;
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, sortKey, sortDir]);
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sorted.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const pageList = (pages: number, cur: number) => {
+    const out: (number | "…")[] = [];
+    for (let n = 1; n <= pages; n++) {
+      if (pages <= 7 || n === 1 || n === pages || Math.abs(n - cur) <= 1) out.push(n);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  };
+  const toggleSort = (k: string) => {
+    if (sortKey === k) setSortDir((d) => (d === 1 ? -1 : 1));
+    else { setSortKey(k); setSortDir(1); }
+  };
+  const SortHead = ({ k, label }: { k: string; label: string }) => (
+    <th>
+      <button type="button" className={cn("srt", sortKey === k && "on")} onClick={() => toggleSort(k)}>
+        {label}
+        {sortKey === k ? (sortDir === 1 ? <ChevronUp /> : <ChevronDown />) : <ChevronsUpDown />}
+      </button>
+    </th>
+  );
+
+  const totalUsers = list.length;
+  const activeUsers = list.filter(isActiveRow).length;
+  const adminUsers = list.filter((u) => u.role === "admin").length;
+  const kpis = [
+    { label: "Users", value: totalUsers, note: isMaster ? "All companies" : "In your company", icon: UsersIcon },
+    { label: "Active", value: activeUsers, note: "Can sign in", icon: CheckCircle2 },
+    { label: "Inactive", value: totalUsers - activeUsers, note: "Sign-in switched off", icon: XCircle },
+    { label: "Admins", value: adminUsers, note: "Own a company account", icon: ShieldCheck },
+  ];
+  const chipDefs: { k: typeof chip; label: string; n: number }[] = [
+    { k: "all", label: "All", n: totalUsers },
+    ...(isMaster ? [{ k: "super_master" as const, label: "Super Master", n: list.filter((u) => u.role === "super_master").length }] : []),
+    ...(isMaster ? [{ k: "master" as const, label: "Master", n: list.filter((u) => u.role === "master").length }] : []),
+    { k: "admin", label: "Admin", n: adminUsers },
+    { k: "client_admin", label: "Manager", n: list.filter((u) => u.role === "client_admin").length },
+    { k: "operator", label: "Operator", n: list.filter((u) => u.role === "operator").length },
+    { k: "inactive", label: "Inactive", n: totalUsers - activeUsers },
+  ];
+  const companyOptions = [
+    { value: "all", label: "All companies", isAll: true },
+    { value: "none", label: "No company" },
+    ...[...(companies as any[])].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((c) => ({ value: String(c.id), label: c.name })),
+  ];
+  const resetAll = () => { setSearch(""); setCompanyFilter("all"); setChip("all"); setPage(1); };
+
+  const csvCell = (v: unknown) => {
+    let t = v === undefined || v === null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && !/^\+?[\d\s()-]+$/.test(t)) t = "'" + t;
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  const handleExportCsv = () => {
+    if (sorted.length === 0) { toast.error("Nothing to export"); return; }
+    const lines = [["Username", "Email", "Phone", "Role", "Status", "Company"].map(csvCell).join(",")];
+    for (const u of sorted) {
+      lines.push([u.username, u.email, u.phone, ROLE_NAME[u.role] || u.role, isActiveRow(u) ? "Active" : "Inactive", u.companyName || ""].map(csvCell).join(","));
+    }
+    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `users_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${nfmt.format(sorted.length)} users`);
+  };
+
+  const roleOptions = [
+    ...(currentUser?.role === "super_master" ? [{ value: "super_master", label: "Super Master" }] : []),
+    ...(isMaster ? [{ value: "master", label: "Master" }] : []),
+    ...((isMaster || currentUser?.role === "admin") ? [{ value: "client_admin", label: "Manager" }, { value: "admin", label: "Admin" }] : []),
+    { value: "operator", label: "Operator" },
+  ];
+  const isSelfEdit = !!editingUser && editingUser.id === currentUser?.id;
+  const colSpan = isMaster ? 6 : 5;
+
+  return (
+    <div className="ari-pg v4 sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
+
+      <header className="ph ent">
+        {/* v4: eyebrow instead of the breadcrumb (the dead "Master Data" link was href="#"). */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Master data</span>
+              {/* Was: "Manage system access, roles, and user accounts." */}
+              <h1>Users</h1>
+              <p>People who can sign in to {isMaster ? "ARIONTRA and company accounts" : "your company account"}, with their role and access.</p>
+            </div>
+            <div className="ph-a">
+              <button type="button" className="btn2" onClick={handleExportCsv} disabled={isLoading}>
+                <Download /> <span>Export CSV ({sorted.length})</span>
+              </button>
+              {canAdd && (
+                <button type="button" className="btn" onClick={() => setLocation("/users/new")}>
+                  <Plus /> Add user
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
-              <span className="material-symbols-outlined">filter_list</span>
-            </button>
-            <button className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
-              <span className="material-symbols-outlined">download</span>
-            </button>
+
+          <section className="kpis" aria-label="Overview">
+            {kpis.map((k) => (
+              <div className="kpi" key={k.label}>
+                <i className="ki" aria-hidden="true"><k.icon /></i>
+                <span>{k.label}</span>
+                {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{nfmt.format(k.value)}</b>}
+                <small title={k.note}>{isLoading ? " " : k.note}</small>
+              </div>
+            ))}
+          </section>
+        </div>
+      </header>
+
+      <section className="body ent">
+        <div className="tb">
+          <label className="srch s3">
+            <Search />
+            <input
+              type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder={isMaster ? "Search name, email, phone or company" : "Search name, email or phone"} aria-label="Search users"
+            />
+          </label>
+          {isMaster && (
+            <div className="tbp">
+              <ComboBox
+                ariaLabel="Company" options={companyOptions} value={companyFilter}
+                onChange={(v) => { setCompanyFilter(v); setPage(1); }}
+                placeholder="All companies" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
+              />
+            </div>
+          )}
+          <button type="button" className="btn2" onClick={resetAll} title="Reset filters"><RotateCcw /> Reset</button>
+        </div>
+
+        <div className="fbar">
+          <div className="chips2">
+            {chipDefs.map((c) => (
+              <button type="button" key={c.k} className={cn(chip === c.k && "on")} onClick={() => { setChip(c.k); setPage(1); }}>
+                {c.label} <em>{c.n}</em>
+              </button>
+            ))}
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left table-fixed">
-            <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead className="text-slate-500 tracking-wider w-[20%] text-[11px] font-bold px-6 py-4 uppercase">USERNAME</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[12%] text-[11px] font-bold px-6 py-4 uppercase">STATUS</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[13%] text-[11px] font-bold px-6 py-4 uppercase">ROLE</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[25%] text-[11px] font-bold px-6 py-4 uppercase">CONTACT</TableHead>
-                {isMaster && <TableHead className="text-slate-500 tracking-wider w-[20%] text-[11px] font-bold px-6 py-4 uppercase">COMPANY</TableHead>}
-                <TableHead className="text-slate-500 tracking-wider w-[10%] text-[11px] font-bold px-6 py-4 uppercase text-right">ACTIONS</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#E2E8F0]">
-              {isLoading ? (
-                <TableRow><TableCell colSpan={isMaster ? 6 : 5} className="text-center py-8">Loading...</TableCell></TableRow>
-              ) : users.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={isMaster ? 6 : 5} className="text-center py-12 text-slate-500">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <UsersIcon className="h-8 w-8 opacity-50" />
-                      <p>No users found</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
+
+        <div className="tw3">
+          <table className="tbl tbl3">
+            <colgroup>
+              {isMaster ? (
+                <><col style={{ width: "24%" }} /><col style={{ width: "11%" }} /><col style={{ width: "11%" }} /><col style={{ width: "21%" }} /><col style={{ width: "16%" }} /><col style={{ width: "17%" }} /></>
               ) : (
-                users.map((userRow) => {
-                  const canEdit = isMaster || 
+                <><col style={{ width: "28%" }} /><col style={{ width: "13%" }} /><col style={{ width: "13%" }} /><col style={{ width: "28%" }} /><col style={{ width: "18%" }} /></>
+              )}
+            </colgroup>
+            <thead>
+              <tr>
+                <SortHead k="user" label="User" />
+                <SortHead k="role" label="Role" />
+                <SortHead k="status" label="Status" />
+                <th>Contact</th>
+                {isMaster && <SortHead k="company" label="Company" />}
+                <th className="r"><span className="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true"><td colSpan={colSpan}><span className="sk" style={{ width: "70%" }} /></td></tr>
+                ))
+              ) : list.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="et">
+                    <div className="empty">
+                      <div className="ei"><UsersIcon /></div>
+                      <p>No users yet</p>
+                      <span>Add the people who will sign in and choose what each can open.</span>
+                      {canAdd && <button type="button" className="btn" onClick={() => setLocation("/users/new")}><Plus /> Add user</button>}
+                    </div>
+                  </td>
+                </tr>
+              ) : sorted.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No users match your search</p>
+                      <span>Try a different search or remove a filter.</span>
+                      <button type="button" className="btn2" onClick={resetAll}><RotateCcw /> Reset filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((userRow) => {
+                  const canEdit = isMaster ||
                     (currentUser?.role === "admin" && userRow.companyId === currentUser.companyId && userRow.role !== "master" && userRow.role !== "super_master") ||
                     (currentUser?.role === "client_admin" && userRow.role === "operator" && userRow.companyId === currentUser.companyId);
+                  const active = isActiveRow(userRow);
                   return (
-                    <TableRow key={userRow.id} className="hover:bg-slate-50 transition-colors group border-0">
-                      <TableCell className="align-middle px-6 py-5">
-                        <div className="flex flex-col">
-                          <span className="text-[#0F172A] truncate font-bold text-[14px]">
-                            {userRow.username}
-                            {userRow.id === currentUser?.id && <Badge variant="outline" className="ml-2 text-[10px] font-bold bg-[#faf8ff] text-[#0F172A]">YOU</Badge>}
-                          </span>
-                          <span className="text-[11px] text-slate-500 opacity-70 font-semibold tracking-wide">UID: {userRow.id}</span>
+                    <tr key={userRow.id}>
+                      <td>
+                        <div className="nm">
+                          <span className={cn("ini", toneOf(userRow.username))} aria-hidden="true">{initials(userRow.username)}</span>
+                          <div>
+                            <b title={userRow.username}>
+                              {userRow.username}
+                              {userRow.id === currentUser?.id && <span className="you">You</span>}
+                            </b>
+                            <span className="meta"><span className="sku">ID {userRow.id}</span></span>
+                          </div>
                         </div>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5">
-                        {userRow.isActive !== false ? (
-                          <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-none shadow-none text-[11px] font-bold flex items-center gap-1 w-fit">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Active
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-red-500/10 text-red-600 hover:bg-red-500/20 border-none shadow-none text-[11px] font-bold flex items-center gap-1 w-fit">
-                            <XCircle className="h-3.5 w-3.5 text-red-500" /> Inactive
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5">
-                        <Badge className="text-[11px] font-bold tracking-widest uppercase bg-[#E2E8F0] text-[#0F172A] hover:bg-[#cbd5e1] border-none shadow-none">
-                          {userRow.role === "client_admin" ? "manager" : userRow.role.replace('_', ' ')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="align-middle px-6 py-5 text-[14px]">
-                        <span className="text-slate-600 block">{userRow.email || '—'}</span>
-                        <span className="text-[12px] text-slate-500 mt-0.5 block font-semibold">{userRow.phone || '—'}</span>
-                      </TableCell>
+                      </td>
+                      <td><span className={cn("rol", userRow.role)}>{ROLE_NAME[userRow.role] || String(userRow.role).replace("_", " ")}</span></td>
+                      <td>{active ? <span className="gchip gs">Active</span> : <span className="gchip no">Inactive</span>}</td>
+                      <td>
+                        <div className="two-l">
+                          <span>{userRow.email || <span className="muted">—</span>}</span>
+                          {userRow.phone && <span className="mono-s">{userRow.phone}</span>}
+                        </div>
+                      </td>
                       {isMaster && (
-                        <TableCell className="align-middle px-6 py-5 text-[14px]">
-                          <span className="text-[#0F172A] font-semibold">{(userRow as any).companyName || '—'}</span>
-                        </TableCell>
+                        <td>{userRow.companyName ? <span className="catc" title={userRow.companyName}>{userRow.companyName}</span> : <span className="muted">—</span>}</td>
                       )}
-                      <TableCell className="align-middle px-6 py-5">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {canImpersonate && userRow.id !== currentUser?.id && userRow.isActive !== false && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleImpersonate(userRow.id, userRow.username)}
-                              className="h-8 px-2.5 text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
-                              title={`Login as ${userRow.username}`}
-                            >
-                              <UserCheck className="h-3.5 w-3.5 text-amber-600" />
-                              <span>Login As</span>
-                            </Button>
+                      <td>
+                        <div className="ra on">
+                          {canImpersonate && userRow.id !== currentUser?.id && active && (
+                            <button type="button" className="btn2 sm" onClick={() => handleImpersonate(userRow.id, userRow.username)} title={`Login as ${userRow.username}`}>
+                              <UserCheck /> Login as
+                            </button>
                           )}
                           {canEdit && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleOpenEdit(userRow)}
-                              className="h-8 w-8 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
+                            <button type="button" className="ib" onClick={() => handleOpenEdit(userRow)} title="Edit" aria-label={`Edit ${userRow.username}`}><Pencil /></button>
                           )}
                           {canEdit && userRow.id !== currentUser?.id && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 text-slate-500 hover:text-red-500 hover:bg-red-50"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete User</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Are you sure you want to delete {userRow.username}? This action cannot be undone.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleDelete(userRow.id)} className="bg-red-500 text-white hover:bg-red-600">
-                                    Delete
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                            <button type="button" className="ib dl" onClick={() => setDeleting(userRow)} title="Delete" aria-label={`Delete ${userRow.username}`}><Trash2 /></button>
                           )}
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   );
                 })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
-      </div>
 
+        {!isLoading && sorted.length > 0 && (
+          <div className="pgr">
+            <span>Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sorted.length, safePage * PER_PAGE)}</b> of <b>{nfmt.format(sorted.length)}</b> users</span>
+            <div className="pgb">
+              <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
+              {pageList(totalPages, safePage).map((n, i) =>
+                n === "…" ? <span key={`e${i}`} className="pge">…</span> : (
+                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>{n}</button>
+                )
+              )}
+              <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
+            </div>
+          </div>
+        )}
+        <p className="srcn"><Info /> Switching "Can sign in" off in Edit is the softer option: the person keeps their data but cannot log in.</p>
+      </section>
+
+      {/* Edit popup (same fields, same PUT, same checks; 3 numbered sections) */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Edit User: {editingUser?.username}</DialogTitle>
+        <DialogContent className="ari-pg ari-dlg sm:max-w-[680px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <DialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              {/* Was: "Edit User: {username}" */}
+              <DialogTitle asChild><h3><Pencil />Edit user</h3></DialogTitle>
+              <DialogDescription asChild><p>{editingUser?.username}</p></DialogDescription>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 py-2 text-slate-800 dark:text-slate-200">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Email</label>
-                <Input value={editEmail} onChange={(e) => setEditEmail(e.target.value)} type="email" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Phone</label>
-                <Input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">New Password (optional)</label>
-                <Input value={editPassword} onChange={(e) => setEditPassword(e.target.value)} type="password" placeholder="Leave blank to keep same" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Role</label>
-                <Select onValueChange={(val: any) => setEditRole(val)} value={editRole}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {currentUser?.role === "super_master" && <SelectItem value="super_master">Super Master</SelectItem>}
-                    {isMaster && <SelectItem value="master">Master Admin</SelectItem>}
-                    {(isMaster || currentUser?.role === "admin") && <SelectItem value="client_admin">Manager</SelectItem>}
-                    {(isMaster || currentUser?.role === "admin") && <SelectItem value="admin">Admin</SelectItem>}
-                    <SelectItem value="operator">Operator</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {isMaster && (editRole === "admin" || editRole === "client_admin" || editRole === "operator") && (
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Company Scope *</label>
-                <Select
-                  value={editCompanyId ? editCompanyId.toString() : ""}
-                  onValueChange={(val) => setEditCompanyId(val ? Number(val) : null)}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select target company node *" /></SelectTrigger>
-                  <SelectContent>
-                    {companies.map((c: any) => (
-                      <SelectItem key={c.id} value={c.id.toString()}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg">
-              <div className="space-y-0.5">
-                <label className="text-sm font-semibold">Account Status</label>
-                <p className="text-xs text-slate-500">Toggle whether this user can log in</p>
-              </div>
-              <Switch checked={editIsActive} onCheckedChange={setEditIsActive} />
-            </div>
-
-            {editRole !== "master" && (
-              <div className="space-y-2 border-t pt-4">
-                <label className="text-sm font-bold block mb-1">Enabled Modules</label>
-                <p className="text-xs text-slate-500 mb-3">Select which modules this user is allowed to access.</p>
-                <div className="grid grid-cols-2 gap-3 max-h-[180px] overflow-y-auto pr-1 border border-slate-100 dark:border-slate-800 rounded-lg p-3">
-                  {AVAILABLE_MODULES.filter(m => isMaster || m.id !== "companies").map((mod) => {
-                    const isChecked = editModules.includes(mod.id);
-                    return (
-                      <div key={mod.id} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`mod-${mod.id}`}
-                          checked={isChecked}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setEditModules([...editModules, mod.id]);
-                            } else {
-                              setEditModules(editModules.filter((m) => m !== mod.id));
-                            }
-                          }}
-                        />
-                        <label
-                          htmlFor={`mod-${mod.id}`}
-                          className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 cursor-pointer select-none"
-                        >
-                          {mod.label}
-                        </label>
-                      </div>
-                    );
-                  })}
+          <div className="dlg-b sc2">
+            <div className="dgp">
+              <div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Account</h3><p>How this person is reached and signs in</p></div></div>
+              <div className="grid2">
+                <div className="ff"><label className="fl" htmlFor="eu-email">Email</label><div className="in"><input id="eu-email" type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} /></div></div>
+                <div className="ff"><label className="fl" htmlFor="eu-phone">Phone <span className="opt">Optional</span></label><div className="in"><input id="eu-phone" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} /></div></div>
+                <div className="ff full">
+                  <label className="fl" htmlFor="eu-pass">New password <span className="opt">Optional</span></label>
+                  <div className="in"><input id="eu-pass" type="password" autoComplete="new-password" value={editPassword} onChange={(e) => setEditPassword(e.target.value)} placeholder="Leave blank to keep the same" /></div>
                 </div>
               </div>
-            )}
+            </div>
+            <div className="dgp">
+              <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Role and company</h3><p>What this person can do, and where</p></div></div>
+              <div className="grid2">
+                <div className="ff full">
+                  <label className="fl">Role</label>
+                  <SelectMenu ariaLabel="Role" placeholder="Select role" options={roleOptions} value={editRole} onChange={(v) => setEditRole(v as any)} />
+                  <p className="hlp">{ROLE_TXT[editRole]}</p>
+                </div>
+                {isMaster && needsCompany(editRole) && (
+                  <div className="ff full">
+                    {/* Was: "Company Scope *" */}
+                    <label className="fl">Company <i className="rq">*</i></label>
+                    <ComboBox
+                      ariaLabel="Company" placeholder="Select company" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
+                      options={(companies as any[]).map((c) => ({ value: String(c.id), label: c.name }))}
+                      value={editCompanyId ? String(editCompanyId) : ""} onChange={(v) => setEditCompanyId(v ? Number(v) : null)}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="dgp">
+              <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>Access</h3><p>Sign-in switch and the modules this person can open</p></div></div>
+              <div className="tgr">
+                <div>
+                  <label htmlFor="eu-active">Can sign in</label>
+                  <span>{isSelfEdit ? "You cannot switch off your own account." : "Off: the person cannot log in, but nothing is deleted."}</span>
+                </div>
+                <button id="eu-active" type="button" role="switch" aria-checked={editIsActive} className={cn("sw", editIsActive && "on")} disabled={isSelfEdit} onClick={() => setEditIsActive(!editIsActive)}><i /></button>
+              </div>
+              {editRole !== "master" && (
+                <div className="mods">
+                  <label className="fl">Modules</label>
+                  <div className="mtl">
+                    {AVAILABLE_MODULES.filter((m) => isMaster || m.id !== "companies").map((mod) => {
+                      const on = editModules.includes(mod.id);
+                      return (
+                        <label key={mod.id} className={cn("mt", on && "on")}>
+                          <input type="checkbox" checked={on} onChange={(e) => setEditModules(e.target.checked ? [...editModules, mod.id] : editModules.filter((m) => m !== mod.id))} />
+                          <span className="mtc" aria-hidden="true"><Check /></span>
+                          <span>{mod.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <DialogFooter className="border-t pt-4">
-            <Button variant="outline" onClick={() => setIsEditOpen(false)}>Cancel</Button>
-            <Button onClick={handleSaveEdit} disabled={updateUser.isPending}>Save Changes</Button>
+          <DialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setIsEditOpen(false)}>Cancel</button>
+            <button type="button" className="btn" onClick={handleSaveEdit} disabled={updateUser.isPending}><Check /> Save changes</button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delete popup (same DELETE; points to "Can sign in" as the softer option) */}
+      <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>
+        <AlertDialogContent className="ari-pg ari-dlg dgd sm:max-w-[540px] w-[calc(100vw-56px)] p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <AlertDialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              <AlertDialogTitle asChild><h3><AlertTriangle />Delete {deleting?.username}?</h3></AlertDialogTitle>
+              {/* Was: "Are you sure you want to delete {username}? This action cannot be undone." */}
+              <AlertDialogDescription asChild><p>This removes the user for good and cannot be undone.</p></AlertDialogDescription>
+            </div>
+          </AlertDialogHeader>
+          <div className="dlg-b">
+            <div className="note warn">
+              <Info />
+              <div>Want to stop this person from signing in without deleting them? Close this and switch <b>Can sign in</b> off in Edit instead.</div>
+            </div>
+          </div>
+          <AlertDialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setDeleting(null)}>Cancel</button>
+            <button type="button" className="btn danger" disabled={deleteUser.isPending} onClick={() => deleting && handleDelete(deleting.id)}><Trash2 /> Delete</button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
