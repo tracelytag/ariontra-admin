@@ -89,6 +89,8 @@ export default function NewProduct() {
   const { data: currentUser } = useGetCurrentUser();
   const isSuperMaster = currentUser?.role === "super_master";
   const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  // v4 (owner, 2026-12-08): the Official GS1 / Standardized choice is for Super Master, Master, Admin and Manager (was: Super Master only). The API already accepts it from any role.
+  const canPickGs1 = isSuperMaster || isMaster || currentUser?.role === "admin" || currentUser?.role === "client_admin";
   const { data: myCompany } = useGetMyCompany({ query: { enabled: !isMaster } } as any);
   const { data: companies = [] } = useListCompanies();
   const { data: products = [] } = useListProducts();
@@ -302,7 +304,7 @@ export default function NewProduct() {
       skuSize: values.skuSize || derivedSkuSize,
       unit: values.unit || "Piece",
       weightUnit: values.weightUnit || "g",
-      isGs1Compliant: isSuperMaster ? values.isGs1Compliant : false,
+      isGs1Compliant: canPickGs1 ? values.isGs1Compliant : false,
       companyId: isMaster ? (values.companyId ? Number(values.companyId) : undefined) : currentUser?.companyId || 1,
       sapDescription: values.sapDescription || undefined,
       registrationNo: values.registrationNo || undefined,
@@ -736,7 +738,7 @@ export default function NewProduct() {
                           render={({ field }) => (
                             <FormItem className="ff full">
                               <FormLabel className="fl">Serialization compliance mode</FormLabel>
-                              {isSuperMaster ? (
+                              {canPickGs1 ? (
                                 <div className="mc" role="radiogroup" aria-label="Serialization compliance mode">
                                   {[
                                     { v: false, t: "Standardized compliance", d: "Generates secure non-GS1 serial codes" },
@@ -757,6 +759,8 @@ export default function NewProduct() {
                                   </div>
                                 </div>
                               )}
+                              {/* v4: shown because Edit product locks the mode after saving. */}
+                              <p className="hlp">Cannot be changed after saving.</p>
                               <FormMessage />
                             </FormItem>
                           )}

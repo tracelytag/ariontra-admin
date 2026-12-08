@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { AVAILABLE_MODULES, isBlockedModule } from "@/lib/user-modules";
 
 /*
  * UI redesign v4 (see UI-REDESIGN.md). Same API calls (list / update / delete / impersonate), same rules for who can edit,
@@ -39,6 +40,7 @@ const userSchema = z.object({
   companyId: z.coerce.number().optional(),
 });
 
+/* v4: the module list moved to lib/user-modules.ts (same 11 ids). Was:
 const AVAILABLE_MODULES = [
   { id: "dashboard", label: "Dashboard" },
   { id: "companies", label: "Companies" },
@@ -52,6 +54,7 @@ const AVAILABLE_MODULES = [
   { id: "summary", label: "Summary" },
   { id: "reports", label: "Reports" },
 ];
+*/
 
 export default function Users() {
   const [, setLocation] = useLocation();
@@ -569,15 +572,20 @@ export default function Users() {
                   <div className="mtl">
                     {AVAILABLE_MODULES.filter((m) => isMaster || m.id !== "companies").map((mod) => {
                       const on = editModules.includes(mod.id);
+                      // v4: a box that has no effect for this role (Users / Companies for Manager and Operator) is greyed out. The saved value is not touched.
+                      const blocked = isBlockedModule(editRole, mod.id);
                       return (
-                        <label key={mod.id} className={cn("mt", on && "on")}>
-                          <input type="checkbox" checked={on} onChange={(e) => setEditModules(e.target.checked ? [...editModules, mod.id] : editModules.filter((m) => m !== mod.id))} />
+                        <label key={mod.id} className={cn("mt", on && "on", blocked && "dis")} title={blocked ? "Not available for this role" : undefined}>
+                          <input type="checkbox" checked={on} disabled={blocked} onChange={(e) => setEditModules(e.target.checked ? [...editModules, mod.id] : editModules.filter((m) => m !== mod.id))} />
                           <span className="mtc" aria-hidden="true"><Check /></span>
                           <span>{mod.label}</span>
                         </label>
                       );
                     })}
                   </div>
+                  {(editRole === "client_admin" || editRole === "operator") && (
+                    <p className="hlp">Users and Companies are greyed out: they are only for Admin and above, whatever is ticked.</p>
+                  )}
                 </div>
               )}
             </div>

@@ -1182,3 +1182,9 @@
 .ari-pg.v4 .codeb .cp{display:inline-flex;align-items:center;gap:6px;width:auto;flex:none;white-space:nowrap;height:30px;padding:0 10px;font-size:12px}
 .ari-pg.v4 .codeb .cp svg{width:14px;height:14px;flex:none}
 .ari-pg.v4 .codeb .cp + pre{padding-top:46px}
+
+/* ---- Users: module boxes (v4) ---- */
+.ari-pg .mt.dis{opacity:.5;cursor:not-allowed;background:#F5F7FB}
+.ari-pg .mt.dis:hover{border-color:var(--line)}
+.ari-pg .mods .hlp{margin:2px 0 0}
+.ari-pg.f3 .mods.nb{border-top:0;padding-top:0}

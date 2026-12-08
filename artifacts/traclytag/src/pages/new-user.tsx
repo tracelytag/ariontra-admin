@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { 
   useGetCurrentUser, 
@@ -16,6 +16,7 @@ import { ChevronRight, ArrowLeft, Check, Info } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { AVAILABLE_MODULES, ROLES_IGNORING_MODULES, ROLE_PRESETS, isBlockedModule } from "@/lib/user-modules";
 
 /*
  * UI redesign v4 (see UI-REDESIGN.md). Same form, same fields, same validation, same POST (useCreateUser) and same
@@ -69,13 +70,28 @@ export default function NewUser() {
     }
   }, [currentUser, isMaster, form]);
 
+  // v4: module tick-boxes on Add user (same enabledModules field the API already takes; Edit had it already).
+  // They start ticked with the usual modules for the chosen role (was: every module for every role). Master / Super Master ignore them.
+  const watchedRole = form.watch("role");
+  const [mods, setMods] = useState<string[]>(ROLE_PRESETS["operator"]);
+  const [modsTouched, setModsTouched] = useState(false);
+  useEffect(() => {
+    if (ROLES_IGNORING_MODULES.includes(watchedRole)) return;
+    setMods((cur) => (modsTouched ? cur.filter((id) => !isBlockedModule(watchedRole, id)) : ROLE_PRESETS[watchedRole] || cur));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedRole]);
+
   const onSubmit = (values: z.infer<typeof userSchema>) => {
     // Force companyId for non-master users to prevent creation outside their company
     if (!isMaster && currentUser?.companyId) {
       values.companyId = currentUser.companyId;
     }
 
-    createUser.mutate({ data: values as any }, {
+    const payload: any = { ...values };
+    if (!ROLES_IGNORING_MODULES.includes(values.role)) {
+      payload.enabledModules = mods.filter((id) => !isBlockedModule(values.role, id)).join(",");
+    }
+    createUser.mutate({ data: payload }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         toast.success("User created successfully");
@@ -239,12 +255,42 @@ export default function NewUser() {
                   </div>
                 </div>
               </section>
+
+              {!ROLES_IGNORING_MODULES.includes(role) && (
+                <section className="card fs">
+                  <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>Access</h3><p>Pages this person can open</p></div></div>
+                  <div className="fs-b">
+                    <div className="mods nb">
+                      <div className="mtl">
+                        {AVAILABLE_MODULES.filter((m) => isMaster || m.id !== "companies").map((mod) => {
+                          const on = mods.includes(mod.id);
+                          const blocked = isBlockedModule(role, mod.id);
+                          return (
+                            <label key={mod.id} className={cn("mt", on && !blocked && "on", blocked && "dis")} title={blocked ? "Not available for this role" : undefined}>
+                              <input
+                                type="checkbox" checked={on && !blocked} disabled={blocked}
+                                onChange={(e) => { setModsTouched(true); setMods(e.target.checked ? [...mods, mod.id] : mods.filter((m) => m !== mod.id)); }}
+                              />
+                              <span className="mtc" aria-hidden="true"><Check /></span>
+                              <span>{mod.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <p className="hlp">
+                        Starts with the usual pages for this role. Change the ticks if needed.
+                        {(role === "client_admin" || role === "operator") && " Users and Companies are greyed out: they are only for Admin and above."}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
             </div>
 
             <aside className="rail" aria-label="About new users">
               <div className="card rc">
                 <div className="rc-h"><span>Access</span></div>
-                <p className="hlp">New users can open <b>all modules</b> of their plan. To limit them, save the user and use <b>Edit</b> on the Users list.</p>
+                <p className="hlp">Each role starts with its usual pages ticked in <b>Access</b>. You can change the ticks here, or later with <b>Edit</b> on the Users list. Master and Super Master always see every page.</p>
                 <p className="hlp">Use a valid email: a wrong address can block the person from signing in.</p>
               </div>
               {/* v4: the "Identity Controls" card was hidden. It said an OTP code is always sent at login, but that depends on the Settings switch. Was:
