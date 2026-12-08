@@ -15,7 +15,9 @@ import ResetPassword from "@/pages/reset-password";
 import PublicVerify from "@/pages/public-verify";
 import Activate from "@/pages/activate";
 import { BrandedPortal } from "@/components/BrandedPortal";
-import Dashboard from "@/pages/dashboard";
+// Dashboard: the full page is on branch dashboard-ui-07-12-2026. Here /dashboard shows a "Coming soon" page (owner, 2026-12-08). The old page stays in the code, off the route.
+// import Dashboard from "@/pages/dashboard";
+import Dashboard from "@/pages/dashboard-coming-soon";
 import Companies from "@/pages/companies";
 import MarketedByPage from "@/pages/marketed-by";
 import NewMarketedBy from "@/pages/new-marketed-by";
