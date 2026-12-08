@@ -35,7 +35,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` → v4 `1d4825b` | ⏳ not yet (v4: typecheck only) |
 | **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
-| **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); code not started | ❌ | – |
+| **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); v4 owner working mode 2026-12-08 | ✅ v4 (this commit) | ⏳ not yet (typecheck + mock-data screenshots as Super Master and Admin) |
 | **Users, Locations, Settings, System, Support** (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
 | **Profile** (`/profile`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner: "code it as per the preview") | ✅ `20e00cb` → `.f3` `44edbeb` | ⏳ not yet (headless screenshot with mock data only) |
 | **Settings** (`/settings`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner, 2026-11-29: code it as per the preview; save errors and Super-Master-only access stay as they are) | ✅ `ded4fde` → `.f3` `c103c0b` | ⏳ not yet (typecheck only) |
@@ -339,7 +339,7 @@ Owner sent a screenshot of the Add batch calendar (empty white strip on the righ
   - Fixes in presentation logic: section Save checks only that section's fields; "Unsaved changes" mark works.
 - **Planned DNS popup:** one **CNAME** row (host = first part of the domain, points to the admin's own hostname) with Copy; the A-record option commented out; note that DNS can take 24–48 h and SSL must be issued before the green "official website" strip shows.
 
-### Marketed By (`pages/marketed-by.tsx`): design ready, code not started
+### Marketed By (`pages/marketed-by.tsx`): coded in v4 (2026-12-08)
 - **What it is (owner):** the product is made by one company (manufacturer) and sold by another (e.g. Mfg: Gopal, Marketed by: TATA). The only use of this page is the list of marketed by names; the same list fills **Add Product › Marketed by**. Showing the marketed by address / GSTIN on the customer verify page is **not needed** (owner); the verify page already shows the name.
 - **Checked in code:** the page and Add Product both call `GET /api/marketed-by`, so the dropdown link works today. The product saves the marketed by **name as text** (`products.marketed_by`), not an ID.
 - **Found:**
@@ -348,6 +348,7 @@ Owner sent a screenshot of the Add batch calendar (empty white strip on the righ
   - The list header shows a static "Active" badge (no data behind it).
   - API `/marketed-by` has no `requireModule("companies")` check; the page is hidden from users without that module only in the UI.
   - No duplicate-name check: the same name can be added twice for one company.
+- **In code (v4):** v4 hero (eyebrow "Master data", "Marketed by", Export CSV + Add marketed by), the 4 KPI cards, All / Used / Not used chips, search (name, GSTIN, email, company), Company filter (masters, shared ComboBox instead of the native Select), Reset, v4 table with sortable Marketed by / Company / GSTIN / Products, Licence column, 10 rows per page with count, two empty states. Add / Edit stays a popup (same fields, same POST / PUT, same required name and native email check, uppercase GSTIN / PAN / CIN) in 4 numbered sections; Admin sees the company read-only. Delete popup (same DELETE) says how many products use the name. "Products" count is worked out in the browser from `GET /api/products` (same call as Add Product, matched by company + name text). Export CSV is built in the browser from the filtered list (formula-safe). The static "Active" badge is gone. Route added to `isV2Page`. Not done: inline "Enter the marketed by name" error (the native required check stays so validation is unchanged); Master-only "show names of the selected company in Add Product" and the rename / delete data fixes stay in §4.
 - **Planned design (preview):**
   - Header: "Marketed By" with one line explaining the use and that names appear in Add Product › Marketed by; "Add marketed by" button.
   - Summary boxes (4, like the other lists): Names, Used in products, Not used yet, Last added. Chips: All · Used · Not used.
@@ -864,6 +865,7 @@ Found while redesigning. Reported here for the dev team.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
    - Generate codes form uses the v3 form look too (see 8s).
+8x. **Marketed by v4** (1366 and 1024; as Super Master, Admin): list loads; KPI cards (Names, Used in products, Not used yet, Last added); chips All / Used / Not used; search, company filter (masters only); sort by name / company / GSTIN / products; Export CSV (count = filtered list); Add marketed by saves and the list refreshes; Edit shows the "N products use this name" note; Delete says how many products use it and removes only the list entry; Admin sees the company read-only and only own company names.
 8w. **Customer scan, Reports v4; Profile, Settings `.f3`** (1024, 1366): Customer scan: the 4 status cards sit in the hero, clicking a card still filters the table and the active card is outlined; Show numbers / Export all / Export filtered work as before. Reports: the 3 tabs switch report and URL, the 4 cards change per tab and follow the filters ("· filtered"). Profile: Save changes, field errors and password change work as before. Settings: as Super Master each toggle still saves straight away; other roles see the "Only the Super Master" message.
 8v. **Batches, Generate codes, Mapping code v4** (1024, 1366, 2560): hero with Export in it (count = filtered list, same file as before), KPI icons, Batches Activated bar = Activated ÷ Batches, Mapping overall bar = mapped %. Mapping KPIs still only show when there are rows. All filters, popups and downloads as before.
 8u. **Products v4** (1024, 1280, 1366, 1440 and ~2560 wide; as Super Master, Master, Admin and Manager):
@@ -937,4 +939,5 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `d8f7342`, `5f3448f`, `98997a3` | Design v4: Batches, Generate codes list and Mapping code (hero, icon KPIs, Export in the hero); forms stay on `.f3` |
 | 2026-12-07 | `39a9ab8` | v4 QC by role (code review): same design for every role; empty-state illustration centred |
 | 2026-12-07 | `16831cf` | v4 browser check (Super Master / Admin / Manager, 1024–2560): compact KPI row on mini laptops, subtitle width |
+| 2026-12-08 | (this commit) | Design v4: Marketed by (hero, KPI cards, v4 table, Add / Edit and Delete popups; same API calls) |
 | 2026-12-08 | `113a2fc`, `1d4825b`, `44edbeb`, `c103c0b` | Design v4: Customer scan log and Reports (hero, KPI / status cards in the hero); Profile and Settings keep `.f3` (no hero) |
