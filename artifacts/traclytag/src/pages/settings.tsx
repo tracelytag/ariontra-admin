@@ -120,6 +120,7 @@ export default function Settings() {
 
   const isSuperMaster = currentUser?.role === "super_master";
 
+  // v4: settings keep the v3 card look (.f3) and the sticky header, no hero (see UI-REDESIGN.md).
   const header = (subtitle: string) => (
     <header className="ph sticky">
       <nav className="bc" aria-label="Breadcrumb">
@@ -138,7 +139,7 @@ export default function Settings() {
 
   if (!isSuperMaster) {
     return (
-      <div className="ari-pg sheet-sc">
+      <div className="ari-pg f3 sheet-sc">
         {header("Platform settings.")}
         <section className="body ent">
           <div className="empty bx">
@@ -152,7 +153,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg f3 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
