@@ -450,7 +450,8 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
 - Found:
   - 🔴 **`GET /api/system/info` sends the whole `process.env` to the browser:** database URL, session secret, SMTP password. Together with the Bearer-token hole (§3a) anyone can read them.
   - Reset Database is available in production.
-- Plan:
+- **In code (v4, 2026-12-08):** hero (eyebrow "Super Master", "System", Refresh), the 4 KPI cards (Runtime, Uptime, Memory in use, RSS memory), a working-directory strip, search + "Show all values", environment table (Key / Value, **values hidden as dots until the eye icon or "Show all values"**, copy always copies the real value), danger-zone card with Reset database, and the **reset popup in the light dialog** (type "reset database"; the seed JSON editor stays as an optional link). Same GET `/api/system/info`, same POST `/api/system/reset-database`, same Super-Master-only redirect, same logout after reset. `/system` added to `isV2Page`. Masking is display only; the API still sends the real values (§4).
+- Plan (as designed):
   - Summary boxes (runtime, uptime, heap, RSS); working directory.
   - Environment table with **values hidden until "Show"**, plus copy and search.
   - Danger zone card. The reset popup moves to the standard dialog (it was dark): type "reset database" to confirm; the seed JSON editor is optional.
@@ -869,6 +870,7 @@ Found while redesigning. Reported here for the dev team.
    - Save product creates the product as before; Discard / Back to products still asks about unsaved changes.
    - Edit: section Save buttons, locks, uploads and QR codes needed work as before; the rail stays visible while scrolling.
    - Generate codes form uses the v3 form look too (see 8s).
+8y. **System v4** (as Super Master; other roles are redirected to the dashboard as before): the 4 cards show runtime, uptime, memory; values in the table are dots until the eye icon / "Show all values"; copy puts the real value on the clipboard; search filters keys and values; Reset database opens the light popup, "Confirm reset" stays disabled until "reset database" is typed (do not confirm on a real database); "Configure custom seeding data" shows the JSON editor.
 8x. **Marketed by v4** (1366 and 1024; as Super Master, Admin): list loads (no KPI cards); Add marketed by and the pencil icon open the new page (`/marketed-by/new`, `/marketed-by/:id/edit`), Save returns to the list; chips All / Used / Not used; search, company filter (masters only); sort by name / company / GSTIN / products; Export CSV (count = filtered list); Add marketed by saves and the list refreshes; Edit shows the "N products use this name" note; Delete says how many products use it and removes only the list entry; Admin sees the company read-only and only own company names.
 8w. **Customer scan, Reports v4; Profile, Settings `.f3`** (1024, 1366): Customer scan: the 4 status cards sit in the hero, clicking a card still filters the table and the active card is outlined; Show numbers / Export all / Export filtered work as before. Reports: the 3 tabs switch report and URL, the 4 cards change per tab and follow the filters ("· filtered"). Profile: Save changes, field errors and password change work as before. Settings: as Super Master each toggle still saves straight away; other roles see the "Only the Super Master" message.
 8v. **Batches, Generate codes, Mapping code v4** (1024, 1366, 2560): hero with Export in it (count = filtered list, same file as before), KPI icons, Batches Activated bar = Activated ÷ Batches, Mapping overall bar = mapped %. Mapping KPIs still only show when there are rows. All filters, popups and downloads as before.
@@ -945,5 +947,6 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-07 | `16831cf` | v4 browser check (Super Master / Admin / Manager, 1024–2560): compact KPI row on mini laptops, subtitle width |
 | 2026-12-08 | (this commit) | Design v4: Marketed by (hero, v4 table, Delete popup; same API calls) |
 | 2026-12-08 | (this commit) | Smaller text on all v4 pages (heading 26px, KPI numbers 24px, table 13px, rows 64px); CSS only |
+| 2026-12-08 | (this commit) | Design v4: System (hero, KPI cards, environment table with hidden values, danger zone, light reset dialog; same API calls) |
 | 2026-12-08 | `3c1d7d6` | Marketed by (owner): KPI cards hidden; Add / Edit popup replaced by the page `new-marketed-by.tsx` (`/marketed-by/new`, `/marketed-by/:id/edit`) |
 | 2026-12-08 | `113a2fc`, `1d4825b`, `44edbeb`, `c103c0b` | Design v4: Customer scan log and Reports (hero, KPI / status cards in the hero); Profile and Settings keep `.f3` (no hero) |
