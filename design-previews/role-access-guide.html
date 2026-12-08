@@ -34,6 +34,9 @@ td.c,th.c{text-align:center}
 .step i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--tint);color:var(--teal);font-style:normal;font-weight:700;margin-bottom:8px}
 .step b{display:block;margin-bottom:4px;color:var(--navy)}
 .step span{font-size:13.5px;color:var(--muted)}
+.step span b{display:inline;margin:0;color:var(--ink)}
+table.pg th:first-child,table.pg td:first-child{width:30%}
+table.pg td.c .chip{white-space:normal}
 .box{border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:14px 16px;background:#FBFCFE;margin-top:16px;font-size:14px}
 .box.warn{border-left-color:#D97706;background:#FFF9EE}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -89,7 +92,7 @@ code{background:#F1F4F9;padding:1px 6px;border-radius:6px;font-size:13px}
   <section id="pages">
     <h2>3. Which page each role sees <small>Current state</small></h2>
     <div class="leg"><span class="chip y">Visible</span> always <span class="chip t">If ticked</span> only when the Admin ticked that module <span class="chip n">Hidden</span></div>
-    <table>
+    <table class="pg">
       <tr><th>Page</th><th class="c">Super Master</th><th class="c">Master</th><th class="c">Admin</th><th class="c">Manager</th><th class="c">Operator</th></tr>
       <tr><td>Dashboard, Products, Batches, Generate codes, Customer scan, Summary, Reports, Locations</td><td class="c"><span class="chip y">Yes</span></td><td class="c"><span class="chip y">Yes</span></td><td class="c"><span class="chip t">If ticked</span></td><td class="c"><span class="chip t">If ticked</span></td><td class="c"><span class="chip t">If ticked</span></td></tr>
       <tr><td>Mapping code <br><small style="color:var(--muted)">Only when "Show Mapping code" is ON in Settings, for everyone. Default is OFF today.</small></td><td class="c"><span class="chip y">Yes*</span></td><td class="c"><span class="chip y">Yes*</span></td><td class="c"><span class="chip t">If ticked*</span></td><td class="c"><span class="chip t">If ticked*</span></td><td class="c"><span class="chip t">If ticked*</span></td></tr>
