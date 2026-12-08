@@ -596,9 +596,11 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
 
 | Where | Switch | Default |
 |---|---|---|
-| Settings, whole system (Super Master only; saved in the database) | Ask email OTP at sign-in · Ask customers for an email OTP · Verify link in DataMatrix codes · Hide packaging hierarchy in Add Product · Hide packaging level in Generate Codes · Hide Mapping Code in the sidebar · Confirmations before saving a section (dropdown) | OTP on, customer OTP on, DataMatrix link off, packaging hierarchy **hidden**, packaging level **hidden**, Mapping Code **hidden** |
-| Settings, this browser only | Hide developer and demo options on login · Hide Microsoft and GitHub sign-in · Hide recent serialization on the dashboard | — |
-| Users → Edit, per user | Can sign in · the 11 module boxes | all ticked |
+| Settings, whole system (Super Master only; saved in the database) | Email OTP at sign-in · Email OTP for customers · Verify link inside DataMatrix codes · Show packaging hierarchy in Add product · Show packaging level in Generate codes · Show Mapping code in the sidebar · Confirmations before saving a section (dropdown) | OTP on, customer OTP on, DataMatrix link off, packaging hierarchy **off**, packaging level **off**, Mapping code **off** (the switches are now worded "Show …", so On = shown; the saved values are unchanged) |
+| Settings, this browser only | Show developer and demo options on login · Show Microsoft and GitHub sign-in · Show recent serialization on the dashboard | developer options **on**, Microsoft / GitHub **on**, recent serialization **on** |
+| Users → Edit, per user | Can sign in · the 11 module boxes (each shows its name and one line of what it opens) | all ticked |
+
+*Naming rule (owner, 2026-12-08): every switch says what it does in plain words, On always means the feature is on or shown (no "Hide …" switches), shows an On / Off word next to it, and a chip says who it affects (All users / This browser only). Module boxes use the same names as the sidebar.*
 
 **Sign-up (login page → Company Registration)**
 - Creates the company (plan **Free**, status Active, no expiry) and its first user, and logs the user in straight away (no email check, no approval).
@@ -1011,3 +1013,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-08 | `46629f5` | Design v4: Support (System console / Company portal, tabs, light code blocks, regenerate popup; fake statuses and dead docs link commented out) |
 | 2026-12-08 | (this commit) | Users Add / Edit module boxes by role, GS1 mode for Super Master, Master, Admin and Manager; §3a checked against the code, on/off switch list |
 | 2026-12-08 | (see git log) | No popups for Edit / forms (scope exception 14): Users Edit page `/users/:id/edit`, Companies DNS instructions inside the Edit company page, System reset page `/system/reset` |
+| 2026-12-08 | (see git log) | Switch and module names in plain words: Settings switches reworded as "Show …" (On = shown, same saved values) with On / Off word; module boxes show a one-line meaning and sidebar names |

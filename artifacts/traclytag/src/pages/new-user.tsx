@@ -272,7 +272,7 @@ export default function NewUser() {
                                 onChange={(e) => { setModsTouched(true); setMods(e.target.checked ? [...mods, mod.id] : mods.filter((m) => m !== mod.id)); }}
                               />
                               <span className="mtc" aria-hidden="true"><Check /></span>
-                              <span>{mod.label}</span>
+                              <span className="mtx"><b>{mod.label}</b><small>{mod.desc}</small></span>
                             </label>
                           );
                         })}

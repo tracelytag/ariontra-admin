@@ -4,17 +4,17 @@
  */
 
 export const AVAILABLE_MODULES = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "companies", label: "Companies" },
-  { id: "users", label: "Users" },
-  { id: "products", label: "Products" },
-  { id: "locations", label: "Locations" },
-  { id: "batches", label: "Batches" },
-  { id: "generate_codes", label: "Generate Codes" },
-  { id: "mapping_code", label: "Mapping Code" },
-  { id: "customer_scan", label: "Customer Scan" },
-  { id: "summary", label: "Summary" },
-  { id: "reports", label: "Reports" },
+  { id: "dashboard", label: "Dashboard", desc: "Home screen with totals" },
+  { id: "companies", label: "Companies", desc: "Company details and GS1 setup" },
+  { id: "users", label: "Users", desc: "People who can sign in" },
+  { id: "products", label: "Products", desc: "Product master data and SKUs" },
+  { id: "locations", label: "Locations", desc: "Warehouses and distributors" },
+  { id: "batches", label: "Batches", desc: "Batches and expiry dates" },
+  { id: "generate_codes", label: "Generate codes", desc: "Create QR / DataMatrix codes" },
+  { id: "mapping_code", label: "Mapping code", desc: "See which codes are mapped" },
+  { id: "customer_scan", label: "Customer scan", desc: "What customers scanned" },
+  { id: "summary", label: "Summary", desc: "Production totals" },
+  { id: "reports", label: "Reports", desc: "Downloadable reports" },
 ];
 
 /** Roles where Master / Super Master ignore the ticks (they always see every module). */

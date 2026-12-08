@@ -1196,3 +1196,12 @@
 .ari-pg.f3 .dns-r{display:grid;grid-template-columns:90px 1fr 1.6fr 34px;gap:10px;align-items:center;padding:10px 14px;font-size:12.5px;border-top:1px solid #EEF1F6}
 .ari-pg.f3 .dns-r.h{border-top:0;background:#F6F8FB;font-size:11.5px;font-weight:700;color:#646E84}
 .ari-pg.f3 .dns-r .brk{word-break:break-all}
+
+/* Module boxes: name + one line of what it opens; switches: On / Off word next to the switch */
+.ari-pg .mods .mt{height:auto;min-height:54px;padding:8px 12px}
+.ari-pg .mt .mtx{display:grid;gap:1px;min-width:0;line-height:1.3}
+.ari-pg .mt .mtx b{font-size:12.5px;font-weight:600}
+.ari-pg .mt .mtx small{font-size:11px;font-weight:400;color:#646E84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ari-pg .swt{display:flex;align-items:center;gap:10px;flex:none}
+.ari-pg .swt em{font-style:normal;font-size:12px;font-weight:600;color:#646E84;min-width:22px;text-align:right}
+.ari-pg .swt em.on{color:#056b69}

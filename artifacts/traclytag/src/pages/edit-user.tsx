@@ -205,7 +205,7 @@ export default function EditUser() {
                     <label htmlFor="eu-active">Can sign in</label>
                     <span>{isSelfEdit ? "You cannot switch off your own account." : "Off: the person cannot log in, but nothing is deleted."}</span>
                   </div>
-                  <button id="eu-active" type="button" role="switch" aria-checked={editIsActive} className={cn("sw", editIsActive && "on")} disabled={isSelfEdit} onClick={() => setEditIsActive(!editIsActive)}><i /></button>
+                  <span className="swt"><em className={cn(editIsActive && "on")}>{editIsActive ? "On" : "Off"}</em><button id="eu-active" type="button" role="switch" aria-checked={editIsActive} className={cn("sw", editIsActive && "on")} disabled={isSelfEdit} onClick={() => setEditIsActive(!editIsActive)}><i /></button></span>
                 </div>
                 {editRole !== "master" && (
                   <div className="mods">
@@ -219,7 +219,7 @@ export default function EditUser() {
                           <label key={mod.id} className={cn("mt", on && "on", blocked && "dis")} title={blocked ? "Not available for this role" : undefined}>
                             <input type="checkbox" checked={on} disabled={blocked} onChange={(e) => setEditModules(e.target.checked ? [...editModules, mod.id] : editModules.filter((m) => m !== mod.id))} />
                             <span className="mtc" aria-hidden="true"><Check /></span>
-                            <span>{mod.label}</span>
+                            <span className="mtx"><b>{mod.label}</b><small>{mod.desc}</small></span>
                           </label>
                         );
                       })}
