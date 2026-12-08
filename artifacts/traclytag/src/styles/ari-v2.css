@@ -1049,3 +1049,21 @@
 .ari-pg.v4 .hero .ph-a .btn,.ari-pg.v4 .hero .ph-a .btn2{white-space:nowrap}
 .ari-pg.v4 .tbl3 .two-l>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ari-pg.v4 .tbl3 td .ra{gap:2px}
+/* System page (v4): environment table, danger zone, reset dialog */
+.ari-pg.v4 .kpi>b.kv{font-size:19px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ari-pg .note.cwd{margin:0 0 14px;align-items:center}
+.ari-pg .envk{color:var(--int);font-weight:600}
+.ari-pg .envv{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.ari-pg .envv.mask{letter-spacing:.12em;color:#8A93A3}
+.ari-pg .ib[disabled]{opacity:.4;cursor:not-allowed}
+.ari-pg .btn2.on{border-color:var(--teal);color:var(--int);background:#F2F9F8}
+.ari-pg .dnz{display:flex;align-items:center;gap:16px;margin-top:22px;padding:18px 20px;border:1px solid #F3C9C4;border-radius:14px;background:#FFF9F8}
+.ari-pg .dnz-i{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;background:#FEF0EE;color:var(--bad)}
+.ari-pg .dnz-i svg{width:20px;height:20px}
+.ari-pg .dnz-t{flex:1;min-width:0}
+.ari-pg .dnz-t h3{margin:0;font-size:14.5px;font-weight:650;color:#7A271A}
+.ari-pg .dnz-t p{margin:4px 0 0;font-size:12.5px;line-height:1.55;color:#8F3D31;max-width:80ch}
+.ari-pg .dnz .btn{flex:none}
+.ari-pg textarea.seedj{font-family:var(--mono);font-size:11.5px;line-height:1.5;height:auto}
+.ari-pg .lnk{border:0;background:transparent;padding:0;font:600 12.5px var(--sans);color:var(--int);cursor:pointer}
+.ari-pg .lnk:hover{text-decoration:underline}

@@ -3,16 +3,11 @@ import { useGetCurrentUser, useLogout, getGetCurrentUserQueryKey } from "@worksp
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, Redirect } from "wouter";
 import { toast } from "sonner";
-import { 
-  Cpu, Activity, Database, Search, ShieldAlert, 
-  Terminal, RefreshCw, AlertCircle, Copy, Check, Info
+import {
+  Cpu, Activity, Database, Search, ShieldAlert,
+  Terminal, RefreshCw, AlertCircle, Copy, Check, Info, Eye, EyeOff, Trash2, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +16,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same API calls (GET /api/system/info, POST /api/system/reset-database),
+ * same Super-Master-only gate, same reset confirmation text ("reset database") and the same seed JSON.
+ * Old v1 screen (Tailwind cards, dark reset popup) replaced by the v4 hero, KPI cards, table and a light dialog.
+ * Presentation only: environment values are hidden until "Show" (the API still sends them, see UI-REDESIGN.md §4).
+ */
 
 const DEFAULT_SEED_DATA = {
   company: {
@@ -81,6 +83,9 @@ export default function System() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [customSeedJson, setCustomSeedJson] = useState(() => JSON.stringify(DEFAULT_SEED_DATA, null, 2));
   const [showSeedEditor, setShowSeedEditor] = useState(false);
+  // v4 presentation state: environment values are hidden until the owner shows them
+  const [showAll, setShowAll] = useState(false);
+  const [shownKeys, setShownKeys] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (user && user.role === "super_master") {
@@ -157,8 +162,11 @@ export default function System() {
 
   if (isUserLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <p className="text-slate-500">Loading...</p>
+      <div className="ari-pg v4 sheet-sc">
+        <div className="empty pf-load">
+          <i className="spin dk" aria-hidden="true" />
+          <p>Loading...</p>
+        </div>
       </div>
     );
   }
@@ -195,259 +203,211 @@ export default function System() {
         .sort()
     : [];
 
+  const kpis = systemInfo
+    ? [
+        { label: "Runtime", value: `Node.js ${systemInfo.nodeVersion}`, note: `Platform: ${systemInfo.platform} (${systemInfo.arch})`, icon: Cpu },
+        { label: "Uptime", value: formatUptime(systemInfo.uptime), note: "Server process running time", icon: Activity },
+        { label: "Memory in use", value: formatMB(systemInfo.memory.heapUsed), note: `Heap total: ${formatMB(systemInfo.memory.heapTotal)}`, icon: Terminal },
+        { label: "RSS memory", value: formatMB(systemInfo.memory.rss), note: "Resident set size", icon: Database },
+      ]
+    : [];
+  const isShown = (key: string) => showAll || !!shownKeys[key];
+
   return (
-    <div className="space-y-6 font-sans">
-      {/* Breadcrumbs */}
-      <div className="mb-4 flex items-center gap-2 text-slate-500">
-        <span className="text-[11px] font-bold uppercase tracking-wider">Super Master</span>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">System</span>
-      </div>
+    <div className="ari-pg v4 sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
 
-      <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">System Administration</h2>
-          <p className="text-[16px] text-slate-600 mt-1">Unified monitoring and developer console for the TraclyTag platform.</p>
-        </div>
-        <Button
-          onClick={fetchSystemInfo}
-          variant="outline"
-          className="h-10 shrink-0 flex items-center gap-2 border-slate-200 dark:border-slate-800"
-          disabled={isInfoLoading}
-        >
-          <RefreshCw className={`h-4 w-4 ${isInfoLoading ? "animate-spin" : ""}`} />
-          Refresh Stats
-        </Button>
-      </div>
-
-      {isInfoLoading && !systemInfo ? (
-        <div className="flex items-center justify-center min-h-[200px]">
-          <p className="text-slate-500">Loading system metrics...</p>
-        </div>
-      ) : systemInfo ? (
-        <>
-          {/* Top Metric Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase text-slate-400 tracking-wider">Runtime</CardTitle>
-                <Cpu className="h-4 w-4 text-safety-blue" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold text-midnight-navy dark:text-white">Node.js {systemInfo.nodeVersion}</div>
-                <p className="text-xs text-slate-500 mt-1">Platform: {systemInfo.platform} ({systemInfo.arch})</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase text-slate-400 tracking-wider">Active Uptime</CardTitle>
-                <Activity className="h-4 w-4 text-emerald-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold text-midnight-navy dark:text-white">{formatUptime(systemInfo.uptime)}</div>
-                <p className="text-xs text-slate-500 mt-1">Server process running duration</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase text-slate-400 tracking-wider">Memory Allocation</CardTitle>
-                <Terminal className="h-4 w-4 text-indigo-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold text-midnight-navy dark:text-white">{formatMB(systemInfo.memory.heapUsed)}</div>
-                <p className="text-xs text-slate-500 mt-1">Heap Total: {formatMB(systemInfo.memory.heapTotal)}</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase text-slate-400 tracking-wider">System RSS Memory</CardTitle>
-                <Database className="h-4 w-4 text-pink-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold text-midnight-navy dark:text-white">{formatMB(systemInfo.memory.rss)}</div>
-                <p className="text-xs text-slate-500 mt-1">Resident Set Size</p>
-              </CardContent>
-            </Card>
+      <header className="ph ent">
+        {/* v4: eyebrow instead of the breadcrumb. Was:
+        <div className="mb-4 flex items-center gap-2 text-slate-500">Super Master › System</div>
+        */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Super Master</span>
+              {/* Was: "System Administration" / "Unified monitoring and developer console for the TraclyTag platform." */}
+              <h1>System</h1>
+              <p>How the server is running, its environment settings, and the reset tool.</p>
+            </div>
+            <div className="ph-a">
+              {/* Was: "Refresh Stats" */}
+              <button type="button" className="btn2" onClick={fetchSystemInfo} disabled={isInfoLoading}>
+                {isInfoLoading ? <span className="spin" /> : <RefreshCw />} Refresh
+              </button>
+            </div>
           </div>
 
-          {/* Directory path */}
-          <div className="bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 p-4 rounded-xl flex items-center gap-3">
-            <Info className="h-4 w-4 text-safety-blue shrink-0" />
-            <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-              Working Directory: <strong className="text-slate-800 dark:text-slate-200">{systemInfo.cwd}</strong>
-            </span>
-          </div>
+          {systemInfo && (
+            <section className="kpis" aria-label="Server overview">
+              {kpis.map((k) => (
+                <div className="kpi" key={k.label}>
+                  <i className="ki" aria-hidden="true"><k.icon /></i>
+                  <span>{k.label}</span>
+                  <b className="kv">{k.value}</b>
+                  <small title={k.note}>{k.note}</small>
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+      </header>
 
-          {/* Env Variables Card */}
-          <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 dark:border-slate-800 gap-4 pb-4">
-              <div>
-                <CardTitle className="text-lg font-bold text-midnight-navy dark:text-white">Environment Configuration</CardTitle>
-                <CardDescription>Live deployment environment variables registered in the server environment.</CardDescription>
-              </div>
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <Input
-                  className="pl-9 h-10 border-slate-200 dark:border-slate-800"
+      <section className="body ent">
+        {isInfoLoading && !systemInfo ? (
+          <div className="empty">
+            <i className="spin dk" aria-hidden="true" />
+            <p>Loading system metrics...</p>
+          </div>
+        ) : systemInfo ? (
+          <>
+            <div className="note full cwd">
+              <Info />
+              <div>Working directory: <span className="mono-s">{systemInfo.cwd}</span></div>
+            </div>
+
+            <div className="tb">
+              <label className="srch s3">
+                <Search />
+                <input
+                  type="text"
                   placeholder="Search keys or values..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search environment variables"
                 />
-              </div>
-            </CardHeader>
-            <CardContent className="pt-4 overflow-x-auto">
-              {filteredKeys.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 text-sm">
-                  No matching environment variables found.
-                </div>
-              ) : (
-                <div className="max-h-[500px] overflow-y-auto pr-2">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-100 dark:border-slate-800">
-                        <th className="py-3 px-4 font-semibold text-slate-500 text-xs uppercase tracking-wider w-1/3 border-b border-slate-100 dark:border-slate-800">Key</th>
-                        <th className="py-3 px-4 font-semibold text-slate-500 text-xs uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">Value</th>
-                        <th className="py-3 px-4 w-12 border-b border-slate-100 dark:border-slate-800"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50 dark:divide-slate-900">
-                      {filteredKeys.map((key) => {
-                        const val = systemInfo.env[key];
-                        return (
-                          <tr key={key} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors font-mono text-[11px] leading-tight">
-                            <td className="py-3 px-4 font-semibold text-teal-600 dark:text-teal-400 select-all break-all w-1/3">
-                              {key}
-                            </td>
-                            <td className="py-3 px-4 text-slate-700 dark:text-slate-300 break-all select-all font-semibold">
-                              {val}
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                                onClick={() => handleCopy(val, key)}
-                              >
-                                {copiedKey === key ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Danger Zone Card */}
-          <Card className="border border-red-200 dark:border-red-950/50 bg-red-50/10 dark:bg-red-950/5 shadow-sm rounded-xl">
-            <CardHeader>
-              <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
-                <ShieldAlert className="h-6 w-6 shrink-0" />
-                <div>
-                  <CardTitle className="text-lg font-bold">Danger Zone</CardTitle>
-                  <CardDescription className="text-red-600/70 dark:text-red-400/70">Irreversible administrative actions.</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 p-5 border border-red-100 dark:border-red-950/30 rounded-xl bg-red-50/20 dark:bg-red-950/10">
-                <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-red-950 dark:text-red-200">Reset System Database</h4>
-                  <p className="text-xs text-red-700/80 dark:text-red-400/80 max-w-2xl leading-relaxed">
-                    This clears all companies, users, products, batches, locations, codes, and scans from the system, and resets the database back to the clean seed dataset templates (with default master, demo admin, and demo operator accounts). You will be logged out and redirected.
-                  </p>
-                </div>
-                <Button
-                  onClick={() => {
-                    setConfirmText("");
-                    setConfirmOpen(true);
-                  }}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 shadow-lg shadow-red-500/10 h-10 px-5 transition-all"
-                >
-                  Reset Database
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </>
-      ) : null}
-
-      {/* Confirmation Dialog */}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className={cn("bg-slate-900 border border-slate-800 text-white font-sans p-6 rounded-2xl shadow-2xl transition-all duration-300", showSeedEditor ? "sm:max-w-[650px]" : "sm:max-w-[420px]")}>
-          <DialogHeader className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-md">
-              <ShieldAlert className="w-6 h-6 animate-bounce" />
+              </label>
+              <button type="button" className="btn2" onClick={() => { setSearch(""); setShowAll(false); setShownKeys({}); }} title="Clear search and hide values">
+                <X /> Reset
+              </button>
+              <span className="sp" />
+              <button type="button" className={cn("btn2", showAll && "on")} onClick={() => setShowAll((v) => !v)} aria-pressed={showAll}>
+                {showAll ? <EyeOff /> : <Eye />} {showAll ? "Hide all values" : "Show all values"}
+              </button>
             </div>
-            <DialogTitle className="text-lg font-bold text-white">Reset Database?</DialogTitle>
-            <DialogDescription className="text-slate-400 text-xs leading-relaxed">
-              This action is destructive and will delete all custom records. The database will be restored to the template seeded state.
-            </DialogDescription>
+
+            <div className="tw3">
+              <table className="tbl tbl3">
+                <colgroup>
+                  <col style={{ width: "32%" }} />
+                  <col style={{ width: "56%" }} />
+                  <col style={{ width: "12%" }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    {/* Was: "Environment Configuration" card, "Key" / "Value" */}
+                    <th>Key</th>
+                    <th>Value</th>
+                    <th className="r"><span className="vh">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredKeys.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="et">
+                        <div className="empty">
+                          <div className="ei g"><Search /></div>
+                          <p>No matching environment variables</p>
+                          <span>Try a different search.</span>
+                          <button type="button" className="btn2" onClick={() => setSearch("")}><X /> Clear search</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredKeys.map((key) => {
+                      const val = systemInfo.env[key];
+                      const shown = isShown(key);
+                      return (
+                        <tr key={key}>
+                          <td><span className="mono-s envk" title={key}>{key}</span></td>
+                          <td>
+                            {shown ? (
+                              <span className="mono-s envv" title={val}>{val === "" ? "(empty)" : val}</span>
+                            ) : (
+                              <span className="mono-s envv mask" aria-label="Hidden value">••••••••••••</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="ra on">
+                              <button
+                                type="button" className="ib" onClick={() => setShownKeys((m) => ({ ...m, [key]: !m[key] }))}
+                                title={shown ? "Hide value" : "Show value"} aria-label={`${shown ? "Hide" : "Show"} ${key}`} disabled={showAll}
+                              >
+                                {shown ? <EyeOff /> : <Eye />}
+                              </button>
+                              <button type="button" className="ib" onClick={() => handleCopy(val, key)} title="Copy value" aria-label={`Copy ${key}`}>
+                                {copiedKey === key ? <Check /> : <Copy />}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p className="srcn"><Info /> {new Intl.NumberFormat("en-IN").format(filteredKeys.length)} variable{filteredKeys.length === 1 ? "" : "s"} shown. Values stay hidden until you choose Show. Copy always copies the real value.</p>
+
+            {/* Danger zone (same action, same text as before; v4 card) */}
+            <section className="dnz" aria-label="Danger zone">
+              <div className="dnz-i"><ShieldAlert /></div>
+              <div className="dnz-t">
+                <h3>Reset system database</h3>
+                <p>
+                  This clears all companies, users, products, batches, locations, codes, and scans from the system, and resets the database back to the clean seed dataset templates (with default master, demo admin, and demo operator accounts). You will be logged out and redirected.
+                </p>
+              </div>
+              <button type="button" className="btn danger" onClick={() => { setConfirmText(""); setConfirmOpen(true); }}>
+                <Trash2 /> Reset database
+              </button>
+            </section>
+          </>
+        ) : null}
+      </section>
+
+      {/* Reset popup: light dialog instead of the dark one (same confirmation text, same seed JSON, same POST) */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className={cn("ari-pg ari-dlg dgd w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0", showSeedEditor ? "sm:max-w-[680px]" : "sm:max-w-[520px]")}>
+          <DialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              <DialogTitle asChild><h3><ShieldAlert />Reset database?</h3></DialogTitle>
+              <DialogDescription asChild><p>This is destructive and deletes all custom records. The database goes back to the template seed data.</p></DialogDescription>
+            </div>
           </DialogHeader>
 
-          <div className="space-y-4 my-4">
-            <div className="rounded-lg bg-red-950/20 border border-red-900/30 p-3 flex items-start gap-2.5 text-xs text-red-400">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>To confirm, please type <strong className="text-white font-semibold">reset database</strong> in the input below.</span>
+          <div className="dlg-b sc2">
+            <div className="note warn">
+              <AlertCircle />
+              <div>To confirm, type <b>reset database</b> in the box below.</div>
             </div>
-            
-            <div className="space-y-1.5">
-              <Label htmlFor="confirm-reset-text" className="text-xs text-slate-400 font-medium">Confirmation Text</Label>
-              <Input
-                id="confirm-reset-text"
-                className="h-10 bg-slate-950 border-slate-800 text-white font-bold focus:ring-red-500 focus:border-red-500"
-                placeholder="Type 'reset database'"
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-              />
+            <div className="ff">
+              <label className="fl" htmlFor="confirm-reset-text">Confirmation text</label>
+              <div className="in">
+                <input id="confirm-reset-text" placeholder="Type 'reset database'" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
+              </div>
             </div>
-
-            <div className="space-y-1.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowSeedEditor(!showSeedEditor)}
-                className="text-[11px] font-bold text-safety-blue hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                {showSeedEditor ? "Hide Seeding Data Editor" : "Configure Custom Seeding Data (JSON)"}
+            <div className="ff">
+              <button type="button" className="lnk" style={{ justifySelf: "start" }} onClick={() => setShowSeedEditor(!showSeedEditor)}>
+                {showSeedEditor ? "Hide seeding data editor" : "Configure custom seeding data (JSON)"}
               </button>
-              
               {showSeedEditor && (
-                <div className="space-y-1.5 mt-2">
-                  <Label className="text-[10px] text-slate-400 font-bold uppercase">JSON Seeding Template</Label>
-                  <textarea
-                    className="w-full h-56 bg-slate-950 border border-slate-800 text-slate-350 font-mono text-[10px] p-2.5 rounded-lg focus:outline-none focus:border-safety-blue scrollbar-thin resize-none"
-                    value={customSeedJson}
-                    onChange={(e) => setCustomSeedJson(e.target.value)}
-                  />
-                  <p className="text-[9px] text-slate-500 leading-normal">
-                    Edit the organization name, roles, or default product SKUs prior to the system wipe.
-                  </p>
-                </div>
+                <>
+                  <label className="fl" htmlFor="seed-json">JSON seeding template</label>
+                  <div className="in ta">
+                    <textarea id="seed-json" className="mono seedj" rows={10} value={customSeedJson} onChange={(e) => setCustomSeedJson(e.target.value)} spellCheck={false} />
+                  </div>
+                  <p className="hlp">Edit the organisation name, roles or default product SKUs before the wipe.</p>
+                </>
               )}
             </div>
           </div>
 
-          <DialogFooter className="gap-2">
-            <Button
-              variant="ghost"
-              onClick={() => setConfirmOpen(false)}
-              className="h-10 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl border border-slate-850"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleResetDatabase}
-              disabled={confirmText !== "reset database" || isResetting}
-              className="bg-red-600 hover:bg-red-500 text-white font-bold h-10 rounded-xl"
-            >
-              {isResetting ? "Resetting..." : "Confirm Reset"}
-            </Button>
+          <DialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setConfirmOpen(false)}>Cancel</button>
+            <button type="button" className="btn danger" onClick={handleResetDatabase} disabled={confirmText !== "reset database" || isResetting}>
+              {isResetting ? <span className="spin lt" /> : <Trash2 />} {isResetting ? "Resetting..." : "Confirm reset"}
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
