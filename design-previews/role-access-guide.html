@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>ARIONTRA: kaun kya dekhta hai (roles guide)</title>
+<meta name="claude:search" content="A plain-language guide to the ARIONTRA admin panel roles. It shows what happens after a company signs up, which pages each role sees, who can create which user, and what changed for each role before and after the UI redesign. Light tables and chips, written in Hinglish. Also known as a role and access matrix.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--teal:#056b69;--tint:#E7F4F2;--navy:#0B1B3A;--ink:#1B2437;--muted:#5A667D;--line:#E3E8F0;--bg:#F4F6FB;--ok:#0E7A4F;--okbg:#E4F5EC;--no:#B42318;--nobg:#FDECEA;--tick:#9A5B00;--tickbg:#FFF3DC;--new:#1D4ED8;--newbg:#E8EFFE}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:15px}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.top b{font-size:15px;color:var(--navy)}
+.top a{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px}
+.top a:hover{background:var(--tint);color:var(--teal)}
+main{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+h1{margin:0 0 6px;font-size:28px;color:var(--navy)}
+.sub{margin:0 0 26px;color:var(--muted);max-width:760px}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin:0 0 22px}
+h2{margin:0 0 4px;font-size:20px;color:var(--navy)}
+h2 small{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;color:var(--teal);background:var(--tint);padding:3px 10px;border-radius:999px;vertical-align:middle}
+.lead{margin:0 0 18px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{border-top:0;background:#F6F8FB;font-size:12.5px;color:#46506A;font-weight:700}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td.c,th.c{text-align:center}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.y{background:var(--okbg);color:var(--ok)}.n{background:var(--nobg);color:var(--no)}.t{background:var(--tickbg);color:var(--tick)}.w{background:var(--newbg);color:var(--new)}
+.role{font-weight:700;color:var(--navy)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 4px}
+.step{border:1px solid var(--line);border-radius:14px;padding:16px;background:#FBFCFE}
+.step i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--tint);color:var(--teal);font-style:normal;font-weight:700;margin-bottom:8px}
+.step b{display:block;margin-bottom:4px;color:var(--navy)}
+.step span{font-size:13.5px;color:var(--muted)}
+.box{border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:14px 16px;background:#FBFCFE;margin-top:16px;font-size:14px}
+.box.warn{border-left-color:#D97706;background:#FFF9EE}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.leg{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;color:var(--muted);align-items:center}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ba div{border-radius:12px;padding:10px 14px;font-size:13.5px}
+.ba .b{background:#F3F4F7;color:#46506A}.ba .a{background:var(--tint);color:#0B4F4D}
+.ba small{display:block;font-weight:700;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px;opacity:.75}
+.rolecard{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+.rolecard h3{margin:0 0 10px;font-size:16px;color:var(--navy)}
+.rolecard ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+.rolecard li{margin:3px 0}
+code{background:#F1F4F9;padding:1px 6px;border-radius:6px;font-size:13px}
+@media(max-width:880px){.steps,.two,.ba{grid-template-columns:1fr}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <b>ARIONTRA: roles guide</b>
+  <a href="#signup">1. Sign-up ke baad</a><a href="#roles">2. Kaun kaun hai</a><a href="#pages">3. Kaun sa page kise</a><a href="#create">4. Kaun kise banata hai</a><a href="#changes">5. Pehle vs ab</a><a href="#switch">6. On/off switches</a>
+</div></div>
+<main>
+  <h1>Kaun kya dekhta hai</h1>
+  <p class="sub">Ye guide admin panel ke code se check karke banayi hai (8 Dec 2026). Isme likha hai: company register karne par kaun sa user banta hai, har role ko kaun sa page dikhta hai, aur redesign me pehle kya tha aur ab kya hai.</p>
+
+  <section id="signup">
+    <h2>1. Register karne ke baad kya hota hai <small>Login page → Company registration</small></h2>
+    <p class="lead">Koi bhi form bhar kar register kar sakta hai. Koi email check ya ARIONTRA ki approval nahi lagti.</p>
+    <div class="steps">
+      <div class="step"><i>1</i><b>Form bharta hai</b><span>Username, email, phone (zaroori), password, company ka naam, company email, website.</span></div>
+      <div class="step"><i>2</i><b>Company ban jaati hai</b><span>Plan <b>Free</b>, status Active. GSTIN khaali. Website "address" me save hoti hai.</span></div>
+      <div class="step"><i>3</i><b>User banta hai: Admin</b><span>Wahi username aur password jo usne daala. Role <b>Admin</b>, usi company ka. Saare 11 modules ticked.</span></div>
+      <div class="step"><i>4</i><b>Seedha login</b><span>Usi waqt login ho jaata hai aur Dashboard khulta hai.</span></div>
+    </div>
+    <div class="box"><b>Pehle:</b> register karne wala <span class="chip n">Manager</span> banta tha, jo apna hi Companies page nahi khol sakta tha. <b>Ab:</b> wo <span class="chip y">Admin</span> banta hai, company ka malik. (Ye backend badlaav owner ne 28 Nov ko approve kiya tha.)</div>
+    <div class="box">Phir Admin apni company ke aur log <b>Users → Add user</b> se banata hai. Wo log usi Sign In page par admin ka diya username/email aur password daalkar aate hain (setting on ho to OTP bhi).</div>
+  </section>
+
+  <section id="roles">
+    <h2>2. Kaun kaun hai <small>5 roles</small></h2>
+    <p class="lead">Role ka naam screen par aisa dikhta hai. Code me Manager ka naam <code>client_admin</code> hai.</p>
+    <table>
+      <tr><th>Role</th><th>Kaun hai</th><th>Kiske data tak</th></tr>
+      <tr><td class="role">Super Master</td><td>ARIONTRA ka malik</td><td>Poora platform: saari companies, plans, System page, Settings</td></tr>
+      <tr><td class="role">Master</td><td>ARIONTRA team (onboarding, support)</td><td>Saari companies. Company delete nahi kar sakta</td></tr>
+      <tr><td class="role">Admin</td><td>Client company ka malik. Register karne wala yahi hai</td><td>Sirf apni company: company details, users, jo modules tick hain</td></tr>
+      <tr><td class="role">Manager</td><td>Client ka staff (production, QA)</td><td>Apni company. Sirf wo modules jo Admin ne tick kiye</td></tr>
+      <tr><td class="role">Operator</td><td>Line par kaam karne wala</td><td>Apni company. Sirf wo modules jo Admin ne tick kiye</td></tr>
+    </table>
+    <div class="box warn"><b>Dhyan do:</b> abhi Manager aur Operator me <b>koi fark nahi</b>. Dono ko Users aur Companies band hain, baaki sab sirf tick se milta hai. Role sirf ek naam hai. Fark chahiye to backend se alag rule banana padega.</div>
+  </section>
+
+  <section id="pages">
+    <h2>3. Kaun sa page kise dikhta hai <small>Abhi ki sthiti</small></h2>
+    <div class="leg"><span class="chip y">Dikhta hai</span> hamesha <span class="chip t">Tick pe</span> Admin ne module tick kiya ho tab <span class="chip n">Nahi dikhta</span></div>
+    <table>
+      <tr><th>Page</th><th class="c">Super Master</th><th class="c">Master</th><th class="c">Admin</th><th class="c">Manager</th><th class="c">Operator</th></tr>
+      <tr><td>Dashboard, Products, Batches, Generate codes, Customer scan, Summary, Reports, Locations</td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip t">Tick pe</span></td><td class="c"><span class="chip t">Tick pe</span></td><td class="c"><span class="chip t">Tick pe</span></td></tr>
+      <tr><td>Mapping code <br><small style="color:var(--muted)">Settings me "Show Mapping code" ON ho tabhi, sabke liye. Abhi default OFF.</small></td><td class="c"><span class="chip y">Haan*</span></td><td class="c"><span class="chip y">Haan*</span></td><td class="c"><span class="chip t">Tick pe*</span></td><td class="c"><span class="chip t">Tick pe*</span></td><td class="c"><span class="chip t">Tick pe*</span></td></tr>
+      <tr><td>Companies</td><td class="c"><span class="chip y">Add / Edit / Delete</span></td><td class="c"><span class="chip y">Add / Edit</span></td><td class="c"><span class="chip w">Sirf "My company" edit</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td></tr>
+      <tr><td>Marketed by</td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td></tr>
+      <tr><td>Users</td><td class="c"><span class="chip y">Sab</span></td><td class="c"><span class="chip y">Sab</span></td><td class="c"><span class="chip w">Apni company ke</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td></tr>
+      <tr><td>"Login as" (kisi aur ke roop me login)</td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td></tr>
+      <tr><td>Profile, Support</td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip y">Haan</span></td></tr>
+      <tr><td>Settings (switch badalna)</td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip n">Sirf message</span></td><td class="c"><span class="chip n">Sirf message</span></td><td class="c"><span class="chip n">Sirf message</span></td><td class="c"><span class="chip n">Sirf message</span></td></tr>
+      <tr><td>System page (server, reset database)</td><td class="c"><span class="chip y">Haan</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td><td class="c"><span class="chip n">Nahi</span></td></tr>
+    </table>
+    <div class="box"><b>Support page:</b> Master ko System console dikhta hai. Super Master ke paas System console aur Company portal dono hain (company chun sakta hai). Admin, Manager aur Operator ko sirf apni company ka Company portal.</div>
+    <div class="box"><b>Add product me GS1 ka choice (Standardized / Official GS1):</b> Super Master, Master, Admin aur Manager ko dikhta hai. Operator ko nahi. Product save hone ke baad ye badal nahi sakta.</div>
+    <div class="box"><b>Plan (Free / Standard / Enterprise):</b> sidebar me plan ka lock <b>abhi kabhi nahi dikhta</b>, aur server bhi plan check nahi karta. Ye backend ka kaam hai.</div>
+  </section>
+
+  <section id="create">
+    <h2>4. Kaun kise banata hai <small>Users → Add user</small></h2>
+    <table>
+      <tr><th>Banane wala</th><th>Kaun se role bana sakta hai</th><th>Kis company me</th></tr>
+      <tr><td class="role">Super Master</td><td>Super Master, Master, Admin, Manager, Operator</td><td>Koi bhi company chun sakta hai (Master / Super Master ke liye company nahi lagti)</td></tr>
+      <tr><td class="role">Master</td><td>Master, Admin, Manager, Operator (Super Master nahi)</td><td>Koi bhi company</td></tr>
+      <tr><td class="role">Admin</td><td>Admin, Manager, Operator</td><td>Sirf apni company (khud lag jaati hai)</td></tr>
+      <tr><td class="role">Manager / Operator</td><td><span class="chip n">Kuch nahi</span> (Users page band hai, server bhi 403 deta hai)</td><td>—</td></tr>
+    </table>
+    <h3 style="margin:22px 0 8px;font-size:16px;color:var(--navy)">Naye user ke liye modules pehle se kya tick hote hain (Add user)</h3>
+    <table>
+      <tr><th>Role</th><th>Pehle se tick</th><th>Grey (nahi mil sakte)</th></tr>
+      <tr><td class="role">Admin</td><td>Saare 11 modules</td><td>—</td></tr>
+      <tr><td class="role">Manager</td><td>Dashboard, Products, Locations, Batches, Generate codes, Mapping code, Customer scan, Summary, Reports</td><td>Users, Companies</td></tr>
+      <tr><td class="role">Operator</td><td>Dashboard, Products, Batches, Generate codes, Mapping code</td><td>Users, Companies</td></tr>
+      <tr><td class="role">Master / Super Master</td><td>Module boxes dikhte hi nahi: inhe hamesha sab kuch dikhta hai</td><td>—</td></tr>
+    </table>
+    <p class="lead" style="margin-top:12px">Banane wala ticks badal sakta hai. Admin ke liye ek kamzori: Admin apne aap ke ticks bhi badal sakta hai, isliye ARIONTRA ticks se kisi company ko rok nahi sakta (backend ka mudda).</p>
+  </section>
+
+  <section id="changes">
+    <h2>5. Pehle vs ab, har role ke liye <small>"Pehle" = purani main branch, "Ab" = abhi ki branch</small></h2>
+    <p class="lead">Sirf wahi cheezein jo us role ko pehle alag dikhti ya milti thi.</p>
+
+    <div class="rolecard"><h3>Register karne wala (naya customer)</h3>
+      <div class="ba"><div class="b"><small>Pehle</small>Manager banta tha. Apni company ka page nahi khol sakta tha.</div><div class="a"><small>Ab</small>Admin banta hai. "My company" khol kar details bhar sakta hai.</div></div>
+    </div>
+
+    <div class="rolecard"><h3>Super Master</h3>
+      <ul>
+        <li><b>Users → Edit:</b> pehle popup, ab alag page <code>/users/:id/edit</code>.</li>
+        <li><b>Add user:</b> pehle har role ke liye saare modules tick. Ab role ke hisaab se pehle se tick, aur Manager / Operator ke liye Users, Companies grey.</li>
+        <li><b>Companies:</b> DNS (CNAME) wala popup hata, ab Edit company ke section 5 me. <b>System:</b> reset database popup ab alag page <code>/system/reset</code>.</li>
+        <li><b>Settings:</b> "Hide ..." wale switch ab "Show ..." hain. Matlab ulta dikhta hai, par save hone wali value wahi.</li>
+        <li>Baaki access (sab companies, delete, System, Settings) <b>pehle jaisa hi</b>.</li>
+      </ul></div>
+
+    <div class="rolecard"><h3>Master</h3>
+      <ul>
+        <li><b>Company delete:</b> pehle kar sakta tha. Ab <span class="chip n">nahi</span> (sirf Super Master).</li>
+        <li><b>Add product me GS1 choice:</b> pehle sirf Super Master ko. Ab Master ko bhi.</li>
+        <li>Users Edit / Add user ke badlaav Super Master jaise.</li>
+      </ul></div>
+
+    <div class="rolecard"><h3>Admin</h3>
+      <ul>
+        <li><b>Companies:</b> pehle server Admin ko company add aur delete karne deta tha, jo galat tha (apni hi company delete ho sakti thi). Ab Add aur Delete nahi, sirf "My company" me details badal sakta hai.</li>
+        <li><b>Add product me GS1 choice:</b> pehle nahi dikhta tha. Ab dikhta hai.</li>
+        <li><b>Users:</b> pehle aur ab dono me apni company ke log. Add user me ab module ticks bhi dikhte hain (pehle sirf Edit me the).</li>
+      </ul></div>
+
+    <div class="rolecard"><h3>Manager</h3>
+      <ul>
+        <li><b>Users menu:</b> pehle dikhta tha, aur Manager naya <b>Admin</b> bana kar company par kabza kar sakta tha. Ab menu hata aur server 403 deta hai.</li>
+        <li><b>Add product me GS1 choice:</b> pehle nahi. Ab dikhta hai.</li>
+        <li>Register karne wale ab Manager nahi, Admin bante hain.</li>
+      </ul></div>
+
+    <div class="rolecard"><h3>Operator</h3>
+      <ul>
+        <li><b>Users menu:</b> pehle dikhta tha. Ab hata aur server 403 deta hai.</li>
+        <li>Add product me GS1 choice abhi bhi nahi dikhta (sirf Standardized).</li>
+      </ul></div>
+
+    <div class="box"><b>Sab roles ke liye naya look:</b> Users, Locations, Companies, Support, System, Settings aur Add / Edit pages v4 design me hain. Kaun kya kar sakta hai wo upar likhe badlaavon ke alawa nahi badla.</div>
+  </section>
+
+  <section id="switch">
+    <h2>6. On / off switches <small>Kaun sa switch kahan hai</small></h2>
+    <p class="lead">Har switch ab simple naam ke saath hai. On ka matlab hamesha chalu ya dikhta hai.</p>
+    <table>
+      <tr><th>Switch</th><th>Kise asar karta hai</th><th>Kaun badal sakta hai</th><th>Abhi default</th></tr>
+      <tr><td>Email OTP at sign-in</td><td><span class="chip w">Sab users</span></td><td>Super Master (Settings)</td><td><span class="chip y">On</span></td></tr>
+      <tr><td>Email OTP for customers</td><td><span class="chip w">Sab customers</span></td><td>Super Master</td><td><span class="chip y">On</span></td></tr>
+      <tr><td>Verify link inside DataMatrix codes</td><td><span class="chip w">Sab users</span></td><td>Super Master</td><td><span class="chip n">Off</span></td></tr>
+      <tr><td>Show packaging hierarchy in Add product</td><td><span class="chip w">Sab users</span></td><td>Super Master</td><td><span class="chip n">Off</span></td></tr>
+      <tr><td>Show packaging level in Generate codes</td><td><span class="chip w">Sab users</span></td><td>Super Master</td><td><span class="chip n">Off</span></td></tr>
+      <tr><td>Show Mapping code in the sidebar</td><td><span class="chip w">Sab users</span></td><td>Super Master</td><td><span class="chip n">Off</span></td></tr>
+      <tr><td>Confirmations before saving a section (1 se 5 baar)</td><td><span class="chip w">Sab users</span></td><td>Super Master</td><td>2 baar</td></tr>
+      <tr><td>Show developer and demo options (login page)</td><td><span class="chip t">Sirf us browser me</span></td><td>Super Master</td><td><span class="chip y">On</span></td></tr>
+      <tr><td>Show Microsoft and GitHub sign-in (login page)</td><td><span class="chip t">Sirf us browser me</span></td><td>Super Master</td><td><span class="chip y">On</span></td></tr>
+      <tr><td>Show recent serialization on the dashboard</td><td><span class="chip t">Sirf us browser me</span></td><td>Super Master</td><td><span class="chip y">On</span></td></tr>
+      <tr><td>Can sign in (har user par)</td><td>Sirf wo user</td><td>Super Master, Master, Admin (apni company me)</td><td><span class="chip y">On</span></td></tr>
+      <tr><td>11 module boxes (har user par)</td><td>Sirf wo user</td><td>Super Master, Master, Admin</td><td>Role ke hisaab se (section 4)</td></tr>
+    </table>
+    <div class="box warn"><b>Do cheezein jo abhi sahi nahi hain (backend ko dekhna hai):</b> (1) "developer and demo options" aur "Microsoft / GitHub" switch sirf Super Master ke apne browser me save hote hain, isliye baaki visitors ko demo credentials abhi bhi dikhte hain. (2) Mobile app ka token "supermaster" jaisa koi bhi shabd daalne par Super Master ban jaata hai. Ye owner ne backend team ko diya hai.</div>
+  </section>
+</main>
+</body>
+</html>
