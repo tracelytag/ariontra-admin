@@ -1026,3 +1026,22 @@
 }
 /* Settings (QC with screenshots, 2026-12-08): the cards touched the sticky header; same top space as the .f3 forms (.flay) */
 .ari-pg.f3 .sgrid{padding-top:22px}
+/* Marketed by popups (add / edit + delete), from design-previews/marketed-by-v2.html */
+.ari-pg .dlg-b.sc2{display:grid;gap:18px;align-content:start}
+.ari-pg .dgp .fs-h{padding:0 0 12px;border:0}
+.ari-pg .dgp + .dgp{padding-top:18px;border-top:1px solid var(--line2)}
+.ari-pg .dlg-f .sp{flex:1}
+.ari-pg .dlg-f .rqn{align-self:center}
+.ari-pg .dlg-h h3 svg{width:18px;height:18px;color:var(--int);flex:none}
+.ari-pg.dgd .dlg-h h3 svg{color:var(--bad)}
+.ari-pg .btn.danger{background:var(--bad);color:#fff}
+.ari-pg .btn.danger:hover{background:#B42318}
+.ari-pg .btn[disabled],.ari-pg .btn2[disabled]{opacity:.55;cursor:not-allowed}
+.ari-pg .ib.dl:hover{color:var(--bad)}
+.ari-pg .dlg-b .note{margin:0}
+.ari-pg .dlg-b .ff .pkr{width:100%}
+/* Marketed by list (screenshot QC): hero buttons stay on one line, long licence / email text is cut with an ellipsis */
+.ari-pg.v4 .hero .ph-a{flex:none}
+.ari-pg.v4 .hero .ph-a .btn,.ari-pg.v4 .hero .ph-a .btn2{white-space:nowrap}
+.ari-pg.v4 .tbl3 .two-l>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ari-pg.v4 .tbl3 td .ra{gap:2px}
