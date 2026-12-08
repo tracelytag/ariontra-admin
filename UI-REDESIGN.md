@@ -34,7 +34,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` → v4 `1d4825b` | ⏳ not yet (v4: typecheck only) |
-| **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved; **code not started** (owner: plan first) | ❌ | – |
+| **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved | ✅ v4 `e28dfa6` | ⏳ mock-data screenshots only |
 | **Marketed By** (list + Add / Edit popup) | ✅ [preview](https://claude.ai/artifact/5dasYrdzVqkVZeuCXPqxVq) + `design-previews/marketed-by-v2.html` | ✅ self-reviewed in a headless browser (owner asked); v4 owner working mode 2026-12-08 | ✅ v4 (this commit) | ⏳ not yet (typecheck + mock-data screenshots as Super Master and Admin) |
 | **Users ✅ v4 `2b277ee`, Locations ✅ v4 `f9719ad`, Support ✅ v4 `46629f5` (mock-data screenshots only).** Settings, System done. (one preview) | ✅ [preview](https://claude.ai/artifact/4hPN437in8pbWK9XzgcDSc) + `design-previews/admin-pages-v2.html` | ⏳ owner review; self-reviewed in headless Chrome; code not started | ❌ | – |
 | **Profile** (`/profile`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner: "code it as per the preview") | ✅ `20e00cb` → `.f3` `44edbeb` | ⏳ not yet (headless screenshot with mock data only) |
@@ -318,7 +318,7 @@ Owner sent a screenshot of the Add batch calendar (empty white strip on the righ
 - **Owner exception:** the sidebar "Reports" now opens real reports instead of the sample page; client-side search, sorting and paging.
 - **Not meaningful enough yet** (owner): these three mostly repeat Mapping Code and Generate Codes. The real value is planned as **Reports v2** (§4).
 
-### Companies (`pages/companies.tsx`, `pages/new-company.tsx`): design approved, code not started
+### Companies (`pages/companies.tsx`, `pages/new-company.tsx`): coded in v4 (see "Locations, Companies, Support" above); the plan below is kept for reference
 - **Status (owner, 2026-11-28):** the code was **not** changed. A rewrite was started and then reverted on the owner's request; the plan below is what will be done later, inside the existing files (classes and layout only, same fields, same API).
 - **Found in today's code:**
   - List: Filter and Download buttons do nothing; every row shows a green "Live" badge that is not read from any data.
