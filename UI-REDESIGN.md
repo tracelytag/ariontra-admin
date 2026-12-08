@@ -41,7 +41,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Settings** (`/settings`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner, 2026-11-29: code it as per the preview; save errors and Super-Master-only access stay as they are) | ✅ `ded4fde` → `.f3` `c103c0b` | ⏳ not yet (typecheck only) |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
-| Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
+| Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | ✅ owner 2026-12-08: **this branch shows only a "Coming soon" page**; the full dashboard is built on branch `dashboard-ui-07-12-2026` (see `DASHBOARD-README.md` there for the frontend and backend API list) | ✅ Coming soon page (`pages/dashboard-coming-soon.tsx`); full page on the other branch | ✅ mock-data screenshot at 1366×768 |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
 
@@ -1014,3 +1014,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-08 | (this commit) | Users Add / Edit module boxes by role, GS1 mode for Super Master, Master, Admin and Manager; §3a checked against the code, on/off switch list |
 | 2026-12-08 | (see git log) | No popups for Edit / forms (scope exception 14): Users Edit page `/users/:id/edit`, Companies DNS instructions inside the Edit company page, System reset page `/system/reset` |
 | 2026-12-08 | (see git log) | Switch and module names in plain words: Settings switches reworded as "Show …" (On = shown, same saved values) with On / Off word; module boxes show a one-line meaning and sidebar names |
+| 2026-12-08 | (see git log) | Dashboard: only a "Coming soon" page on `/dashboard` here (`pages/dashboard-coming-soon.tsx`; the old `dashboard.tsx` with made-up default numbers is off the route, kept in code). The real dashboard (filters, auto refresh, repeated scans per city, scan locations for 100+ cities) is on branch `dashboard-ui-07-12-2026`, with `DASHBOARD-README.md` listing every API it uses and the new ones the backend must add |
