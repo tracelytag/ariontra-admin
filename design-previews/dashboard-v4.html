@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ARIONTRA dashboard: v4 design preview</title>
+<meta name="claude:search" content="Design preview of the ARIONTRA admin dashboard. A light hero, icon KPI cards, a mapping progress ring, scan locations ranked by city, shortcuts and a first-run checklist. A switcher shows how the page changes for Super Master, Admin, Manager and a brand-new company.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--navy:#071A38;--ink:#17233C;--body:#55607A;--muted:#646E84;--line:#E3E8EF;--line2:#EEF1F5;--int:#056B69;--int-h:#06807E;--teal:#079F9D;--tint:#E6F4F3;--mint:#98F3E8;--bg:#EEF2F8;--ok:#0B7A3E;--warn:#B45309;--bad:#B42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bar b{color:var(--navy)}.bar span{color:var(--muted);font-size:13px}
+.seg{display:flex;gap:4px;background:var(--line2);padding:3px;border-radius:10px}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font:inherit;font-size:13px;color:var(--body);cursor:pointer}
+.seg button.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.08)}
+.app{display:grid;grid-template-columns:232px 1fr;gap:0;max-width:1480px;margin:0 auto;padding:16px}
+.side{padding:8px 8px 8px 0}
+.brand{font-weight:800;font-size:20px;color:var(--int);padding:6px 12px 14px;letter-spacing:-.02em}
+.ws{margin:0 4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px;color:var(--muted)}
+.ws b{display:block;font-size:13.5px;color:var(--navy)}
+.grp{font-size:11px;font-weight:700;letter-spacing:.06em;color:#8791A5;text-transform:uppercase;padding:12px 12px 4px}
+.ni{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;font-size:13.5px;color:var(--body);margin:1px 0}
+.ni.on{background:#fff;color:var(--int);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.06)}
+.ni i{width:16px;height:16px;border-radius:5px;background:#CFD6E3;display:inline-block}.ni.on i{background:var(--int)}
+.sheet{background:#fff;border-radius:22px;padding:26px 28px 34px;min-height:720px}
+.hero{border-radius:20px;background:#F7F9FC;border:1px solid var(--line);padding:26px 28px 24px}
+.hero-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+.eb{font-size:12px;font-weight:700;color:var(--int);letter-spacing:.02em;display:flex;align-items:center;gap:7px}
+.eb:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+h1{margin:8px 0 6px;font-size:32px;line-height:1.12;font-weight:650;letter-spacing:-.025em;color:var(--navy)}
+.sub{margin:0;color:var(--body);max-width:620px}
+.acts{display:flex;gap:10px;align-items:center}
+.btn2{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--line);background:#fff;border-radius:11px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:0;background:var(--int);color:#fff;border-radius:11px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.btn2[disabled]{opacity:.55;cursor:not-allowed}
+.kp{display:grid;gap:12px;margin-top:22px}
+.kp.c5{grid-template-columns:repeat(5,1fr)}.kp.c4{grid-template-columns:repeat(4,1fr)}.kp.c3{grid-template-columns:repeat(3,1fr)}
+.k{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 16px 14px}
+.k .ki{position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:10px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.k .ki svg{width:17px;height:17px}
+.k span{font-size:12.5px;color:var(--muted);font-weight:500}
+.k b{display:block;margin:6px 0 2px;font-size:28px;letter-spacing:-.02em;color:var(--navy);font-weight:650}
+.k small{font-size:12px;color:var(--muted)}
+.k.warn .ki{background:#FFF3DC;color:var(--warn)}
+.grid{display:grid;gap:16px;margin-top:18px}
+.g2{grid-template-columns:1.05fr 1fr}.g2b{grid-template-columns:1fr 1fr}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:#fff}
+.card h3{margin:0;font-size:15.5px;color:var(--navy);font-weight:650}
+.card .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.card .hd p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--tint);color:var(--int);white-space:nowrap}
+.chip.n{background:var(--line2);color:var(--muted)}.chip.w{background:#FFF3DC;color:var(--warn)}
+.prog{display:flex;gap:26px;align-items:center}
+.ring{position:relative;width:150px;height:150px;flex:none}
+.ring svg{width:150px;height:150px;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .t b{font-size:30px;color:var(--navy);letter-spacing:-.02em;line-height:1}
+.ring .t small{font-size:12px;color:var(--muted)}
+.leg{flex:1;display:grid;gap:12px}
+.lg{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.lg b{color:var(--navy)}
+.lv{margin-top:20px;padding-top:16px;border-top:1px solid var(--line2)}
+.lv .lt{font-size:12.5px;color:var(--muted);margin-bottom:8px;font-weight:500}
+.stack{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line2);gap:2px}
+.stack i{display:block;height:100%}
+.lvl{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--body)}
+.lvl i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.city{display:grid;grid-template-columns:22px 110px 1fr 74px;gap:10px;align-items:center;padding:8px 0;font-size:13.5px}
+.city .rk{color:#8791A5;font-size:12px}
+.city .nm{font-weight:600;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.city .tr{height:8px;border-radius:99px;background:var(--line2);overflow:hidden}
+.city .tr i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.city:first-child .tr i{background:var(--int)}
+.city .v{text-align:right;color:var(--body)}.city .v b{color:var(--navy)}
+.foot{margin-top:10px;padding-top:12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between}
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc a{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px}
+.sc a:hover{border-color:var(--teal);background:#F8FCFC}
+.sc a i{width:30px;height:30px;border-radius:9px;background:var(--tint);color:var(--int);display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:700}
+.sc a small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.chk li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:13.5px}
+.chk li.cur{background:#F2F9F8;border:1px solid #CFE8E6}
+.chk .dot{width:22px;height:22px;border-radius:50%;border:2px solid #CBD3E0;display:grid;place-items:center;flex:none;color:#fff;font-size:12px;font-weight:700}
+.chk li.ok{color:var(--muted)}.chk li.ok .dot{background:var(--ok);border-color:var(--ok)}
+.chk li span{flex:1}.chk li em{font-style:normal;font-size:12.5px;color:var(--int);font-weight:600}
+.empty{padding:26px 10px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--navy);font-size:15px;margin-bottom:4px}
+.note{margin-top:22px;padding:14px 16px;border:1px dashed #C7D0DE;border-radius:12px;background:#FBFCFE;font-size:13px;color:var(--body)}
+.note b{color:var(--navy)}
+.view{display:none}.view.on{display:block}
+.mods{margin:0 0 4px;color:var(--muted);font-size:12.5px}
+@media(prefers-reduced-motion:no-preference){.ring circle.fg{transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Dashboard: v4 design preview</b><span>Sample numbers only. Pick who is signed in:</span>
+  <div class="seg" id="seg">
+    <button data-v="sm" class="on">Super Master</button>
+    <button data-v="ad">Admin</button>
+    <button data-v="mg">Manager (few modules)</button>
+    <button data-v="nw">New company (just signed up)</button>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">Ariontra</div>
+    <div class="ws"><span id="wsl">Workspace</span><b id="wsn">Global Admin</b></div>
+    <div class="ni on"><i></i>Dashboard</div>
+    <div class="grp">Master data</div><div id="nav1"></div>
+    <div class="grp">Production</div><div id="nav2"></div>
+  </aside>
+
+  <main class="sheet">
+    <!-- the page -->
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eb" id="eb">Super Master</div>
+          <h1 id="h1">Good evening, supermaster</h1>
+          <p class="sub" id="sub">All companies on the platform, in one place. Totals are all-time.</p>
+        </div>
+        <div class="acts">
+          <button class="btn2" disabled title="The date filter needs a backend change (from / to). It will appear when that is ready.">All time</button>
+          <button class="btn2" id="rf">Refresh</button>
+        </div>
+      </div>
+      <section class="kp" id="kp"></section>
+    </header>
+
+    <div class="grid" id="rows"></div>
+
+    <p class="note"><b>What is real here:</b> every number comes from data the dashboard already receives today (totals, scans by city, codes by level). Cards for a module the person has not been given are hidden. Nothing is invented. The date filter stays disabled until the backend accepts from / to dates.</p>
+  </main>
+</div>
+
+<script>
+const IN=new Intl.NumberFormat('en-IN');
+const ic={
+ pr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>',
+ ba:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+ qr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3m4 0v4h-4m0-4h.01M14 21h.01"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',
+ cl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ sc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>'
+};
+const cities=[['Pune',4210],['Mumbai',3180],['New Delhi',2260],['Bengaluru',1710],['Ahmedabad',1190],['Jaipur',640]];
+const lv=[['Unit',118400,'#079F9D'],['L1',9800,'#056B69'],['L2',3100,'#98F3E8'],['Shipper',820,'#071A38']];
+const V={
+ sm:{eb:'Super Master',h:'Good evening, supermaster',sub:'All companies on the platform, in one place. Totals are all-time.',ws:['Workspace','Global Admin'],
+  mods:['pr','ba','qr','mp','sc','cm'],d:{pr:46,ba:128,tot:132120,mp:96480,sc:13190,co:14,us:61}},
+ ad:{eb:'Admin · Demo Pharma Pvt Ltd',h:'Good evening, demo_admin',sub:'Your company at a glance. Totals are all-time.',ws:['Company','Demo Pharma'],
+  mods:['pr','ba','qr','mp','sc'],d:{pr:12,ba:31,tot:48200,mp:36140,sc:5120,co:1,us:6}},
+ mg:{eb:'Manager · Demo Pharma Pvt Ltd',h:'Good evening, demo_manager',sub:'Your company at a glance. You see the pages your Admin has given you.',ws:['Company','Demo Pharma'],
+  mods:['pr','ba'],d:{pr:12,ba:31,tot:48200,mp:36140,sc:5120,co:1,us:6}},
+ nw:{eb:'Admin · Sharma Foods',h:'Welcome, aman.sharma',sub:'Your company is created. Finish these steps to generate your first codes.',ws:['Company','Sharma Foods'],
+  mods:['pr','ba','qr','mp','sc'],d:{pr:0,ba:0,tot:0,mp:0,sc:0,co:1,us:1}}
+};
+const NAV1={sm:['Products','Companies','Marketed by','Users','Locations'],ad:['Products','Companies','Marketed by','Users','Locations'],mg:['Products','Locations'],nw:['Products','Companies','Marketed by','Users','Locations']};
+const NAV2={sm:['Batches','Generate codes','Mapping code','Customer scan','Summary','Reports'],ad:['Batches','Generate codes','Mapping code','Customer scan','Summary','Reports'],mg:['Batches'],nw:['Batches','Generate codes','Mapping code','Customer scan','Summary','Reports']};
+function ring(p){const r=64,c=2*Math.PI*r;return `<svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${r}" fill="none" stroke="#EEF1F5" stroke-width="14"/><circle class="fg" cx="75" cy="75" r="${r}" fill="none" stroke="#056B69" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg>`}
+function kpi(label,val,note,icon,warn){return `<div class="k${warn?' warn':''}"><i class="ki">${ic[icon]}</i><span>${label}</span><b>${IN.format(val)}</b><small>${note}</small></div>`}
+function render(key){
+ const v=V[key],d=v.d,m=v.mods;
+ document.getElementById('eb').textContent=v.eb;document.getElementById('h1').textContent=v.h;document.getElementById('sub').textContent=v.sub;
+ document.getElementById('wsl').textContent=v.ws[0];document.getElementById('wsn').textContent=v.ws[1];
+ document.getElementById('nav1').innerHTML=NAV1[key].map(x=>`<div class="ni"><i></i>${x}</div>`).join('');
+ document.getElementById('nav2').innerHTML=NAV2[key].map(x=>`<div class="ni"><i></i>${x}</div>`).join('');
+ const unm=d.tot-d.mp;
+ const k=[];
+ if(m.includes('pr'))k.push(kpi('Products',d.pr,key==='sm'?'Across all companies':'In your company','pr'));
+ if(m.includes('ba'))k.push(kpi('Batches',d.ba,'Active and expired','ba'));
+ if(m.includes('qr'))k.push(kpi('QR codes generated',d.tot,'All levels','qr'));
+ if(m.includes('mp')){k.push(kpi('Mapped codes',d.mp,d.tot?Math.round(d.mp/d.tot*100)+'% of generated':'Nothing generated yet','ok'));k.push(kpi('Unmapped codes',unm,'Waiting to be mapped','cl',unm>0));}
+ const kp=document.getElementById('kp');kp.className='kp c'+Math.min(5,k.length);kp.innerHTML=k.join('');
+ const rows=[];
+ if(key==='nw'){
+  rows.push(`<div class="grid g2b" style="margin:0"><div class="card"><div class="hd"><div><h3>Get ready to generate codes</h3><p>Four steps. Each one opens the page you need.</p></div><span class="chip">1 of 5 done</span></div>
+   <ul class="chk">
+    <li class="ok"><b class="dot">✓</b><span>Account created</span></li>
+    <li class="cur"><b class="dot"></b><span><b>Add your company details</b><br><small style="color:var(--muted)">GSTIN and GS1 company prefix</small></span><em>My company →</em></li>
+    <li><b class="dot"></b><span>Add your first product</span><em>Products →</em></li>
+    <li><b class="dot"></b><span>Add a batch for that product</span><em>Batches →</em></li>
+    <li><b class="dot"></b><span>Generate your first codes</span><em>Generate codes →</em></li>
+   </ul></div>
+   <div class="card"><div class="hd"><div><h3>Scan locations</h3><p>Where customers verify your products</p></div></div><div class="empty"><b>No customer scans yet</b>Scans appear here once your first codes are on packs and customers check them.</div></div></div>`);
+ } else {
+  const pct=d.tot?d.mp/d.tot:0;
+  const canMap=m.includes('mp'),canQr=m.includes('qr'),canSc=m.includes('sc');
+  let left='',right='';
+  if(canMap||canQr){
+   left=`<div class="card"><div class="hd"><div><h3>Mapping progress</h3><p>How many generated codes are already linked to packs</p></div><span class="chip">${Math.round(pct*100)}% mapped</span></div>
+    <div class="prog"><div class="ring">${ring(pct)}<div class="t"><b>${Math.round(pct*100)}%</b><small>mapped</small></div></div>
+    <div class="leg"><div class="lg"><span><i style="background:#056B69"></i>Mapped</span><b>${IN.format(d.mp)}</b></div><div class="lg"><span><i style="background:#EEF1F5;border:1px solid #D5DCE8"></i>Unmapped</span><b>${IN.format(unm)}</b></div><div class="lg" style="border-top:1px solid var(--line2);padding-top:10px"><span>Generated in total</span><b>${IN.format(d.tot)}</b></div></div></div>
+    <div class="lv"><div class="lt">Codes by packaging level</div><div class="stack">${lv.map(x=>`<i style="width:${x[1]/lv.reduce((a,b)=>a+b[1],0)*100}%;background:${x[2]}"></i>`).join('')}</div>
+    <div class="lvl">${lv.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]} <b style="color:var(--navy)">${IN.format(x[1]*d.tot/132120|0)}</b></span>`).join('')}</div></div></div>`;
+  }
+  if(canSc){
+   const tot=cities.reduce((a,b)=>a+b[1],0),max=cities[0][1];
+   right=`<div class="card"><div class="hd"><div><h3>Scan locations</h3><p>Where customers verify your products</p></div><span class="chip n">${IN.format(d.sc)} scans</span></div>
+    ${cities.map((c,i)=>`<div class="city"><span class="rk">${i+1}</span><span class="nm">${c[0]}</span><span class="tr"><i style="width:${c[1]/max*100}%"></i></span><span class="v"><b>${IN.format(Math.round(c[1]*d.sc/tot))}</b></span></div>`).join('')}
+    <div class="foot"><span>Top city: <b style="color:var(--navy)">${cities[0][0]}</b>, ${Math.round(cities[0][1]/tot*100)}% of scans</span><span>India map comes with the official boundary file</span></div></div>`;
+  }
+  if(left||right)rows.push(`<div class="grid ${left&&right?'g2':''}" style="margin:0">${left}${right}</div>`);
+  // shortcuts: only pages this person can open
+  const sc=[];
+  if(m.includes('pr'))sc.push(['+','Add product','Name, SKU, GTIN, packing']);
+  if(m.includes('ba'))sc.push(['+','Add batch','Batch number and dates']);
+  if(m.includes('qr'))sc.push(['▦','Generate codes','Up to 1,00,000 per run']);
+  if(key==='sm'||key==='ad')sc.push(['+','Add user','Set role and pages']);
+  rows.push(`<div class="grid g2b" style="margin:0"><div class="card"><div class="hd"><div><h3>Shortcuts</h3><p>Only the pages you can open</p></div></div><div class="sc">${sc.map(s=>`<a href="#"><i>${s[0]}</i><span>${s[1]}<small>${s[2]}</small></span></a>`).join('')}</div></div>
+   <div class="card"><div class="hd"><div><h3>${key==='sm'?'Platform':'Your company'}</h3><p>${key==='sm'?'Who and what is on the platform':'People and places in your company'}</p></div></div>
+   <div class="sc" style="grid-template-columns:repeat(${key==='sm'?3:2},1fr)">${key==='sm'?`<div class="k"><span>Companies</span><b>${IN.format(d.co)}</b><small>On the platform</small></div>`:''}<div class="k"><span>Users</span><b>${IN.format(d.us)}</b><small>Can sign in</small></div><div class="k"><span>Customer scans</span><b>${IN.format(d.sc)}</b><small>All time</small></div></div></div></div>`);
+ }
+ document.getElementById('rows').innerHTML=rows.join('');
+}
+document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...document.querySelectorAll('#seg button')].forEach(x=>x.classList.toggle('on',x===b));render(b.dataset.v)});
+render('sm');
+</script>
+</body>
+</html>
