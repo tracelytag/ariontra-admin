@@ -26,6 +26,7 @@ Read this file and `UI-REDESIGN.md` before doing anything in this repo.
 7. **Push only after the owner explicitly says to push.** Design approval is not push approval. Push approval is not merge or deploy approval.
 
 ## UI code rules
+- **No popups (or drawers) for Edit or any form (owner, 2026-12-08):** Edit / Add / forms are pages with their own route (see `UI-REDESIGN.md` §3 exception 14). Only small Delete / Regenerate confirms, read-only viewers and the Customer scan history drawer may stay as popups.
 - Reuse the classes in `artifacts/traclytag/src/styles/ari-v2.css` and the shared dropdowns/pickers in `artifacts/traclytag/src/components/ari/pickers.tsx` (ComboBox / SelectMenu). **Never use a native `<select>`.** Date fields allow typing DD/MM/YYYY and picking from a calendar.
 - Add each redesigned route to `isV2Page` in `artifacts/traclytag/src/components/layout/AppLayout.tsx`.
 - Desktop/laptop only (check at 1366×768). No mobile layouts for admin screens. The public customer verify page is the only mobile page.
