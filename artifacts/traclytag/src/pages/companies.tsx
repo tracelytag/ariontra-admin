@@ -1,15 +1,22 @@
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useGetCurrentUser, useListCompanies, getListCompaniesQueryKey, useDeleteCompany } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Trash2, Plus, Building2, Globe, Info, Edit } from "lucide-react";
+import {
+  Plus, Building2, Globe, Pencil, Trash2, Search, Download, RotateCcw, Copy, Check, BadgeCheck, Barcode, AlertTriangle,
+  ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ChevronsUpDown,
+} from "lucide-react";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
-import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same API calls (list / delete), same Add / Edit routes, same access rule (Master, Super Master, Admin).
+ * v4 follows what the API already allows: "Add company" for Master / Super Master only, Delete for Super Master only (owner 2026-11-28, backend).
+ * Removed: the dead Filter / Download icons and the static "Live" badge. Counts, chips, sorting and CSV are worked out in the browser.
+ * The old DNS popup (with the apex A record 76.76.21.21, which the form can never use) is replaced by a CNAME-only popup; the A record is commented out.
+ */
 
 export default function Companies() {
   const { data: user } = useGetCurrentUser();
@@ -18,8 +25,81 @@ export default function Companies() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
+  const [search, setSearch] = useState("");
+  const [chip, setChip] = useState<"all" | "ready" | "todo">("all");
+  const [sortKey, setSortKey] = useState("");
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [page, setPage] = useState(1);
+  const [deleting, setDeleting] = useState<any | null>(null);
+  const [dnsFor, setDnsFor] = useState<any | null>(null);
+  const [copied, setCopied] = useState("");
+
+  const isSuper = user?.role === "super_master";
+  const isMasterRole = user?.role === "master" || user?.role === "super_master";
+
+  const PER_PAGE = 10;
+  const nfmt = new Intl.NumberFormat("en-IN");
+  const list = companies as any[];
+  const initials = (name: string) => String(name || "").slice(0, 2).toUpperCase() || "-";
+  const toneOf = (name: string) => "t" + ((Array.from(name || "").reduce((a, c) => a + c.charCodeAt(0), 0) % 3) + 1);
+  const checks = (c: any) => ({ gst: !!c.gstin, gs1: !!c.companyPrefix, dom: !!c.companyUrl });
+  const isReady = (c: any) => { const k = checks(c); return k.gst && k.gs1 && k.dom; };
+  const fmtDate = (d: string) => { const t = new Date(d); return isNaN(t.getTime()) ? "—" : t.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); };
+
+  const filtered = list.filter((c) => {
+    const q = search.trim().toLowerCase();
+    const okSearch = !q || [c.name, c.email, c.gstin, c.companyUrl, c.companyPrefix].some((v) => String(v || "").toLowerCase().includes(q));
+    const okChip = chip === "all" || (chip === "ready" ? isReady(c) : !isReady(c));
+    return okSearch && okChip;
+  });
+  const sorted = useMemo(() => {
+    if (!sortKey) return filtered;
+    const val = (c: any): string | number =>
+      sortKey === "name" ? String(c.name || "").toLowerCase()
+      : sortKey === "gstin" ? String(c.gstin || "").toLowerCase()
+      : sortKey === "domain" ? String(c.companyUrl || "").toLowerCase()
+      : sortKey === "created" ? new Date(c.createdAt).getTime() || 0
+      : Object.values(checks(c)).filter(Boolean).length;
+    return [...filtered].sort((a, b) => {
+      const va = val(a), vb = val(b);
+      return (typeof va === "string" ? va.localeCompare(vb as string) : (va as number) - (vb as number)) * sortDir;
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, sortKey, sortDir]);
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sorted.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const pageList = (pages: number, cur: number) => {
+    const out: (number | "…")[] = [];
+    for (let n = 1; n <= pages; n++) {
+      if (pages <= 7 || n === 1 || n === pages || Math.abs(n - cur) <= 1) out.push(n);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  };
+  const toggleSort = (k: string) => {
+    if (sortKey === k) setSortDir((d) => (d === 1 ? -1 : 1));
+    else { setSortKey(k); setSortDir(1); }
+  };
+  const SortHead = ({ k, label }: { k: string; label: string }) => (
+    <th>
+      <button type="button" className={cn("srt", sortKey === k && "on")} onClick={() => toggleSort(k)}>
+        {label}
+        {sortKey === k ? (sortDir === 1 ? <ChevronUp /> : <ChevronDown />) : <ChevronsUpDown />}
+      </button>
+    </th>
+  );
+
   if (user?.role !== "master" && user?.role !== "super_master" && user?.role !== "admin") {
-    return <div className="p-8 text-center text-destructive">Access denied. Master or Admin role required.</div>;
+    return (
+      <div className="ari-pg v4 sheet-sc">
+        <div className="empty pf-load">
+          <div className="ei g"><Building2 /></div>
+          <p>Access denied</p>
+          <span>Master or Admin role required.</span>
+        </div>
+      </div>
+    );
   }
 
   const handleDelete = (id: number) => {
@@ -27,6 +107,7 @@ export default function Companies() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListCompaniesQueryKey() });
         toast.success("Company deleted successfully");
+        setDeleting(null);
       },
       onError: (error: any) => {
         toast.error(error?.data?.error || "Failed to delete company");
@@ -34,200 +115,281 @@ export default function Companies() {
     });
   };
 
+  const withGst = list.filter((c) => c.gstin).length;
+  const withGs1 = list.filter((c) => c.companyPrefix).length;
+  const withDom = list.filter((c) => c.companyUrl).length;
+  const kpis = [
+    { label: isMasterRole ? "Companies" : "My company", value: list.length, note: isMasterRole ? "On the platform" : "Your account", icon: Building2 },
+    { label: "With GSTIN", value: withGst, note: "Tax number added", icon: BadgeCheck },
+    { label: "With GS1 prefix", value: withGs1, note: "Ready for GTIN parsing", icon: Barcode },
+    { label: "With verify domain", value: withDom, note: "Own customer web address", icon: Globe },
+  ];
+  const chipDefs = [
+    { k: "all" as const, label: "All", n: list.length },
+    { k: "ready" as const, label: "Setup complete", n: list.filter(isReady).length },
+    { k: "todo" as const, label: "Needs setup", n: list.filter((c) => !isReady(c)).length },
+  ];
+  const resetAll = () => { setSearch(""); setChip("all"); setPage(1); };
+
+  const csvCell = (v: unknown) => {
+    let t = v === undefined || v === null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && !/^\+?[\d\s()-]+$/.test(t)) t = "'" + t;
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  const handleExportCsv = () => {
+    if (sorted.length === 0) { toast.error("Nothing to export"); return; }
+    const lines = [["Company", "Email", "GSTIN", "GS1 prefix", "Verify domain", "Address", "Created"].map(csvCell).join(",")];
+    for (const c of sorted) {
+      lines.push([c.name, c.email, c.gstin, c.companyPrefix, c.companyUrl, c.address, fmtDate(c.createdAt)].map(csvCell).join(","));
+    }
+    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `companies_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${nfmt.format(sorted.length)} companies`);
+  };
+  const copy = async (key: string, text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 1500); } catch { toast.error("Could not copy"); }
+  };
+  const goNew = () => setLocation("/companies/new");
+  const colSpan = 6;
+
   return (
-    <div className="space-y-6">
-      <div className="mb-4 flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" href="#">Master Data</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">Companies</span>
-      </div>
-      <div className="flex justify-between items-end mb-8">
-        <div>
-          <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">Companies</h2>
-          <p className="text-[16px] text-slate-600 mt-1">Manage tenant companies and their regulatory information.</p>
-        </div>
-        <Button 
-          onClick={() => setLocation("/companies/new")} 
-          className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-auto cursor-pointer"
-        >
-          <Plus className="h-5 w-5" />
-          Add Company
-        </Button>
-      </div>
+    <div className="ari-pg v4 sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 border-b border-[#E2E8F0] bg-[#faf8ff] flex items-center justify-between py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[18px] font-semibold text-[#0F172A]">Active Tenants</span>
-            <span className="bg-[#ededf9] text-slate-600 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest">Live</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
-              <span className="material-symbols-outlined">filter_list</span>
-            </button>
-            <button className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
-              <span className="material-symbols-outlined">download</span>
-            </button>
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left table-fixed">
-            <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead className="text-slate-500 tracking-wider w-[25%] text-[11px] font-bold px-6 py-4 uppercase">NAME</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[20%] text-[11px] font-bold px-6 py-4 uppercase">EMAIL</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">GSTIN</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[20%] text-[11px] font-bold px-6 py-4 uppercase">PORTAL URL</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[10%] text-[11px] font-bold px-6 py-4 uppercase">ADDRESS</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[10%] text-[11px] font-bold px-6 py-4 uppercase text-right">ACTIONS</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#E2E8F0]">
-              {isLoading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8">Loading...</TableCell></TableRow>
-              ) : companies.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-slate-500">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Building2 className="h-8 w-8 opacity-50" />
-                      <p>No companies found</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                companies.map((company) => (
-                  <TableRow key={company.id} className="hover:bg-slate-50 transition-colors group border-0">
-                    <TableCell className="align-middle px-6 py-5">
-                      <div className="flex flex-col">
-                        <span className="text-[#0F172A] truncate font-bold text-[14px]">{company.name}</span>
-                        <span className="text-[11px] text-slate-500 opacity-70 font-semibold tracking-wide">UID: {company.id}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      <span className="text-slate-600 truncate block">{company.email}</span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      <span className="font-semibold tracking-wide text-slate-600">{company.gstin || '—'}</span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      {company.companyUrl ? (
-                        <div className="flex items-center gap-1.5 text-blue-600 font-medium font-mono text-xs">
-                          <Globe className="h-3.5 w-3.5" />
-                          <span className="truncate">{company.companyUrl}</span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 italic">Not set</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      <span className="text-slate-600 truncate block" title={company.address}>{company.address}</span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5">
-                      <div className="flex items-center justify-end gap-1">
-                        {company.companyUrl && (
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <button className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" title="View DNS Setup Instructions">
-                                <Info className="h-5 w-5" />
-                              </button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-[550px] bg-white border border-[#E2E8F0] rounded-xl shadow-lg p-6 font-sans">
-                              <DialogHeader className="border-b border-[#E2E8F0] pb-3">
-                                <DialogTitle className="text-lg font-bold text-midnight-navy flex items-center gap-2">
-                                  <Globe className="h-5 w-5 text-blue-600" />
-                                  DNS Config: {company.name}
-                                </DialogTitle>
-                                <DialogDescription className="text-sm text-slate-600 mt-1">
-                                  Point the custom domain to the TracelyTag verification platform.
-                                </DialogDescription>
-                              </DialogHeader>
-                              <div className="space-y-4 py-4 text-slate-800 text-sm">
-                                <p>
-                                  To show verification pages under <strong className="font-mono text-blue-600">https://{company.companyUrl}</strong>, the company needs to add one of the following DNS records in their domain registrar panel:
-                                </p>
-                                
-                                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
-                                  <div className="bg-slate-50 px-4 py-2 border-b border-[#E2E8F0] font-bold text-xs uppercase text-slate-500 tracking-wider">
-                                    Option A: Subdomain setup (Recommended)
-                                  </div>
-                                  <div className="p-4 space-y-2.5 font-mono text-xs">
-                                    <div className="grid grid-cols-3 gap-2 border-b border-slate-100 pb-1.5">
-                                      <span className="font-bold text-slate-500">Record Type</span>
-                                      <span className="font-bold text-slate-500">Host/Name</span>
-                                      <span className="font-bold text-slate-500">Value/Target</span>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2">
-                                      <span className="font-bold text-blue-700">CNAME</span>
-                                      <span className="font-semibold text-slate-800">{company.companyUrl.split('.')[0]}</span>
-                                      <span className="text-slate-800 break-all">{window.location.hostname}</span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden shadow-sm">
-                                  <div className="bg-slate-50 px-4 py-2 border-b border-[#E2E8F0] font-bold text-xs uppercase text-slate-500 tracking-wider">
-                                    Option B: Apex domain setup
-                                  </div>
-                                  <div className="p-4 space-y-2.5 font-mono text-xs">
-                                    <div className="grid grid-cols-3 gap-2 border-b border-slate-100 pb-1.5">
-                                      <span className="font-bold text-slate-500">Record Type</span>
-                                      <span className="font-bold text-slate-500">Host/Name</span>
-                                      <span className="font-bold text-slate-500">Value/Target</span>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2">
-                                      <span className="font-bold text-blue-700">A</span>
-                                      <span className="font-semibold text-slate-800">@</span>
-                                      <span className="text-slate-800">76.76.21.21</span>
-                                    </div>
-                                  </div>
-                                </div>
-                                
-                                <p className="text-xs text-slate-500 italic mt-2">
-                                  Note: DNS changes can take up to 24-48 hours to propagate worldwide. Once configured, visiting the URL will automatically redirect visitors to this company's product verification portal.
-                                </p>
-                              </div>
-                            </DialogContent>
-                          </Dialog>
-                        )}
-                        
-                        <button
-                          onClick={() => setLocation(`/companies/${company.id}/edit`)}
-                          className="p-2 text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 rounded-lg transition-all"
-                          title="Edit Company"
-                        >
-                          <Edit className="h-5 w-5" />
-                        </button>
-
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <button className="p-2 text-slate-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all" title="Delete Company">
-                              <Trash2 className="h-5 w-5" />
-                            </button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete {company.name} and all associated data.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDelete(company.id)} className="bg-red-500 text-white hover:bg-red-600">
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
+      <header className="ph ent">
+        {/* v4: eyebrow instead of the breadcrumb (the dead "Master Data" link was href="#"). */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Master data</span>
+              {/* Was: "Manage tenant companies and their regulatory information." */}
+              <h1>{isMasterRole ? "Companies" : "My company"}</h1>
+              <p>{isMasterRole ? "Every company on the platform, with its tax details, GS1 prefix and verify domain." : "Your company's tax details, GS1 prefix and verify domain."}</p>
+            </div>
+            <div className="ph-a">
+              {isMasterRole && (
+                <button type="button" className="btn2" onClick={handleExportCsv} disabled={isLoading}>
+                  <Download /> <span>Export CSV ({sorted.length})</span>
+                </button>
               )}
-            </TableBody>
-          </Table>
+              {/* Same as the API: only Master / Super Master can add a company. */}
+              {isMasterRole && (
+                <button type="button" className="btn" onClick={goNew}><Plus /> Add company</button>
+              )}
+            </div>
+          </div>
+
+          <section className="kpis" aria-label="Overview">
+            {kpis.map((k) => (
+              <div className="kpi" key={k.label}>
+                <i className="ki" aria-hidden="true"><k.icon /></i>
+                <span>{k.label}</span>
+                {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{nfmt.format(k.value)}</b>}
+                <small title={k.note}>{isLoading ? " " : k.note}</small>
+              </div>
+            ))}
+          </section>
         </div>
-      </div>
+      </header>
+
+      <section className="body ent">
+        <div className="tb">
+          <label className="srch s3">
+            <Search />
+            <input
+              type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Search name, email, GSTIN or domain" aria-label="Search companies"
+            />
+          </label>
+          <button type="button" className="btn2" onClick={resetAll} title="Reset filters"><RotateCcw /> Reset</button>
+        </div>
+
+        <div className="fbar">
+          <div className="chips2">
+            {chipDefs.map((c) => (
+              <button type="button" key={c.k} className={cn(chip === c.k && "on")} onClick={() => { setChip(c.k); setPage(1); }}>
+                {c.label} <em>{c.n}</em>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="tw3">
+          <table className="tbl tbl3">
+            <colgroup>
+              <col style={{ width: "26%" }} /><col style={{ width: "16%" }} /><col style={{ width: "14%" }} /><col style={{ width: "17%" }} /><col style={{ width: "15%" }} /><col style={{ width: "12%" }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <SortHead k="name" label="Company" />
+                <SortHead k="gstin" label="GSTIN" />
+                <SortHead k="setup" label="Setup" />
+                <SortHead k="domain" label="Verify domain" />
+                <SortHead k="created" label="Created" />
+                <th className="r"><span className="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true"><td colSpan={colSpan}><span className="sk" style={{ width: "70%" }} /></td></tr>
+                ))
+              ) : list.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="et">
+                    <div className="empty">
+                      <div className="ei"><Building2 /></div>
+                      <p>No companies yet</p>
+                      <span>Add the first company to start creating products and codes.</span>
+                      {isMasterRole && <button type="button" className="btn" onClick={goNew}><Plus /> Add company</button>}
+                    </div>
+                  </td>
+                </tr>
+              ) : sorted.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No companies match your search</p>
+                      <span>Try a different search or remove a filter.</span>
+                      <button type="button" className="btn2" onClick={resetAll}><RotateCcw /> Reset filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((company: any) => {
+                  const k = checks(company);
+                  return (
+                    <tr key={company.id}>
+                      <td>
+                        <div className="nm">
+                          <span className={cn("ini", toneOf(company.name))} aria-hidden="true">{initials(company.name)}</span>
+                          <div>
+                            <b title={company.name}>{company.name}</b>
+                            <span className="meta" title={company.email}>{company.email}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="two-l">
+                          <span className="mono-s">{company.gstin || "—"}</span>
+                          {company.companyPrefix && <span className="mono-s" title="GS1 company prefix">GCP {company.companyPrefix}</span>}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="setc" title="GSTIN, GS1 prefix, verify domain">
+                          <span className={cn("sc", k.gst && "on")}>GST</span>
+                          <span className={cn("sc", k.gs1 && "on")}>GS1</span>
+                          <span className={cn("sc", k.dom && "on")}>URL</span>
+                        </div>
+                      </td>
+                      <td>
+                        {company.companyUrl
+                          ? <span className="mono-s dom" title={company.companyUrl}>{company.companyUrl}</span>
+                          : <span className="muted">Not set</span>}
+                      </td>
+                      <td><span className="mono-s">{fmtDate(company.createdAt)}</span></td>
+                      <td>
+                        <div className="ra on">
+                          {company.companyUrl ? (
+                            <button type="button" className="ib" onClick={() => setDnsFor(company)} title="DNS setup" aria-label={`DNS setup for ${company.name}`}><Globe /></button>
+                          ) : (
+                            <span className="ib sp" aria-hidden="true" />
+                          )}
+                          <button type="button" className="ib" onClick={() => setLocation(`/companies/${company.id}/edit`)} title="Edit" aria-label={`Edit ${company.name}`}><Pencil /></button>
+                          {/* Same as the API: only Super Master can delete a company. */}
+                          {isSuper && (
+                            <button type="button" className="ib dl" onClick={() => setDeleting(company)} title="Delete" aria-label={`Delete ${company.name}`}><Trash2 /></button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {!isLoading && sorted.length > 0 && (
+          <div className="pgr">
+            <span>Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sorted.length, safePage * PER_PAGE)}</b> of <b>{nfmt.format(sorted.length)}</b> companies</span>
+            <div className="pgb">
+              <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
+              {pageList(totalPages, safePage).map((n, i) =>
+                n === "…" ? <span key={`e${i}`} className="pge">…</span> : (
+                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>{n}</button>
+                )
+              )}
+              <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* DNS popup: one CNAME row. Was also "Option B: apex A record 76.76.21.21" (commented out: the form only accepts verify.* domains, so it never applied). */}
+      <Dialog open={!!dnsFor} onOpenChange={(o) => { if (!o) setDnsFor(null); }}>
+        <DialogContent className="ari-pg ari-dlg sm:max-w-[600px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <DialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              <DialogTitle asChild><h3><Globe />DNS setup</h3></DialogTitle>
+              <DialogDescription asChild><p>{dnsFor?.name}</p></DialogDescription>
+            </div>
+          </DialogHeader>
+          <div className="dlg-b sc2">
+            {dnsFor && (
+              <div className="dgp">
+                <p className="dns-p">
+                  To show verification pages at <b className="mono-s">https://{dnsFor.companyUrl}</b>, the company adds this record at its domain registrar:
+                </p>
+                <div className="dns-t">
+                  <div className="dns-r h"><span>Type</span><span>Host / name</span><span>Value / target</span><span /></div>
+                  <div className="dns-r">
+                    <span className="mono-s"><b>CNAME</b></span>
+                    <span className="mono-s">{String(dnsFor.companyUrl).split(".")[0]}</span>
+                    <span className="mono-s brk">{window.location.hostname}</span>
+                    <button type="button" className="ib" title="Copy target" onClick={() => copy("t", window.location.hostname)}>{copied === "t" ? <Check /> : <Copy />}</button>
+                  </div>
+                </div>
+                {/* Was: Option B apex A record "@" → 76.76.21.21 (hidden, see note above) */}
+                <div className="note">
+                  <div>DNS changes can take 24–48 hours to spread. Once it works, customers who open this address land on this company's product verification page.</div>
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setDnsFor(null)}>Close</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete popup (same DELETE; says clearly that all data of the company goes with it) */}
+      <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>
+        <AlertDialogContent className="ari-pg ari-dlg dgd sm:max-w-[540px] w-[calc(100vw-56px)] p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <AlertDialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              {/* Was: "Are you absolutely sure?" */}
+              <AlertDialogTitle asChild><h3><AlertTriangle />Delete {deleting?.name}?</h3></AlertDialogTitle>
+              <AlertDialogDescription asChild><p>This permanently deletes the company and all its data. It cannot be undone.</p></AlertDialogDescription>
+            </div>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setDeleting(null)}>Cancel</button>
+            <button type="button" className="btn danger" disabled={deleteCompany.isPending} onClick={() => deleting && handleDelete(deleting.id)}>
+              <Trash2 /> Delete
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

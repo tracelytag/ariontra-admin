@@ -7,9 +7,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { ChevronRight, ArrowLeft, Check, Info } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same fields, same zod rules, same API calls (create / update), same per-section save with
+ * confirmations in Edit. The 5 sections are numbered .f3 cards; the old "Forensic Reliability" card (it claimed data is hashed onto
+ * an audit trail, which the system does not do) is commented out; the side card is now a plain "Ready to generate codes" checklist
+ * worked out from the form values.
+ */
 
 const companySchema = z.object({
   name: z.string().min(1, "Company Name is required"),
@@ -222,438 +229,139 @@ export default function NewCompany() {
     }
   };
 
-  return (
-    <div className="max-w-[1200px] mx-auto space-y-6">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" onClick={() => confirmNavigation("/dashboard")}>Master Data</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" onClick={() => confirmNavigation("/companies")}>Companies</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">{isEdit ? "Edit Company" : "Add New Company"}</span>
-      </nav>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          {/* Header Section */}
-          <div className="flex justify-between items-end">
+  const errs = form.formState.errors as Record<string, any>;
+  const watched = form.watch();
+
+  const tf = (
+    name: keyof z.infer<typeof companySchema>,
+    label: string,
+    placeholder: string,
+    o: { req?: boolean; mono?: boolean; full?: boolean; type?: string; area?: boolean; hint?: string; prefix?: string } = {}
+  ) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className={cn("ff", o.full && "full", errs[name] && "er")}>
+          <FormLabel className="fl">
+            {label}
+            {o.req ? <> <i className="rq">*</i></> : <span className="opt">Optional</span>}
+          </FormLabel>
+          <div className={cn("in", o.area && "ta")}>
+            {o.prefix && <span className="pfx">{o.prefix}</span>}
+            <FormControl>
+              {o.area
+                ? <textarea rows={3} placeholder={placeholder} {...field} />
+                : <input type={o.type || "text"} placeholder={placeholder} className={o.mono ? "mono" : undefined} {...field} />}
+            </FormControl>
+          </div>
+          {o.hint && <p className="hlp">{o.hint}</p>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  /* Edit: each section keeps its own save button (same handleSaveSection, same confirmations, same single PUT with all values). */
+  const section = (n: number, key: string, title: string, sub: string, body: React.ReactNode) => (
+    <section className="card fs">
+      <div className="fs-h">
+        <span className="fs-n">{n}</span>
+        <div className="fs-t"><h3>{title}</h3><p>{sub}</p></div>
+        {isEdit && dirtySections[key] && <span className="gchip wn">Unsaved changes</span>}
+        {isEdit && (
+          <button type="button" className="btn2 sm fs-sv" onClick={() => handleSaveSection(key)}>
+            <Check /> Save section
+          </button>
+        )}
+      </div>
+      <div className="fs-b"><div className="grid2">{body}</div></div>
+    </section>
+  );
+
+  const ready = [
+    { ok: !!String(watched.gstin || "").trim(), label: "GSTIN added" },
+    { ok: !!String(watched.companyPrefix || "").trim(), label: "GS1 company prefix added" },
+    { ok: !!String(watched.companyUrl || "").trim(), label: "Verify domain added" },
+  ];
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
+        <span className="glow a" aria-hidden="true"></span>
+        <span className="glow b" aria-hidden="true"></span>
+
+        <header className="ph sticky">
+          <nav className="bc" aria-label="Breadcrumb">
+            <span>Master data</span>
+            <ChevronRight />
+            <a href="/companies" onClick={(e) => { e.preventDefault(); confirmNavigation("/companies"); }}>{user?.role === "admin" ? "My company" : "Companies"}</a>
+            <ChevronRight />
+            <span>{isEdit ? (company?.name || "Edit company") : "Add company"}</span>
+          </nav>
+          <div className="ph-r">
             <div>
-              <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">{isEdit ? "Edit Company" : "Add New Company"}</h2>
-              <p className="text-[16px] text-slate-600 mt-1">{isEdit ? "Modify corporate settings and regulatory information using section save buttons." : "Initialize a new secure corporate node in the TracelyTag network."}</p>
+              {/* Was: "Edit Company" / "Add New Company" and long helper sentences */}
+              <h1>{isEdit ? "Edit company" : "Add company"}</h1>
+              <p>{isEdit ? "Change the company's details. Each section has its own Save button." : "Register a company and its tax and GS1 details."}</p>
             </div>
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => confirmNavigation("/companies")}
-                className="px-6 py-2.5 border border-slate-200 text-[#0F172A] font-semibold rounded-lg hover:bg-slate-50 transition-colors h-auto cursor-pointer"
-              >
-                {isEdit ? "Back to Companies" : "Discard"}
-              </Button>
+            <div className="ph-a">
+              {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
+              <button type="button" className="btn2" onClick={() => confirmNavigation("/companies")}>
+                {isEdit ? (<><ArrowLeft /> {user?.role === "admin" ? "Back" : "Back to companies"}</>) : "Cancel"}
+              </button>
               {!isEdit && (
-                <Button
-                  type="submit"
-                  disabled={createCompany.isPending}
-                  className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-auto cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px]">save</span>
-                  Save Company
-                </Button>
+                <button type="submit" className="btn" disabled={createCompany.isPending}>
+                  {createCompany.isPending ? <span className="spin lt" /> : <Check />} Save company
+                </button>
               )}
             </div>
           </div>
+        </header>
 
-          <div className="grid grid-cols-12 gap-6">
-            {/* Left Column: Primary Details */}
-            <div className="col-span-12 lg:col-span-8 space-y-6">
-              {/* Section 1: Basic Company Details */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Basic Company Details</h3>
-                    {isEdit && dirtySections["Basic Company Details"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Basic Company Details")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Basic Details
-                    </Button>
-                  )}
-                </div>
-                <div className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          COMPANY NAME <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., Apex Logistics International" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="address"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          PHYSICAL ADDRESS <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <textarea 
-                            placeholder="Full corporate office or primary warehouse location..." 
-                            rows={3}
-                            className="flex w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-[#2563EB] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 resize-none text-slate-900 transition-all"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </section>
-
-              {/* Section 2: Contact Information */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>alternate_email</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Contact Information</h3>
-                    {isEdit && dirtySections["Contact Information"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Contact Information")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Contact Info
-                    </Button>
-                  )}
-                </div>
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                        EMAIL ADDRESS <span className="text-[#EF4444]">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="email"
-                          placeholder="compliance@company.com" 
-                          className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage className="text-[11px] text-[#EF4444]" />
-                    </FormItem>
-                  )}
-                />
-              </section>
-
-              {/* Section 3: Indian Corporate & Regulatory Information */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>assignment</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Indian Corporate & Regulatory Identifiers</h3>
-                    {isEdit && dirtySections["Indian Corporate Identifiers"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Indian Corporate Identifiers")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Identifiers
-                    </Button>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="gstin"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          GSTIN <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="27AAAAA0000A1Z5" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all uppercase font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="pan"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          PAN (PERMANENT ACCOUNT NUMBER)
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="ABCDE1234F" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all uppercase font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="cin"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          CIN (CORPORATE IDENTIFICATION NUMBER)
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="L21010MH1999PLC123456" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all uppercase font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="msmeRegistrationNo"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          MSME UDYAM REGISTRATION NUMBER
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="UDYAM-GJ-01-1234567" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="fssaiLicenseNo"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          FSSAI LICENSE NUMBER (14 DIGITS)
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="12345678901234" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="drugLicenseNo"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          DRUG LICENSE NUMBER
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="G-28/1234-A" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="iecCode"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                          IEC (IMPORT EXPORT CODE - 10 DIGITS)
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="0123456789" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px] text-[#EF4444]" />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </section>
-
-              {/* Section 4: GS1 Company Registry */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>badge</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">GS1 Company Registry</h3>
-                    {isEdit && dirtySections["GS1 Company Registry"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("GS1 Company Registry")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save GS1 Registry
-                    </Button>
-                  )}
-                </div>
-                <FormField
-                  control={form.control}
-                  name="companyPrefix"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                        GS1 COMPANY PREFIX (GCP)
-                      </FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="e.g., 8901023 (7 to 11 digits numeric)" 
-                          className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Enter your official GS1 Company Prefix. This will enable automatic EAN-13/GTIN-14 parsing and GS1 barcode standards compliance throughout your profile products.
-                      </p>
-                      <FormMessage className="text-[11px] text-[#EF4444]" />
-                    </FormItem>
-                  )}
-                />
-              </section>
-
-              {/* Section 5: Custom Domain / Portal Setup */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>dns</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Custom Domain / Portal URL</h3>
-                    {isEdit && dirtySections["Custom Domain Setup"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Custom Domain Setup")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Portal URL
-                    </Button>
-                  )}
-                </div>
-                <FormField
-                  control={form.control}
-                  name="companyUrl"
-                  render={({ field }) => (
-                    <FormItem className="space-y-2">
-                      <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 flex items-center gap-1 uppercase">
-                        PORTAL URL / CUSTOM DOMAIN
-                      </FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="verify.company.com" 
-                          className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage className="text-[11px] text-[#EF4444]" />
-                    </FormItem>
-                  )}
-                />
-              </section>
+        <section className="body">
+          <div className="flay">
+            <div className="fcol">
+              {section(1, "Basic Company Details", "Basic company details", "Name and registered address", <>
+                {tf("name", "Company name", "e.g. Apex Logistics International", { req: true, full: true })}
+                {tf("address", "Physical address", "Full office or main warehouse address", { req: true, full: true, area: true })}
+              </>)}
+              {section(2, "Contact Information", "Contact", "Where ARIONTRA writes to the company", <>
+                {tf("email", "Email address", "compliance@company.com", { req: true, type: "email", full: true })}
+              </>)}
+              {section(3, "Indian Corporate Identifiers", "Tax and licences", "GSTIN is required; the rest are optional", <>
+                {tf("gstin", "GSTIN", "27AAAAA0000A1Z5", { req: true, mono: true })}
+                {tf("pan", "PAN", "ABCDE1234F", { mono: true })}
+                {tf("cin", "CIN", "L21010MH1999PLC123456", { mono: true })}
+                {tf("msmeRegistrationNo", "MSME Udyam number", "UDYAM-GJ-01-1234567", { mono: true })}
+                {tf("fssaiLicenseNo", "FSSAI licence (14 digits)", "12345678901234", { mono: true })}
+                {tf("drugLicenseNo", "Drug licence", "G-28/1234-A", { mono: true })}
+                {tf("iecCode", "IEC import export code (10 digits)", "0123456789", { mono: true })}
+              </>)}
+              {section(4, "GS1 Company Registry", "GS1 company prefix", "Used to read GTINs and follow GS1 barcode standards", <>
+                {tf("companyPrefix", "GS1 company prefix (GCP)", "e.g. 8901023 (7 to 11 digits)", { mono: true, full: true, hint: "Your official GS1 company prefix. It lets ARIONTRA read EAN-13 / GTIN-14 codes of your products." })}
+              </>)}
+              {section(5, "Custom Domain Setup", "Verify domain", "The web address customers open when they scan", <>
+                {tf("companyUrl", "Verify domain", "verify.company.com", { mono: true, full: true, prefix: "https://", hint: "Must start with verify. (for example verify.company.com). After saving, set up the CNAME record shown in the DNS setup popup on the Companies list." })}
+              </>)}
+              {/* Hidden: "Forensic Reliability" card (it claimed the data is cryptographically hashed onto an audit trail, which the system does not do). */}
             </div>
 
-            {/* Right Column: Security Accent */}
-            <div className="col-span-12 lg:col-span-4">
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center gap-3 mb-6">
-                  <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-                  <h3 className="text-lg font-bold text-[#0F172A]">Forensic Reliability</h3>
-                </div>
-                <div className="p-4 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    The data provided will be cryptographically hashed and recorded on the enterprise audit trail for permanent compliance tracking. 
-                    Ensure all identifiers match official government records for seamless verification.
-                  </p>
-                </div>
-              </section>
-            </div>
+            <aside className="rail" aria-label="Setup checklist">
+              <div className="card rc">
+                <div className="rc-h"><span>Ready to generate codes</span></div>
+                <ul className="chk">
+                  {ready.map((r) => (
+                    <li key={r.label} className={cn(r.ok && "on")}><i aria-hidden="true">{r.ok ? <Check /> : null}</i>{r.label}</li>
+                  ))}
+                </ul>
+                <p className="hlp"><Info className="inl" /> Missing items do not stop you from saving.</p>
+              </div>
+            </aside>
           </div>
-        </form>
-      </Form>
-    </div>
+        </section>
+      </form>
+    </Form>
   );
 }

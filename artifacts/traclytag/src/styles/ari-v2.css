@@ -1089,3 +1089,27 @@
 .ari-pg.f3 .fs-h .fs-sv{margin-left:auto;flex:none}
 .ari-pg.f3 .fs-h .gchip.wn{margin-left:auto;margin-right:8px;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FFF4DC;color:#8A5A00;white-space:nowrap}
 .ari-pg.f3 .fs-h .gchip.wn + .fs-sv{margin-left:0}
+
+/* ---- Companies (v4) ---- */
+.ari-pg.v4 .setc{display:flex;gap:5px}
+.ari-pg.v4 .setc .sc{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.2px;background:#F3F5F8;color:#8A93A6}
+.ari-pg.v4 .setc .sc.on{background:#E7F7EE;color:#0B7A3E}
+.ari-pg.v4 .mono-s.dom{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ari-dlg .dns-p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#3C4659}
+.ari-dlg .dns-t{border:1px solid #E3E8F0;border-radius:12px;overflow:hidden;background:#fff}
+.ari-dlg .dns-r{display:grid;grid-template-columns:90px 1fr 1.6fr 34px;gap:10px;align-items:center;padding:10px 14px;font-size:12.5px;border-top:1px solid #EEF1F6}
+.ari-dlg .dns-r.h{border-top:0;background:#F6F8FB;font-size:11.5px;font-weight:700;color:#646E84;text-transform:none}
+.ari-dlg .dns-r .brk{word-break:break-all}
+.ari-dlg .dgp .note{margin-top:12px}
+
+/* ---- Company form (v4): prefix and checklist ---- */
+.ari-pg .in .pfx{padding-left:12px;font-family:var(--mono);font-size:13px;color:#646E84;flex:none}
+.ari-pg .in .pfx + input{padding-left:2px}
+.ari-pg .chk{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:9px}
+.ari-pg .chk li{display:flex;align-items:center;gap:9px;font-size:13px;color:#646E84}
+.ari-pg .chk li i{width:18px;height:18px;border-radius:50%;border:1.5px solid #CBD3E0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ari-pg .chk li i svg{width:11px;height:11px;color:#fff}
+.ari-pg .chk li.on{color:#0B7A3E;font-weight:600}
+.ari-pg .chk li.on i{background:#12A150;border-color:#12A150}
+.ari-pg .hlp .inl{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:2px}
+.ari-pg.v4 .ib.sp{visibility:hidden;pointer-events:none}
