@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import {
   ChevronRight, ChevronLeft, ChevronUp, ChevronDown, ChevronsUpDown, Search, Calendar, RotateCcw, Download,
   Package, ListOrdered, History, Info, MapPin, X,
+  QrCode, Users, Layers, CheckCircle2, Clock, Percent,
 } from "lucide-react";
 import { useGetStockReport, useGetProductReport, useGetMarkedByLog, useListProducts } from "@workspace/api-client-react";
 import { ComboBox, DateField, toIso } from "@/components/ari/pickers";
@@ -260,50 +261,58 @@ export default function ReportsHub() {
   );
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
       <header className="ph ent">
+        {/* v3/v4: breadcrumb removed (the eyebrow shows the section, the tabs show the report). Was:
         <nav className="bc" aria-label="Breadcrumb">
           <a href="#" onClick={(e) => { e.preventDefault(); goTab("stock"); }}>Reports</a>
           <ChevronRight />
           <span>{L.title}</span>
         </nav>
-        <div className="ph-r">
-          <div>
-            <h1>Reports</h1>
-            <p>Stock, code runs and mapping history. Export any view as CSV.</p>
+        */}
+        {/* v4 (owner, 2026-12-07): light hero card with title, report tabs and KPI cards. */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Production</span>
+              <h1>Reports</h1>
+              <p>Stock, code runs and mapping history. Export any view as CSV.</p>
+            </div>
           </div>
-        </div>
-        <div className="sg rtabs" role="tablist" aria-label="Report">
-          {([["stock", <Package key="i" />], ["runs", <ListOrdered key="i" />], ["log", <History key="i" />]] as const).map(([t, icon]) => (
-            <button type="button" key={t} role="tab" aria-selected={tab === t} className={cn(tab === t && "on")} onClick={() => goTab(t)}>
-              {icon}{LABEL[t].title}
-            </button>
-          ))}
+          <div className="sg rtabs" role="tablist" aria-label="Report">
+            {([["stock", <Package key="i" />], ["runs", <ListOrdered key="i" />], ["log", <History key="i" />]] as const).map(([t, icon]) => (
+              <button type="button" key={t} role="tab" aria-selected={tab === t} className={cn(tab === t && "on")} onClick={() => goTab(t)}>
+                {icon}{LABEL[t].title}
+              </button>
+            ))}
+          </div>
+
+          {/* Same numbers and the same "only when rows" condition; v4 KPI cards with icons, moved into the hero.
+              Was: <div className="kp sum"> at the top of .body; "users / devices" was a small note inside the number. */}
+          {!isLoading && filtered.length > 0 && (
+            tab === "log" ? (
+              <section className="kpis" aria-label="Overview">
+                <div className="kpi"><i className="ki" aria-hidden="true"><QrCode /></i><span>{isFiltered ? "Mapped codes · filtered" : "Latest mapped codes"}</span><b>{nfmt.format((kpis as any).a)}</b></div>
+                <div className="kpi"><i className="ki" aria-hidden="true"><Users /></i><span>By</span><b>{(kpis as any).users}</b><small>Users / devices</small></div>
+                <div className="kpi"><i className="ki" aria-hidden="true"><Layers /></i><span>Batches</span><b>{(kpis as any).batches}</b></div>
+                <div className="kpi"><i className="ki" aria-hidden="true"><MapPin /></i><span>Locations</span><b>{(kpis as any).locs}</b></div>
+              </section>
+            ) : (
+              <section className="kpis" aria-label="Overview">
+                <div className="kpi"><i className="ki" aria-hidden="true"><QrCode /></i><span>Codes generated{isFiltered ? " · filtered" : ""}</span><b>{nfmt.format((kpis as any).t)}</b></div>
+                <div className="kpi"><i className="ki" aria-hidden="true"><CheckCircle2 /></i><span>{tab === "stock" ? "Mapped (in stock)" : "Mapped"}</span><b className="ok">{nfmt.format((kpis as any).m)}</b></div>
+                <div className="kpi"><i className="ki" aria-hidden="true"><Clock /></i><span>Not mapped</span><b className="wa">{nfmt.format((kpis as any).t - (kpis as any).m)}</b></div>
+                <div className="kpi"><i className="ki" aria-hidden="true"><Percent /></i><span>Overall mapped</span><b>{(kpis as any).p}%</b><span className="kbar" aria-hidden="true"><i style={{ width: `${Math.min(100, (kpis as any).p)}%` }} /></span></div>
+              </section>
+            )
+          )}
         </div>
       </header>
 
       <section className="body ent">
-        {!isLoading && filtered.length > 0 && (
-          tab === "log" ? (
-            <div className="kp sum">
-              <div><span>{isFiltered ? "Mapped codes · filtered" : "Latest mapped codes"}</span><b>{nfmt.format((kpis as any).a)}</b></div>
-              <div><span>By</span><b>{(kpis as any).users} <small className="ku">users / devices</small></b></div>
-              <div><span>Batches</span><b>{(kpis as any).batches}</b></div>
-              <div><span>Locations</span><b>{(kpis as any).locs}</b></div>
-            </div>
-          ) : (
-            <div className="kp sum">
-              <div><span>Codes generated{isFiltered ? " · filtered" : ""}</span><b>{nfmt.format((kpis as any).t)}</b></div>
-              <div><span>{tab === "stock" ? "Mapped (in stock)" : "Mapped"}</span><b>{nfmt.format((kpis as any).m)}</b></div>
-              <div><span>Not mapped</span><b className="wa">{nfmt.format((kpis as any).t - (kpis as any).m)}</b></div>
-              <div><span>Overall mapped</span><b>{(kpis as any).p}%</b><div className={cn("prg", (kpis as any).p >= 100 && "full")}><i style={{ width: `${(kpis as any).p}%` }} /></div></div>
-            </div>
-          )
-        )}
-
         <div className="tb">
           <label className="srch wide">
             <Search />
