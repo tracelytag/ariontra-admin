@@ -18,6 +18,7 @@ import { BrandedPortal } from "@/components/BrandedPortal";
 import Dashboard from "@/pages/dashboard";
 import Companies from "@/pages/companies";
 import MarketedByPage from "@/pages/marketed-by";
+import NewMarketedBy from "@/pages/new-marketed-by";
 import NewCompany from "@/pages/new-company";
 import Users from "@/pages/users";
 import NewUser from "@/pages/new-user";
@@ -220,6 +221,8 @@ function Router() {
       <Route path="/companies/new"><ProtectedRoute component={NewCompany} /></Route>
       <Route path="/companies/:id/edit"><ProtectedRoute component={NewCompany} /></Route>
       <Route path="/marketed-by"><ProtectedRoute component={MarketedByPage} /></Route>
+      <Route path="/marketed-by/new"><ProtectedRoute component={NewMarketedBy} /></Route>
+      <Route path="/marketed-by/:id/edit"><ProtectedRoute component={NewMarketedBy} /></Route>
       <Route path="/users"><ProtectedRoute component={Users} /></Route>
       <Route path="/users/new"><ProtectedRoute component={NewUser} /></Route>
       <Route path="/products"><ProtectedRoute component={Products} /></Route>

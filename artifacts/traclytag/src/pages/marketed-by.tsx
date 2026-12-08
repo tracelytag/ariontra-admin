@@ -1,12 +1,12 @@
 import { useState, useMemo } from "react";
+import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGetCurrentUser, useListCompanies, useListProducts, customFetch } from "@workspace/api-client-react";
 import { toast } from "sonner";
 import {
-  Plus, Trash2, Pencil, Search, Briefcase, X, Download, RotateCcw, Package, Clock, CalendarPlus, Info, AlertTriangle, Check,
+  Plus, Trash2, Pencil, Search, Briefcase, X, Download, RotateCcw, Package, Clock, CalendarPlus, Info, AlertTriangle,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ChevronsUpDown,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { ComboBox } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
@@ -36,14 +36,13 @@ export interface MarketedByItem {
 
 export default function MarketedByPage() {
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const { data: user } = useGetCurrentUser();
   const isMaster = user?.role === "master" || user?.role === "super_master";
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
 
   const [search, setSearch] = useState("");
   const [filterCompanyId, setFilterCompanyId] = useState<string>("all");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<MarketedByItem | null>(null);
   // v4 presentation state
   const [useFilter, setUseFilter] = useState<"all" | "used" | "unused">("all");
   const [sortKey, setSortKey] = useState("");
@@ -51,19 +50,7 @@ export default function MarketedByPage() {
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<MarketedByItem | null>(null);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    companyId: undefined as number | undefined,
-    name: "",
-    email: "",
-    phone: "",
-    address: "",
-    gstin: "",
-    pan: "",
-    cin: "",
-    fssaiLicenseNo: "",
-    drugLicenseNo: "",
-  });
+  /* v4: the Add / Edit form moved to its own page (pages/new-marketed-by.tsx, owner 2026-12-08); its state, POST and PUT live there. */
 
   // v4: same products list call the Add Product page makes; only used to count products per name.
   const { data: products = [] } = useListProducts();
@@ -72,40 +59,6 @@ export default function MarketedByPage() {
     queryKey: ["/api/marketed-by"],
     queryFn: async () => {
       return customFetch<MarketedByItem[]>("/api/marketed-by");
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: async (payload: typeof formData) => {
-      return customFetch<MarketedByItem>("/api/marketed-by", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/marketed-by"] });
-      toast.success("Marketed By entity added successfully");
-      closeDialog();
-    },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to add entity");
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, payload }: { id: number; payload: typeof formData }) => {
-      return customFetch<MarketedByItem>(`/api/marketed-by/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/marketed-by"] });
-      toast.success("Marketed By entity updated successfully");
-      closeDialog();
-    },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to update entity");
     },
   });
 
@@ -123,61 +76,9 @@ export default function MarketedByPage() {
     },
   });
 
-  const openCreateDialog = () => {
-    setEditingItem(null);
-    setFormData({
-      companyId: isMaster ? (companies[0]?.id || undefined) : (user?.companyId || undefined),
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
-      gstin: "",
-      pan: "",
-      cin: "",
-      fssaiLicenseNo: "",
-      drugLicenseNo: "",
-    });
-    setIsDialogOpen(true);
-  };
-
-  const openEditDialog = (item: MarketedByItem) => {
-    setEditingItem(item);
-    setFormData({
-      companyId: item.companyId || (user?.companyId || undefined),
-      name: item.name,
-      email: item.email || "",
-      phone: item.phone || "",
-      address: item.address || "",
-      gstin: item.gstin || "",
-      pan: item.pan || "",
-      cin: item.cin || "",
-      fssaiLicenseNo: item.fssaiLicenseNo || "",
-      drugLicenseNo: item.drugLicenseNo || "",
-    });
-    setIsDialogOpen(true);
-  };
-
-  const closeDialog = () => {
-    setIsDialogOpen(false);
-    setEditingItem(null);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name.trim()) {
-      toast.error("Marketed By entity name is required");
-      return;
-    }
-    const finalPayload = {
-      ...formData,
-      companyId: isMaster ? formData.companyId : (user?.companyId || formData.companyId),
-    };
-    if (editingItem) {
-      updateMutation.mutate({ id: editingItem.id, payload: finalPayload });
-    } else {
-      createMutation.mutate(finalPayload);
-    }
-  };
+  // v4: Add / Edit open their own page (same fields, same POST / PUT, now in new-marketed-by.tsx). Was: popup (openCreateDialog / openEditDialog).
+  const openCreateDialog = () => setLocation("/marketed-by/new");
+  const openEditDialog = (item: MarketedByItem) => setLocation(`/marketed-by/${item.id}/edit`);
 
   const PER_PAGE = 10;
   const nfmt = new Intl.NumberFormat("en-IN");
@@ -289,36 +190,8 @@ export default function MarketedByPage() {
     toast.success(`Exported ${nfmt.format(sortedItems.length)} names`);
   };
 
-  const editUsed = editingItem ? usedCount(editingItem) : 0;
   const delUsed = deleting ? usedCount(deleting) : 0;
   const colSpan = isMaster ? 7 : 6;
-
-  const field = (
-    id: string, label: string, key: keyof typeof formData, placeholder: string,
-    o: { req?: boolean; full?: boolean; mono?: boolean; upper?: boolean; type?: string; hint?: string; area?: boolean } = {}
-  ) => (
-    <div className={cn("ff", o.full && "full")}>
-      <label className="fl" htmlFor={id}>{label}{o.req && <> <i className="rq">*</i></>}</label>
-      <div className={cn("in", o.area && "ta")}>
-        {o.area ? (
-          <textarea id={id} rows={2} placeholder={placeholder} value={String(formData[key] ?? "")} onChange={(e) => setFormData({ ...formData, [key]: e.target.value })} />
-        ) : (
-          <input
-            id={id} type={o.type || "text"} placeholder={placeholder} required={o.req} className={o.mono ? "mono" : undefined}
-            value={String(formData[key] ?? "")}
-            onChange={(e) => setFormData({ ...formData, [key]: o.upper ? e.target.value.toUpperCase() : e.target.value })}
-          />
-        )}
-      </div>
-      {o.hint && <p className="hlp">{o.hint}</p>}
-    </div>
-  );
-  const group = (n: number, title: string, sub: string, body: React.ReactNode) => (
-    <div className="dgp">
-      <div className="fs-h"><span className="fs-n">{n}</span><div className="fs-t"><h3>{title}</h3><p>{sub}</p></div></div>
-      <div className="grid2">{body}</div>
-    </div>
-  );
 
   return (
     <div className="ari-pg v4 sheet-sc">
@@ -348,6 +221,7 @@ export default function MarketedByPage() {
             </div>
           </div>
 
+          {/* v4 (owner, 2026-12-08): the 4 KPI cards are not needed on this page; hidden, not deleted. Was:
           <section className="kpis" aria-label="Overview">
             {kpis.map((k) => (
               <div className="kpi" key={k.label}>
@@ -358,6 +232,7 @@ export default function MarketedByPage() {
               </div>
             ))}
           </section>
+          */}
         </div>
       </header>
 
@@ -525,79 +400,7 @@ export default function MarketedByPage() {
         <p className="srcn"><Info /> Products save the marketed by name. Renaming or deleting a name here does not change products that already use it.</p>
       </section>
 
-      {/* Add / Edit popup (same fields, same save; grouped in 4 sections like the Companies form) */}
-      <Dialog open={isDialogOpen} onOpenChange={(o) => { if (!o) closeDialog(); else setIsDialogOpen(true); }}>
-        <DialogContent className="ari-pg ari-dlg sm:max-w-[680px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
-          <DialogHeader className="dlg-h text-left space-y-0">
-            <div>
-              <DialogTitle asChild><h3><Briefcase />{editingItem ? "Edit marketed by" : "Add marketed by"}</h3></DialogTitle>
-              {/* Was: "Edit Marketed By Entity" / "Add Marketed By Entity" */}
-              <DialogDescription asChild><p>{editingItem ? editingItem.name : "The brand that sells this company's products."}</p></DialogDescription>
-            </div>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
-            <div className="dlg-b sc2">
-              {editingItem && editUsed > 0 && (
-                <div className="note warn">
-                  <AlertTriangle />
-                  <div><b>{editUsed} product{editUsed > 1 ? "s use" : " uses"} this name.</b> If you rename it, those products keep the old name. Change them in Edit product if needed.</div>
-                </div>
-              )}
-              {group(1, "Brand", "Who sells the product", <>
-                {!isMaster ? (
-                  <div className="ff full lk">
-                    <label className="fl">Company (manufacturer)</label>
-                    <div className="in">
-                      <input readOnly disabled value={user?.companyName || (user as any)?.company?.name || (user?.companyId ? `Company #${user.companyId}` : "Assigned parent company")} />
-                    </div>
-                    <p className="hlp">This name will be saved under your company.</p>
-                  </div>
-                ) : (
-                  <div className="ff full">
-                    <label className="fl">Company (manufacturer)</label>
-                    <ComboBox
-                      ariaLabel="Company (manufacturer)"
-                      options={companyOptions.filter((o) => !("isAll" in o && o.isAll))}
-                      value={formData.companyId ? String(formData.companyId) : ""}
-                      onChange={(val) => setFormData({ ...formData, companyId: val ? Number(val) : undefined })}
-                      placeholder="Select company"
-                      searchPlaceholder="Search company..."
-                      countNoun="companies"
-                      countNounOne="company"
-                      emptyText="No companies found"
-                    />
-                    <p className="hlp">Shows in Add product › Marketed by for this company.</p>
-                  </div>
-                )}
-                {field("mb-name", "Marketed by name", "name", "e.g. TATA Consumer Products Ltd", { req: true, full: true })}
-                {field("mb-address", "Registered office address", "address", "Full address with city, state and PIN", { full: true, area: true })}
-              </>)}
-              {group(2, "Tax IDs", "Optional", <>
-                {field("mb-gstin", "GSTIN", "gstin", "27AAAAA0000A1Z5", { mono: true, upper: true })}
-                {field("mb-pan", "PAN", "pan", "ABCDE1234F", { mono: true, upper: true })}
-                {field("mb-cin", "CIN", "cin", "L01111MH2020PLC123456", { mono: true, upper: true, full: true })}
-              </>)}
-              {group(3, "Licences", "Optional · food or pharma", <>
-                {field("mb-fssai", "FSSAI licence", "fssaiLicenseNo", "14 digits", { mono: true, hint: "Food" })}
-                {field("mb-drug", "Drug licence", "drugLicenseNo", "e.g. G/28/1449", { mono: true, hint: "Pharma" })}
-              </>)}
-              {group(4, "Contact", "Optional", <>
-                {field("mb-email", "Email", "email", "contact@brand.com", { type: "email" })}
-                {field("mb-phone", "Phone", "phone", "+91 98765 43210")}
-              </>)}
-            </div>
-            <DialogFooter className="dlg-f">
-              <span className="rqn"><i className="rq">*</i> Required</span>
-              <span className="sp" />
-              <button type="button" className="btn2" onClick={closeDialog}>Cancel</button>
-              <button type="submit" className="btn" disabled={createMutation.isPending || updateMutation.isPending}>
-                <Check /> {editingItem ? "Save changes" : "Add marketed by"}
-              </button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* v4: the Add / Edit popup is now its own page, pages/new-marketed-by.tsx (owner, 2026-12-08). */}
 
       {/* Delete popup (same DELETE call; says how many products use the name) */}
       <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>
