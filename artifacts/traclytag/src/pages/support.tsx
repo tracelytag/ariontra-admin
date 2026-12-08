@@ -5,28 +5,20 @@ import {
   useListCompanies
 } from "@workspace/api-client-react";
 import { toast } from "sonner";
-import { 
-  HelpCircle, 
-  Globe, 
-  Code2, 
-  Key, 
-  Copy, 
-  Check, 
-  RefreshCw, 
-  ExternalLink,
-  BookOpen,
-  ArrowRight,
-  ShieldCheck,
-  Server,
-  Loader2
+import {
+  HelpCircle, Globe, Code2, Key, Copy, Check, RefreshCw, BookOpen, ArrowRight, ShieldCheck, Server, Loader2, Eye, EyeOff, Mail, Info, AlertTriangle,
 } from "lucide-react";
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
+import { ComboBox } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+/* v4: the old Card / Button / Input / Tabs / native Select imports are no longer used (Support now uses the v4 look and the shared ComboBox). */
+
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same API calls (my-company GET / PUT, regenerate-api-key POST, send-test-email POST), same roles and rules.
+ * Hidden (commented out, not deleted): the made-up status lines ("ONLINE", "Wildcard TLS certificate verified active",
+ * "DNS validation server running at 142.250.190.46", "Production Node 04"), the dead "Open API Docs" link (href="#"),
+ * and the "API Authorization Token" in the company portal (it is a login shortcut, owner to confirm). Regenerate uses a popup instead of the browser confirm().
+ */
 
 export default function Support() {
   const { data: currentUser } = useGetCurrentUser();
@@ -178,8 +170,11 @@ export default function Support() {
     }
   };
 
+  const [regenOpen, setRegenOpen] = useState(false);
+  const [tab, setTab] = useState<"overview" | "domain" | "widget" | "api">("overview");
   const handleRegenerateKey = async () => {
-    if (confirm("Are you sure you want to regenerate your API Key? Any existing applications using this key will lose access immediately.")) {
+    // Was: if (confirm("Are you sure you want to regenerate your API Key? Any existing applications using this key will lose access immediately.")) {
+    {
       setIsRegeneratingKey(true);
       try {
         const url = isSuperMaster ? `/api/companies/my-company/regenerate-api-key?companyId=${selectedCompanyId}` : `/api/companies/my-company/regenerate-api-key`;
@@ -276,675 +271,261 @@ export default function Support() {
   })();
 </script>`;
 
-  if (isMaster && (!isSuperMaster || supportMode === "system")) {
-    return (
-      <div className="space-y-6 max-w-6xl mx-auto font-sans pb-16">
-        {isSuperMaster && (
-          <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-fit mb-6">
-            <button
-              type="button"
-              onClick={() => setSupportMode("system")}
-              className={cn(
-                "px-4 py-2 rounded-lg text-xs font-semibold transition-all",
-                supportMode === "system"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              )}
-            >
-              System Console
-            </button>
-            <button
-              type="button"
-              onClick={() => setSupportMode("company")}
-              className={cn(
-                "px-4 py-2 rounded-lg text-xs font-semibold transition-all",
-                supportMode === "company"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              )}
-            >
-              Company Support Portal
-            </button>
+  const copyText = (text: string, msg: string) => { navigator.clipboard.writeText(text); toast.success(msg); };
+  const showSystem = isMaster && (!isSuperMaster || supportMode === "system");
+  const companyOptions = [...(companies as any[])].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((c: any) => ({ value: String(c.id), label: c.name }));
+
+  const codeBox = (text: string, copyKey?: "widget") => (
+    <div className="codeb">
+      {copyKey && (
+        <button type="button" className="btn2 sm cp" onClick={() => copyToClipboard(text, copyKey)}>
+          {copiedWidget ? <><Check /> Copied</> : <><Copy /> Copy snippet</>}
+        </button>
+      )}
+      <pre>{text}</pre>
+    </div>
+  );
+  const ep = (label: string, value: string, msg: string) => (
+    <div className="ff">
+      <label className="fl">{label}</label>
+      <div className="cprow">
+        <span className="mono-s" title={value}>{value}</span>
+        <button type="button" className="ib" title="Copy" aria-label={`Copy ${label}`} onClick={() => copyText(value, msg)}><Copy /></button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="ari-pg v4 sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
+
+      <header className="ph ent">
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Account</span>
+              {/* Was: "Master Integrations Dashboard" / "Help, Support & Developer Integrations" */}
+              <h1>Support</h1>
+              <p>{showSystem ? "Domain, mail and API settings for the whole platform." : "Put product verification on your own website: custom domain, widget or API."}</p>
+            </div>
+            {isSuperMaster && (
+              <div className="ph-a">
+                <div className="chips2 seg" role="tablist" aria-label="Support view">
+                  <button type="button" role="tab" aria-selected={supportMode === "system"} className={cn(supportMode === "system" && "on")} onClick={() => setSupportMode("system")}>System console</button>
+                  <button type="button" role="tab" aria-selected={supportMode === "company"} className={cn(supportMode === "company" && "on")} onClick={() => setSupportMode("company")}>Company portal</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <section className="body ent">
+        {isSuperMaster && supportMode === "company" && (
+          <div className="ctxbar">
+            <div><b>Company</b><span>Choose the company whose developer options you want to see or change.</span></div>
+            <div className="tbp">
+              <ComboBox
+                ariaLabel="Company" options={companyOptions} value={String(selectedCompanyId)}
+                onChange={(v) => v && setSelectedCompanyId(Number(v))}
+                placeholder="Select company" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
+              />
+            </div>
           </div>
         )}
 
-        <div className="flex items-center gap-4 text-outline font-bold text-[10px] uppercase tracking-widest mb-6">
-          <span>Master Integrations Dashboard</span>
-        </div>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Console Card */}
-          <Card className="lg:col-span-2 border border-border-subtle shadow-sm bg-white dark:bg-slate-900 rounded-2xl">
-            <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-5">
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="h-6 w-6 text-safety-blue" />
-                <div>
-                  <CardTitle className="text-xl font-bold text-midnight-navy dark:text-white">Global Integration Console</CardTitle>
-                  <CardDescription className="dark:text-slate-400">Infrastructure and routing requirements for tenant white-labeling.</CardDescription>
+        {showSystem ? (
+          <div className="sup-grid">
+            <div className="scard">
+              <div className="sc-h"><ShieldCheck /><div><h3>Global integration console</h3><p>What every company's custom domain points to</p></div></div>
+              <div className="sc-b">
+                <h4 className="sc-t">DNS target for company domains</h4>
+                <p className="dns-p">All company verify domains point to this one target. Keep your DNS routing it correctly:</p>
+                <div className="dns-t">
+                  <div className="dns-r h c3"><span>DNS hostname</span><span>Points to</span></div>
+                  {/* Was a third "Status: ONLINE" column (nothing checked it). */}
+                  <div className="dns-r c3">
+                    <span className="mono-s">domains.tracelytag.com</span>
+                    <span className="mono-s brk">tracly-tag-final-traclytag-ruddy.vercel.app</span>
+                  </div>
+                </div>
+                <h4 className="sc-t sp">Server-side steps</h4>
+                <div className="stp">
+                  <div><span className="fs-n">1</span><div><b>Automatic SSL / TLS</b><p>Set up your reverse proxy (Nginx / Traefik) or host (Vercel Domains API, Cloudflare for SaaS) to issue SSL certificates for new company domains.</p></div></div>
+                  <div><span className="fs-n">2</span><div><b>Host header detection</b><p>The backend and frontend must read the incoming <code>Host</code> header to find the company and show its branded verification page.</p></div></div>
                 </div>
               </div>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div className="space-y-4">
-                <h4 className="font-bold text-sm text-midnight-navy dark:text-white flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>
-                  Active Routing Pointer (DNS Target)
-                </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  All tenant custom domains map to this central target. Ensure your DNS server continues to route traffic correctly:
-                </p>
+            </div>
 
-                <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 rounded-xl font-mono text-xs space-y-2">
-                  <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">DNS Hostname</span>
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">Points to Target</span>
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">Status</span>
-                  </div>
-                  <div className="flex justify-between text-midnight-navy dark:text-white pt-1">
-                    <span>domains.tracelytag.com</span>
-                    <span>tracly-tag-final-traclytag-ruddy.vercel.app</span>
-                    <span className="text-emerald-500 font-bold">ONLINE</span>
-                  </div>
+            <div className="sup-rail">
+              <div className="scard">
+                <div className="sc-h"><Server /><div><h3>Mobile app connection</h3><p>For the scanning app</p></div></div>
+                <div className="sc-b">
+                  {ep("Mobile API endpoint", getApiBaseUrl(), "Mobile API endpoint copied to clipboard")}
+                  {ep("API authorization token", getAuthToken(), "API Authorization Token copied to clipboard")}
+                  <div className="note warn"><AlertTriangle /><div>The token works like a login. Share it only with the app team.</div></div>
                 </div>
+                {/* Hidden: "Master Actions" card (made-up "Wildcard TLS certificate verified active" and "DNS validation server running at 142.250.190.46") and "Production Node 04". */}
               </div>
 
-              <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-6">
-                <h4 className="font-bold text-sm text-midnight-navy dark:text-white">Server-Side Actions Required:</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/20 space-y-2">
-                    <div className="flex items-center gap-2 font-bold text-xs text-midnight-navy dark:text-white uppercase tracking-wider">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-safety-blue/10 text-safety-blue font-bold text-[10px]">1</span>
-                      Dynamic SSL/TLS Setup
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Configure your reverse proxy (Nginx/Traefik) or cloud host (Vercel Custom Domains API / Cloudflare for SaaS) to dynamically issue SSL certificates for newly mapped tenant domains.
-                    </p>
+              <div className="scard">
+                <div className="sc-h"><Mail /><div><h3>SMTP connection test</h3><p>Check that mail and OTP delivery work</p></div></div>
+                <form onSubmit={handleSendSmtpTest} className="sc-b">
+                  <div className="ff">
+                    <label className="fl" htmlFor="smtp-pw">Super Master password</label>
+                    <div className="in"><input id="smtp-pw" type="password" autoComplete="current-password" placeholder="Enter your password" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} /></div>
                   </div>
-
-                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/20 space-y-2">
-                    <div className="flex items-center gap-2 font-bold text-xs text-midnight-navy dark:text-white uppercase tracking-wider">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-safety-blue/10 text-safety-blue font-bold text-[10px]">2</span>
-                      Host Headers Detection
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Ensure the backend API and frontend routing detect the incoming HTTP <code>Host</code> header to query the database and render the correct tenant's branded portal.
-                    </p>
+                  <div className="ff">
+                    <label className="fl" htmlFor="smtp-to">Test recipient email</label>
+                    <div className="in"><input id="smtp-to" type="email" placeholder="recipient@example.com" value={smtpRecipient} onChange={(e) => setSmtpRecipient(e.target.value)} /></div>
                   </div>
-                </div>
+                  {smtpError && <div className="note bad"><AlertTriangle /><div className="mono-s">{smtpError}</div></div>}
+                  {smtpSuccess && <div className="note ok"><Check /><div>{smtpSuccess}</div></div>}
+                  <button type="submit" className="btn" disabled={isSendingSmtpTest}>
+                    {isSendingSmtpTest ? <><Loader2 className="spin-i" /> Sending...</> : <><Mail /> Send test email</>}
+                  </button>
+                </form>
               </div>
-            </CardContent>
-          </Card>
-
-          <div className="space-y-6">
-            {/* Quick Config Card */}
-            <Card className="border border-border-subtle shadow-sm bg-white dark:bg-slate-900 rounded-2xl p-6 space-y-6">
-              <h3 className="font-bold text-sm text-midnight-navy dark:text-white uppercase tracking-wider">Master Actions</h3>
-              <div className="space-y-4">
-                <div className="flex gap-3">
-                  <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-lg h-fit">
-                    <Server className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">Reverse Proxy SSL Status</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Wildcard TLS certificate verified active for domain endpoints.</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 border-t border-slate-100 dark:border-slate-800 pt-4">
-                  <div className="p-2 bg-blue-500/10 text-blue-500 rounded-lg h-fit">
-                    <Globe className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">CNAME Validation Server</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">DNS validation server running at 142.250.190.46.</p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Instance Card */}
-            <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl p-6 space-y-4">
-              <div>
-                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">Instance</p>
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-success-emerald animate-pulse"></div>
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">Production Node 04</span>
-                </div>
-              </div>
-              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">Mobile API Endpoint</p>
-                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg p-1.5 border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 truncate flex-1 select-all" title={getApiBaseUrl()}>
-                    {getApiBaseUrl()}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-5 w-5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 shrink-0 cursor-pointer"
-                    onClick={() => {
-                      navigator.clipboard.writeText(getApiBaseUrl());
-                      toast.success("Mobile API endpoint copied to clipboard");
-                    }}
-                  >
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">API Authorization Token</p>
-                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg p-1.5 border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 truncate flex-1 select-all" title={getAuthToken()}>
-                    {getAuthToken()}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-5 w-5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 shrink-0 cursor-pointer"
-                    onClick={() => {
-                      navigator.clipboard.writeText(getAuthToken());
-                      toast.success("API Authorization Token copied to clipboard");
-                    }}
-                  >
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            </Card>
-
-            {/* SMTP Test Card */}
-            <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl p-6 space-y-4">
-              <h3 className="font-bold text-sm text-midnight-navy dark:text-white uppercase tracking-wider">SMTP Connection Test</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Test SMTP routing configuration and OTP delivery logs to ensure notifications deliver correctly.
-              </p>
-              <form onSubmit={handleSendSmtpTest} className="space-y-3.5 flex flex-col text-left">
-                <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">Super Master Password</label>
-                  <Input
-                    type="password"
-                    placeholder="Enter supermaster password"
-                    value={smtpPassword}
-                    onChange={(e) => setSmtpPassword(e.target.value)}
-                    className="bg-white dark:bg-slate-900 text-xs py-1.5 h-8 border border-slate-200 dark:border-slate-800 rounded focus-visible:border-[#2563EB] focus-visible:ring-0"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">Test Recipient Email</label>
-                  <Input
-                    type="email"
-                    placeholder="recipient@example.com"
-                    value={smtpRecipient}
-                    onChange={(e) => setSmtpRecipient(e.target.value)}
-                    className="bg-white dark:bg-slate-900 text-xs py-1.5 h-8 border border-slate-200 dark:border-slate-800 rounded focus-visible:border-[#2563EB] focus-visible:ring-0"
-                  />
-                </div>
-
-                {smtpError && (
-                  <div className="p-2 text-[10px] bg-red-50 text-red-700 border border-red-205 rounded leading-normal max-h-24 overflow-y-auto font-mono">
-                    ⚠️ {smtpError}
-                  </div>
-                )}
-
-                {smtpSuccess && (
-                  <div className="p-2 text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-205 rounded leading-normal font-mono">
-                    ✅ {smtpSuccess}
-                  </div>
-                )}
-
-                <Button
-                  type="submit"
-                  disabled={isSendingSmtpTest}
-                  className="w-full bg-[#2563EB] hover:bg-blue-600 text-white font-semibold text-[11px] h-8 rounded mt-1 flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {isSendingSmtpTest ? (
-                    <>
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    "Send Test Email"
-                  )}
-                </Button>
-              </form>
-            </Card>
+            </div>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[400px] flex items-center justify-center font-sans">
-        <div className="flex flex-col items-center gap-2">
-          <RefreshCw className="h-8 w-8 animate-spin text-safety-blue" />
-          <p className="text-sm text-slate-400 animate-pulse">Loading developer portal...</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6 max-w-6xl mx-auto font-sans pb-16">
-      {isSuperMaster && (
-        <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-fit mb-6">
-          <button
-            type="button"
-            onClick={() => setSupportMode("system")}
-            className={cn(
-              "px-4 py-2 rounded-lg text-xs font-semibold transition-all",
-              supportMode === "system"
-                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-            )}
-          >
-            System Console
-          </button>
-          <button
-            type="button"
-            onClick={() => setSupportMode("company")}
-            className={cn(
-              "px-4 py-2 rounded-lg text-xs font-semibold transition-all",
-              supportMode === "company"
-                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-            )}
-          >
-            Company Support Portal
-          </button>
-        </div>
-      )}
-
-      {isSuperMaster && supportMode === "company" && (
-        <div className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-4 mb-6">
-          <div className="flex flex-col">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Company Context</span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">Select target company node to view/manage its developer options</span>
+        ) : isLoading ? (
+          <div className="empty pf-load">
+            <i className="spin dk" aria-hidden="true" />
+            <p>Loading...</p>
           </div>
-          <Select 
-            value={selectedCompanyId.toString()} 
-            onValueChange={(val) => setSelectedCompanyId(Number(val))}
-          >
-            <SelectTrigger className="w-[280px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
-              <SelectValue placeholder="Select company" />
-            </SelectTrigger>
-            <SelectContent>
-              {companies.map((c: any) => (
-                <SelectItem key={c.id} value={c.id.toString()}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
+        ) : (
+          <div className="sup-grid">
+            <div className="sup-main">
+              <div className="chips2 seg" role="tablist" aria-label="Integration options">
+                {([["overview", "Overview"], ["domain", "1. Custom domain"], ["widget", "2. Website widget"], ["api", "3. API key"]] as const).map(([k, label]) => (
+                  <button type="button" key={k} role="tab" aria-selected={tab === k} className={cn(tab === k && "on")} onClick={() => setTab(k)}>{label}</button>
+                ))}
+              </div>
 
-      <div className="flex items-center gap-4 text-outline font-bold text-[10px] uppercase tracking-widest mb-6">
-        <span>Help, Support & Developer Integrations</span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl h-11">
-              <TabsTrigger value="overview" className="rounded-lg text-xs font-semibold">Overview</TabsTrigger>
-              <TabsTrigger value="domain" className="rounded-lg text-xs font-semibold">1. Custom Domain</TabsTrigger>
-              <TabsTrigger value="widget" className="rounded-lg text-xs font-semibold">2. JS Widget</TabsTrigger>
-              <TabsTrigger value="api" className="rounded-lg text-xs font-semibold">3. Headless API</TabsTrigger>
-            </TabsList>
-
-            {/* TAB: OVERVIEW */}
-            <TabsContent value="overview" className="mt-4">
-              <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl overflow-hidden">
-                <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <CardTitle className="text-lg font-bold text-midnight-navy dark:text-white flex items-center gap-2">
-                    <BookOpen className="h-5 w-5 text-safety-blue" />
-                    How to Host Product Verification on Your Own Website
-                  </CardTitle>
-                  <CardDescription className="dark:text-slate-400">
-                    TracelyTag gives you three easy ways to integrate verified authenticity checks into your custom domain or store page.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-6 space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Card className="bg-slate-50/50 dark:bg-slate-950/20 border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3">
-                      <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500 w-fit">
-                        <Globe className="h-5 w-5" />
-                      </div>
-                      <h4 className="font-bold text-sm text-midnight-navy dark:text-white">1. Custom Domain</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Point a domain like <code className="font-mono text-[10px]">verify.yourbrand.com</code> to TracelyTag. Renders a white-labeled verification page.
-                      </p>
-                    </Card>
-
-                    <Card className="bg-slate-50/50 dark:bg-slate-950/20 border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3">
-                      <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500 w-fit">
-                        <Code2 className="h-5 w-5" />
-                      </div>
-                      <h4 className="font-bold text-sm text-midnight-navy dark:text-white">2. JS Widget</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Embed an interactive HTML/JS verification box on your existing Shopify, WordPress, or custom web pages.
-                      </p>
-                    </Card>
-
-                    <Card className="bg-slate-50/50 dark:bg-slate-950/20 border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3">
-                      <div className="p-2 bg-purple-500/10 rounded-lg text-purple-500 w-fit">
-                        <Key className="h-5 w-5" />
-                      </div>
-                      <h4 className="font-bold text-sm text-midnight-navy dark:text-white">3. Headless API</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Query TracelyTag programmatically using REST APIs and render verification details within your custom backend layout.
-                      </p>
-                    </Card>
+              {tab === "overview" && (
+                <div className="scard">
+                  <div className="sc-h"><BookOpen /><div><h3>Verify products on your own website</h3><p>Three ways to add authenticity checks to your domain or store page</p></div></div>
+                  <div className="sc-b">
+                    <div className="tri">
+                      <button type="button" onClick={() => setTab("domain")}><i><Globe /></i><b>1. Custom domain</b><span>Point a domain like <code>verify.yourbrand.com</code> to ARIONTRA. Shows a branded verification page.</span></button>
+                      <button type="button" onClick={() => setTab("widget")}><i><Code2 /></i><b>2. Website widget</b><span>Embed a small verification box on your Shopify, WordPress or custom pages.</span></button>
+                      <button type="button" onClick={() => setTab("api")}><i><Key /></i><b>3. API key</b><span>Look up code details from your own server with the REST API.</span></button>
+                    </div>
+                    <h4 className="sc-t sp">Next steps: use your own domain</h4>
+                    <div className="stp">
+                      <div><span className="fs-n">1</span><div><b>Point a CNAME</b><p>In your DNS manager (Cloudflare, GoDaddy…) point a subdomain such as <code>verify.brand.com</code> to <code>domains.tracelytag.com</code>.</p></div></div>
+                      <div><span className="fs-n">2</span><div><b>Save the domain</b><p>Enter that subdomain in "1. Custom domain" and save. SSL is set up on the server side.</p></div></div>
+                      <div><span className="fs-n">3</span><div><b>Your products only</b><p>Visitors on your domain only see your products. Verifications and scans stay under your brand.</p></div></div>
+                    </div>
+                    <div className="note"><HelpCircle /><div><b>Need design changes?</b> The widget and the custom domain page can take your own styles. Contact support for themes or logos.</div></div>
                   </div>
+                </div>
+              )}
 
-                  <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <h5 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Next Steps: Hosting Products Under Your Custom Domain</h5>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/10 space-y-1.5">
-                        <div className="flex items-center gap-2 font-bold text-xs text-[#2563EB]">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 font-bold text-[10px]">1</span>
-                          Point CNAME
+              {tab === "domain" && (
+                <div className="scard">
+                  <div className="sc-h"><Globe /><div><h3>Custom domain</h3><p>Show the verification page under your own address, e.g. verify.luphoni.com</p></div></div>
+                  <div className="sc-b">
+                    <form onSubmit={handleSaveDomain} className="dform">
+                      <div className="ff">
+                        <label className="fl" htmlFor="sup-domain">Domain name</label>
+                        <div className="in"><span className="pfx">https://</span><input id="sup-domain" className="mono" placeholder="verify.luphoni.com" value={domainInput} onChange={(e) => setDomainInput(e.target.value)} /></div>
+                        <p className="hlp">Must start with <b>verify.</b> (for example verify.company.com).</p>
+                      </div>
+                      <button type="submit" className="btn" disabled={isUpdatingDomain}>{isUpdatingDomain ? "Saving..." : <><Check /> Save domain</>}</button>
+                    </form>
+                    <h4 className="sc-t sp">Required DNS setup</h4>
+                    <p className="dns-p">Add a CNAME record at your domain registrar (GoDaddy, Cloudflare, Namecheap…) to route traffic to ARIONTRA:</p>
+                    <div className="dns-t">
+                      <div className="dns-r h c3t"><span>Type</span><span>Host / name</span><span>Points to / value</span></div>
+                      <div className="dns-r c3t">
+                        <span className="mono-s"><b>CNAME</b></span>
+                        <span className="mono-s">{domainInput.split(".")[0] || "verify"}</span>
+                        <span className="mono-s brk">domains.tracelytag.com</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "widget" && (
+                <div className="scard">
+                  <div className="sc-h"><Code2 /><div><h3>Website widget</h3><p>Paste this code into any page so visitors can check a code</p></div></div>
+                  <div className="sc-b">
+                    {codeBox(widgetCodeSnippet, "widget")}
+                    <div className="note"><Info /><div>Paste the snippet into your site builder's Custom HTML block or theme files. You can style the elements inside the container with your own CSS.</div></div>
+                    <div className="note warn"><AlertTriangle /><div>Every check made through the widget is counted as a customer scan named "WidgetScan".</div></div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "api" && (
+                <div className="scard">
+                  <div className="sc-h"><Key /><div><h3>API key</h3><p>Look up product verification data from your own server or app</p></div></div>
+                  <div className="sc-b">
+                    <div className="ff">
+                      <label className="fl" htmlFor="sup-key">Company API key</label>
+                      <div className="keyrow">
+                        <div className="in">
+                          <input id="sup-key" className="mono" type={showApiKey ? "text" : "password"} readOnly value={company?.apiKey || "No API key generated yet"} />
+                          {company?.apiKey && (
+                            <button type="button" className="ib" title={showApiKey ? "Hide" : "Show"} aria-label={showApiKey ? "Hide API key" : "Show API key"} onClick={() => setShowApiKey(!showApiKey)}>{showApiKey ? <EyeOff /> : <Eye />}</button>
+                          )}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
-                          Go to your DNS manager (e.g. Cloudflare, GoDaddy) and point your subdomain CNAME (e.g. <code>verify.brand.com</code>) to <code>domains.tracelytag.com</code>.
-                        </p>
-                      </div>
-
-                      <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/10 space-y-1.5">
-                        <div className="flex items-center gap-2 font-bold text-xs text-[#2563EB]">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 font-bold text-[10px]">2</span>
-                          Save Custom Domain
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
-                          In the "Custom Domain" tab, enter your pointed subdomain URL and click save. The system will configure SSL certificates automatically.
-                        </p>
-                      </div>
-
-                      <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/10 space-y-1.5">
-                        <div className="flex items-center gap-2 font-bold text-xs text-[#2563EB]">
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 font-bold text-[10px]">3</span>
-                          Automatic Isolation
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
-                          Visitors browsing your custom domain will only see your products. Verification workflows and scans isolate automatically under your brand context.
-                        </p>
+                        <button type="button" className="btn2" disabled={!company?.apiKey} onClick={() => company?.apiKey && copyToClipboard(company.apiKey, "key")}>
+                          {copiedKey ? <><Check /> Copied</> : <><Copy /> Copy</>}
+                        </button>
+                        <button type="button" className="btn" disabled={isRegeneratingKey} onClick={() => setRegenOpen(true)}>
+                          <RefreshCw className={isRegeneratingKey ? "spin-i" : undefined} /> {company?.apiKey ? "Regenerate" : "Generate key"}
+                        </button>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800 flex items-start gap-4">
-                    <HelpCircle className="h-5 w-5 text-safety-blue flex-shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <h5 className="text-sm font-bold text-midnight-navy dark:text-white">Need custom design adjustments?</h5>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        The JavaScript widget and Custom Domain portal both support inheriting custom stylesheets. Contact support if you need assistance configuring themes or logos.
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* TAB: CUSTOM DOMAIN */}
-            <TabsContent value="domain" className="mt-4">
-              <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl">
-                <CardHeader>
-                  <CardTitle className="text-lg font-bold text-midnight-navy dark:text-white flex items-center gap-2">
-                    <Globe className="h-5 w-5 text-blue-500" />
-                    Configure Your Custom Domain
-                  </CardTitle>
-                  <CardDescription className="dark:text-slate-400">
-                    Host our secure verification page under your own custom domain name (e.g. <code className="font-mono">verify.luphoni.com</code>).
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <form onSubmit={handleSaveDomain} className="space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Domain Name</label>
-                      <div className="flex gap-2">
-                        <Input 
-                          placeholder="e.g. verify.luphoni.com" 
-                          value={domainInput}
-                          onChange={(e) => setDomainInput(e.target.value)}
-                          className="bg-slate-50 dark:bg-slate-950 max-w-md h-10 border-slate-200 dark:border-slate-800"
-                        />
-                        <Button 
-                          type="submit" 
-                          disabled={isUpdatingDomain}
-                          className="bg-safety-blue hover:bg-safety-blue-hover text-white font-bold h-10 cursor-pointer"
-                        >
-                          {isUpdatingDomain ? "Saving..." : "Save Domain"}
-                        </Button>
-                      </div>
-                    </div>
-                  </form>
-
-                  <div className="border-t border-slate-100 dark:border-slate-800 pt-6 space-y-4">
-                    <h4 className="font-bold text-sm text-midnight-navy dark:text-white">Required DNS Setup:</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Add a CNAME record in your domain registrar's DNS manager (GoDaddy, Cloudflare, Namecheap, etc.) to route traffic to TracelyTag:
-                    </p>
-
-                    <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 rounded-xl font-mono text-xs overflow-x-auto space-y-2">
-                      <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-                        <span className="font-bold text-slate-400 uppercase text-[10px]">Type</span>
-                        <span className="font-bold text-slate-400 uppercase text-[10px]">Host/Name</span>
-                        <span className="font-bold text-slate-400 uppercase text-[10px]">Points To/Value</span>
-                      </div>
-                      <div className="flex justify-between text-midnight-navy dark:text-white pt-1">
-                        <span>CNAME</span>
-                        <span>{domainInput.split('.')[0] || "verify"}</span>
-                        <span>domains.tracelytag.com</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* TAB: JS WIDGET */}
-            <TabsContent value="widget" className="mt-4">
-              <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl">
-                <CardHeader>
-                  <CardTitle className="text-lg font-bold text-midnight-navy dark:text-white flex items-center gap-2">
-                    <Code2 className="h-5 w-5 text-emerald-500" />
-                    Embeddable Verification Widget
-                  </CardTitle>
-                  <CardDescription className="dark:text-slate-400">
-                    Copy and paste this HTML/JS code into any page on your website to allow visitors to input and verify barcodes in real-time.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="relative">
-                    <Button
-                      onClick={() => copyToClipboard(widgetCodeSnippet, "widget")}
-                      size="sm"
-                      className="absolute right-3 top-3 bg-slate-800/80 hover:bg-slate-700 text-white font-bold gap-2 text-xs h-8 cursor-pointer rounded-lg border border-slate-700"
-                    >
-                      {copiedWidget ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-400" />
-                          <span>Copied!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span>Copy Snippet</span>
-                        </>
-                      )}
-                    </Button>
-                    <pre className="p-4 bg-slate-950 text-slate-300 rounded-xl text-xs font-mono overflow-x-auto max-h-[300px] border border-slate-900 leading-relaxed pt-12">
-                      {widgetCodeSnippet}
-                    </pre>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-blue-100 bg-blue-50/20 dark:border-blue-900/30 dark:bg-blue-950/10 space-y-2">
-                    <h5 className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest flex items-center gap-1.5">
-                      💡 Integration Instructions
-                    </h5>
-                    <ul className="list-disc pl-4 text-xs text-slate-600 dark:text-slate-400 space-y-1">
-                      <li>Paste the snippet directly inside your site builder's Custom HTML block or theme files.</li>
-                      <li>You can apply custom CSS styles to the elements inside the container to match your brand style exactly.</li>
-                    </ul>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* TAB: HEADLESS API */}
-            <TabsContent value="api" className="mt-4">
-              <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl">
-                <CardHeader>
-                  <CardTitle className="text-lg font-bold text-midnight-navy dark:text-white flex items-center gap-2">
-                    <Key className="h-5 w-5 text-purple-500" />
-                    Headless REST API Configuration
-                  </CardTitle>
-                  <CardDescription className="dark:text-slate-400">
-                    Use your company's API key to query product verification data from your server or apps.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-3">
-                    <label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Company API Key</label>
-                    <div className="flex gap-2">
-                      <div className="relative flex-grow max-w-md">
-                        <Input 
-                          type={showApiKey ? "text" : "password"} 
-                          readOnly 
-                          value={company?.apiKey || "No API Key generated yet"} 
-                          className="bg-slate-50 dark:bg-slate-950 font-mono text-xs pr-20 h-10 border-slate-200 dark:border-slate-800"
-                        />
-                        {company?.apiKey && (
-                          <button
-                            type="button"
-                            onClick={() => setShowApiKey(!showApiKey)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
-                          >
-                            {showApiKey ? "Hide" : "Show"}
-                          </button>
-                        )}
-                      </div>
-                      <Button
-                        onClick={() => company?.apiKey && copyToClipboard(company.apiKey, "key")}
-                        disabled={!company?.apiKey}
-                        className="bg-slate-100 hover:bg-slate-200 text-midnight-navy font-bold h-10 px-4 cursor-pointer border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:hover:bg-slate-700"
-                      >
-                        {copiedKey ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
-                      </Button>
-                      <Button
-                        onClick={handleRegenerateKey}
-                        disabled={isRegeneratingKey}
-                        className="bg-safety-blue hover:bg-safety-blue-hover text-white font-bold h-10 px-4 cursor-pointer gap-2"
-                      >
-                        <RefreshCw className={`h-4 w-4 ${isRegeneratingKey ? 'animate-spin' : ''}`} />
-                        <span>{company?.apiKey ? "Regenerate" : "Generate Key"}</span>
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-slate-100 dark:border-slate-800 pt-6 space-y-4">
-                    <h4 className="font-bold text-sm text-midnight-navy dark:text-white">API Example: Fetch Code Details</h4>
-                    <pre className="p-4 bg-slate-950 text-slate-300 rounded-xl text-xs font-mono overflow-x-auto border border-slate-900 leading-relaxed">
-                      {`curl -X GET \\
+                    <h4 className="sc-t sp">Example: fetch code details</h4>
+                    {codeBox(`curl -X GET \\
   "${appOrigin}/api/codes/public/SERIAL_NUMBER_HERE" \\
-  -H "Authorization: Bearer ${company?.apiKey || "YOUR_API_KEY"}"`}
-                    </pre>
+  -H "Authorization: Bearer ${company?.apiKey || "YOUR_API_KEY"}"`)}
+                    <div className="note warn"><AlertTriangle /><div>Today the server does not check this key on the public code lookup. Do not rely on it to restrict access.</div></div>
                   </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </div>
+                </div>
+              )}
+            </div>
 
-        {/* Sidebar Help */}
-        <div className="space-y-6">
-          <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl">
-            <CardHeader>
-              <CardTitle className="text-md font-bold text-midnight-navy dark:text-white">Support & Resources</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 space-y-2 hover:bg-slate-50/50 dark:hover:bg-slate-950/20 transition-all">
-                <h4 className="font-bold text-xs uppercase tracking-wider text-slate-400">Developer Documentation</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Read complete integration guides and GS1 labeling best practices.
-                </p>
-                <a 
-                  href="#" 
-                  className="inline-flex items-center gap-1 text-xs font-bold text-safety-blue hover:underline pt-1"
-                >
-                  <span>Open API Docs</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+            <div className="sup-rail">
+              <div className="scard">
+                <div className="sc-h"><HelpCircle /><div><h3>Support and resources</h3><p>Need a hand?</p></div></div>
+                <div className="sc-b">
+                  {/* Hidden: "Developer Documentation / Open API Docs" (the link was href="#", it went nowhere). */}
+                  <p className="dns-p">Our developer support team can help you map custom domains or build widgets.</p>
+                  <a className="btn2" href="mailto:support@tracelytag.com"><Mail /> Contact support <ArrowRight /></a>
+                </div>
               </div>
-
-              <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 space-y-2 hover:bg-slate-50/50 dark:hover:bg-slate-950/20 transition-all">
-                <h4 className="font-bold text-xs uppercase tracking-wider text-slate-400">Need Enterprise Assistance?</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Our developer support team can help you map custom domains or build widgets.
-                </p>
-                <a 
-                  href="mailto:support@tracelytag.com" 
-                  className="inline-flex items-center gap-1 text-xs font-bold text-safety-blue hover:underline pt-1"
-                >
-                  <span>Contact Support Team</span>
-                  <ArrowRight className="h-3 w-3" />
-                </a>
+              <div className="scard">
+                <div className="sc-h"><Server /><div><h3>Mobile app connection</h3><p>For the scanning app</p></div></div>
+                <div className="sc-b">
+                  {ep("Mobile API endpoint", getApiBaseUrl(), "Mobile API endpoint copied to clipboard")}
+                  {/* Hidden: "API Authorization Token" (login shortcut shown to every company user) and "Instance: Production Node 04" (made-up). */}
+                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+        )}
+      </section>
 
-          {/* Instance Card */}
-          <Card className="border border-border-subtle bg-white dark:bg-slate-900 shadow-sm rounded-2xl p-6 space-y-4">
+      <AlertDialog open={regenOpen} onOpenChange={setRegenOpen}>
+        <AlertDialogContent className="ari-pg ari-dlg dgd sm:max-w-[540px] w-[calc(100vw-56px)] p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <AlertDialogHeader className="dlg-h text-left space-y-0">
             <div>
-              <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">Instance</p>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-success-emerald animate-pulse"></div>
-                <span className="text-xs font-bold text-slate-900 dark:text-white">Production Node 04</span>
-              </div>
+              <AlertDialogTitle asChild><h3><AlertTriangle />{company?.apiKey ? "Regenerate" : "Generate"} API key?</h3></AlertDialogTitle>
+              <AlertDialogDescription asChild><p>{company?.apiKey ? "Any app using the current key will lose access immediately." : "A new API key will be created for this company."}</p></AlertDialogDescription>
             </div>
-            <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800">
-              <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">Mobile API Endpoint</p>
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg p-1.5 border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 truncate flex-1 select-all" title={getApiBaseUrl()}>
-                  {getApiBaseUrl()}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-5 w-5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 shrink-0 cursor-pointer"
-                  onClick={() => {
-                    navigator.clipboard.writeText(getApiBaseUrl());
-                    toast.success("Mobile API endpoint copied to clipboard");
-                  }}
-                >
-                  <Copy className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-            <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800">
-              <p className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">API Authorization Token</p>
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg p-1.5 border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 truncate flex-1 select-all" title={getAuthToken()}>
-                  {getAuthToken()}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-5 w-5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 shrink-0 cursor-pointer"
-                  onClick={() => {
-                    navigator.clipboard.writeText(getAuthToken());
-                    toast.success("API Authorization Token copied to clipboard");
-                  }}
-                >
-                  <Copy className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setRegenOpen(false)}>Cancel</button>
+            <button type="button" className="btn danger" onClick={() => { setRegenOpen(false); handleRegenerateKey(); }}><RefreshCw /> {company?.apiKey ? "Regenerate" : "Generate"}</button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
