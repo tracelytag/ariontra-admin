@@ -24,7 +24,7 @@ import {
  * Presentation only: environment values are hidden until "Show" (the API still sends them, see UI-REDESIGN.md §4).
  */
 
-const DEFAULT_SEED_DATA = {
+export const DEFAULT_SEED_DATA = {
   company: {
     name: "Demo Pharma Pvt Ltd",
     email: "ops@demopharma.in",
@@ -358,7 +358,7 @@ export default function System() {
                   This clears all companies, users, products, batches, locations, codes, and scans from the system, and resets the database back to the clean seed dataset templates (with default master, demo admin, and demo operator accounts). You will be logged out and redirected.
                 </p>
               </div>
-              <button type="button" className="btn danger" onClick={() => { setConfirmText(""); setConfirmOpen(true); }}>
+              <button type="button" className="btn danger" onClick={() => setLocation("/system/reset")}>
                 <Trash2 /> Reset database
               </button>
             </section>
@@ -366,7 +366,7 @@ export default function System() {
         ) : null}
       </section>
 
-      {/* Reset popup: light dialog instead of the dark one (same confirmation text, same seed JSON, same POST) */}
+      {/* Reset popup REMOVED (owner, 2026-12-08: no popups). The reset form is now the page /system/reset (pages/system-reset.tsx). Old code kept commented out. Reset popup: light dialog instead of the dark one (same confirmation text, same seed JSON, same POST)
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className={cn("ari-pg ari-dlg dgd w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0", showSeedEditor ? "sm:max-w-[680px]" : "sm:max-w-[520px]")}>
           <DialogHeader className="dlg-h text-left space-y-0">
@@ -411,6 +411,7 @@ export default function System() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      */}
     </div>
   );
 }

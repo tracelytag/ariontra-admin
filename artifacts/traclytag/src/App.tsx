@@ -44,6 +44,7 @@ import Settings from "@/pages/settings";
 import Support from "@/pages/support";
 import Profile from "@/pages/profile";
 import System from "@/pages/system";
+import SystemReset from "@/pages/system-reset";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -253,6 +254,7 @@ function Router() {
       <Route path="/support"><ProtectedRoute component={Support} /></Route>
       <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
       <Route path="/system"><ProtectedRoute component={System} /></Route>
+      <Route path="/system/reset"><ProtectedRoute component={SystemReset} /></Route>
       <Route component={NotFound} />
     </Switch>
   );
