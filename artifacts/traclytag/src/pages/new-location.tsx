@@ -14,10 +14,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { ChevronRight, ArrowLeft, Check } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ComboBox, SelectMenu } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
+/* v4: the old Button / Input / native Select imports are no longer used (all fields use the .f3 form look and the shared pickers). */
+
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same fields, same zod rules, same API calls (create and PUT), same per-section save with
+ * confirmations in Edit. Hidden because nothing is saved for them (no database column): contact person, email, country, ZIP,
+ * licence no. and the "Map location" placeholder (commented out below, not deleted).
+ */
 
 const locationSchema = z.object({
   locationType: z.string().min(1, "Type is required"),
@@ -216,451 +223,149 @@ export default function NewLocation() {
     }
   };
 
-  return (
-    <div className="max-w-[1200px] mx-auto space-y-6 pb-12 font-sans">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" onClick={() => confirmNavigation("/dashboard")}>Master Data</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" onClick={() => confirmNavigation("/locations")}>Locations</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">
-          {isEdit ? "Edit Location" : "Add New Location"}
-        </span>
-      </nav>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          {/* Header Section */}
-          <div className="flex justify-between items-end">
+  const errs = form.formState.errors as Record<string, any>;
+  const TYPES = ["Warehouse", "Factory", "Distributor", "Retailer", "Transshipment Center"];
+  const typeOptions = TYPES.map((t) => ({ value: t, label: t }));
+  const companyOptions = [
+    { value: "none", label: "No company (system location)" },
+    ...[...(companies as any[])].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((c: any) => ({ value: String(c.id), label: c.name })),
+  ];
+
+  const tf = (
+    name: "uniqueName" | "locationName" | "gln" | "contactNo" | "address" | "city" | "state",
+    label: string,
+    placeholder: string,
+    o: { req?: boolean; mono?: boolean; upper?: boolean; full?: boolean; type?: string; hint?: string } = {}
+  ) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className={cn("ff", o.full && "full", errs[name] && "er")}>
+          <FormLabel className="fl">
+            {label}
+            {o.req && <> <i className="rq">*</i></>}
+            {!o.req && <span className="opt">Optional</span>}
+          </FormLabel>
+          <div className="in">
+            <FormControl>
+              <input type={o.type || "text"} placeholder={placeholder} className={o.mono ? "mono" : undefined} {...field} />
+            </FormControl>
+          </div>
+          {o.hint && <p className="hlp">{o.hint}</p>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  /* Edit: each section keeps its own save button (same handleSaveSection, same confirmations). */
+  const section = (n: number, title: string, sub: string, body: React.ReactNode) => (
+    <section className="card fs">
+      <div className="fs-h">
+        <span className="fs-n">{n}</span>
+        <div className="fs-t"><h3>{title}</h3><p>{sub}</p></div>
+        {isEdit && dirtySections[title] && <span className="gchip wn">Unsaved changes</span>}
+        {isEdit && (
+          <button type="button" className="btn2 sm fs-sv" onClick={() => handleSaveSection(title)}>
+            <Check /> Save section
+          </button>
+        )}
+      </div>
+      <div className="fs-b"><div className="grid2">{body}</div></div>
+    </section>
+  );
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
+        <span className="glow a" aria-hidden="true"></span>
+        <span className="glow b" aria-hidden="true"></span>
+
+        <header className="ph sticky">
+          <nav className="bc" aria-label="Breadcrumb">
+            <span>Master data</span>
+            <ChevronRight />
+            <a href="/locations" onClick={(e) => { e.preventDefault(); confirmNavigation("/locations"); }}>Locations</a>
+            <ChevronRight />
+            <span>{isEdit ? (loc?.locationName || "Edit location") : "Add location"}</span>
+          </nav>
+          <div className="ph-r">
             <div>
-              <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">
-                {isEdit ? "Edit Location Details" : "Add New Location"}
-              </h2>
-              <p className="text-[16px] text-slate-600 mt-1">
-                {isEdit ? "Update warehouse, factory, or retail outlet configuration using section save buttons." : "Register a new warehouse, factory, or retail outlet for serialization tracking."}
-              </p>
+              {/* Was: "Edit Location Details" / "Add New Location" and long helper sentences */}
+              <h1>{isEdit ? "Edit location" : "Add location"}</h1>
+              <p>{isEdit ? "Change the details of this site. Each section has its own Save button." : "Register a factory, warehouse or other site."}</p>
             </div>
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => confirmNavigation("/locations")}
-                className="px-6 py-2.5 border border-slate-200 text-[#0F172A] font-semibold rounded-lg hover:bg-slate-50 transition-colors h-auto cursor-pointer"
-              >
-                {isEdit ? "Back to Locations" : "Discard"}
-              </Button>
+            <div className="ph-a">
+              {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
+              <button type="button" className="btn2" onClick={() => confirmNavigation("/locations")}>
+                {isEdit ? (<><ArrowLeft /> Back to locations</>) : "Cancel"}
+              </button>
               {!isEdit && (
-                <Button
-                  type="submit"
-                  disabled={createLocation.isPending}
-                  className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-auto cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px]">save</span>
-                  Save Location
-                </Button>
+                <button type="submit" className="btn" disabled={createLocation.isPending}>
+                  {createLocation.isPending ? <span className="spin lt" /> : <Check />} Save location
+                </button>
               )}
             </div>
           </div>
+        </header>
 
-          <div className="grid grid-cols-12 gap-6">
-            {/* Left Column: Primary Details */}
-            <div className="col-span-12 lg:col-span-8 space-y-6">
-              
-              {/* Section 1: Basic Location Details */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Basic Location Details</h3>
-                    {isEdit && dirtySections["Basic Location Details"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Basic Location Details")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Basic Details
-                    </Button>
+        <section className="body">
+          <div className="flay">
+            <div className="fcol">
+              {section(1, "Basic location details", "What and where it is called", <>
+                <FormField
+                  control={form.control}
+                  name="locationType"
+                  render={({ field }) => (
+                    <FormItem className={cn("ff", errs.locationType && "er")}>
+                      <FormLabel className="fl">Location type <i className="rq">*</i></FormLabel>
+                      <SelectMenu ariaLabel="Location type" placeholder="Select type" options={typeOptions} value={field.value} onChange={(v) => field.onChange(v)} />
+                      <FormMessage />
+                    </FormItem>
                   )}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="locationType"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          LOCATION TYPE <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-auto">
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="Warehouse">Warehouse</SelectItem>
-                            <SelectItem value="Factory">Factory</SelectItem>
-                            <SelectItem value="Distributor">Distributor</SelectItem>
-                            <SelectItem value="Retailer">Retailer</SelectItem>
-                            <SelectItem value="Transshipment Center">Transshipment Center</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="uniqueName"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          UNIQUE LOCATION CODE <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., WH-PUNE-01" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all uppercase font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="mt-6">
-                  <FormField
-                    control={form.control}
-                    name="locationName"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          LOCATION NAME <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., Pune Central Warehouse" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="mt-6">
-                  <FormField
-                    control={form.control}
-                    name="gln"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          GLOBAL LOCATION NUMBER (GLN - 13 DIGITS)
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., 8901023000017 (13 digits numeric)" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <p className="text-[11px] text-slate-400 mt-1">
-                          Optional GS1 GLN code assigned to this factory, plant, or warehouse.
-                        </p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
+                />
+                {tf("uniqueName", "Unique location code", "e.g. WH-PUNE-01", { req: true, mono: true })}
+                {tf("locationName", "Location name", "e.g. Pune Central Warehouse", { req: true, full: true })}
+                {tf("gln", "GLN (13 digits)", "e.g. 8901023000017", { mono: true, full: true, hint: "GS1 Global Location Number of this plant or warehouse." })}
                 {isMaster && (
-                  <div className="mt-6">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase block mb-2">
-                      ASSIGN TO CLIENT COMPANY (OPTIONAL)
-                    </label>
-                    <Select value={selectedCompanyId} onValueChange={setSelectedCompanyId}>
-                      <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-auto">
-                        <SelectValue placeholder="No Company (System Location)" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No Company (System Location)</SelectItem>
-                        {companies.map((c: any) => (
-                          <SelectItem key={c.id} value={String(c.id)}>
-                            {c.name} (ID: {c.id})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Super Master & Master accounts can create global system locations or assign to a specific client company.
-                    </p>
+                  <div className="ff full">
+                    <label className="fl">Assign to company <span className="opt">Optional</span></label>
+                    <ComboBox
+                      ariaLabel="Assign to company" options={companyOptions} value={selectedCompanyId}
+                      onChange={(v) => setSelectedCompanyId(v || "none")}
+                      placeholder="No company (system location)" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
+                    />
+                    <p className="hlp">Leave as "No company" for a system location, or pick the company this site belongs to.</p>
                   </div>
                 )}
-              </section>
+              </>)}
 
-              {/* Section 2: Contact Information */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>person</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Contact Information</h3>
-                    {isEdit && dirtySections["Contact Information"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Contact Information")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Contact Info
-                    </Button>
-                  )}
-                </div>
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                      CONTACT PERSON NAME
-                    </label>
-                    <Input 
-                      placeholder="Enter full name" 
-                      value={contactPerson}
-                      onChange={(e) => setContactPerson(e.target.value)}
-                      className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                    />
-                  </div>
+              {section(2, "Contact information", "How to reach the site", <>
+                {/* Hidden (not saved anywhere): contact person name and email address inputs (states contactPerson / emailAddress are kept above). */}
+                {tf("contactNo", "Phone number", "+91 98765 43210", { req: true, type: "tel", full: true })}
+              </>)}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="contactNo"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2">
-                          <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                            PHONE NUMBER <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="tel"
-                              placeholder="+91 XXXX XXX XXX" 
-                              className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="space-y-2">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        EMAIL ADDRESS
-                      </label>
-                      <Input 
-                        type="email"
-                        placeholder="contact@location.com" 
-                        value={emailAddress}
-                        onChange={(e) => setEmailAddress(e.target.value)}
-                        className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Section 3: Address Details */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>map</span>
-                    <h3 className="text-lg font-bold text-[#0F172A]">Address Details</h3>
-                    {isEdit && dirtySections["Address Details"] && (
-                      <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-                        Unsaved Changes
-                      </span>
-                    )}
-                  </div>
-                  {isEdit && (
-                    <Button
-                      type="button"
-                      onClick={() => handleSaveSection("Address Details")}
-                      className="px-4 py-1.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 h-9"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">save</span>
-                      Save Address Details
-                    </Button>
-                  )}
-                </div>
-                <div className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="address"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                          STREET ADDRESS <span className="text-[#EF4444]">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="Plot No, Street, Landmark" 
-                            className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="city"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2">
-                          <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                            CITY <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="City" 
-                              className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="state"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2">
-                          <FormLabel className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                            STATE / PROVINCE <span className="text-[#EF4444]">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="State" 
-                              className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="space-y-2 md:col-span-2">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        COUNTRY
-                      </label>
-                      <Select onValueChange={setCountry} defaultValue={country}>
-                        <SelectTrigger className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] focus:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all h-auto">
-                          <SelectValue placeholder="Select country" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="India">India</SelectItem>
-                          <SelectItem value="United States">United States</SelectItem>
-                          <SelectItem value="Germany">Germany</SelectItem>
-                          <SelectItem value="Singapore">Singapore</SelectItem>
-                          <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        ZIP / POSTAL CODE
-                      </label>
-                      <Input 
-                        placeholder="Code" 
-                        value={zipCode}
-                        onChange={(e) => setZipCode(e.target.value)}
-                        className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
+              {section(3, "Address details", "Where it is", <>
+                {tf("address", "Street address", "Plot no, street, landmark", { req: true, full: true })}
+                {tf("city", "City", "City", { req: true })}
+                {tf("state", "State / province", "State", { req: true })}
+                {/* Hidden (not saved anywhere): Country and ZIP / postal code (states country / zipCode are kept above). */}
+              </>)}
             </div>
 
-            {/* Right Column: Settings & Compliance */}
-            <div className="col-span-12 lg:col-span-4 space-y-6">
-              
-              {/* Section 4: Compliance & Status */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center gap-3 mb-6">
-                  <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-                  <h3 className="text-lg font-bold text-[#0F172A]">Compliance & Status</h3>
-                </div>
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                      LICENSE NUMBER
-                    </label>
-                    <Input 
-                      placeholder="Serial/Reg No." 
-                      value={licenseNo}
-                      onChange={(e) => setLicenseNo(e.target.value)}
-                      className="w-full bg-[#F8FAFC] border-[#E2E8F0] focus-visible:border-[#2563EB] focus-visible:ring-0 rounded-lg py-2.5 px-4 text-sm text-slate-900 transition-all font-mono"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                      COMPANY GSTIN (READ ONLY)
-                    </label>
-                    <Input 
-                      placeholder="No GSTIN registered" 
-                      value={myCompany?.gstin || "Not Registered"}
-                      readOnly
-                      disabled
-                      className="w-full bg-slate-100 border-[#E2E8F0] rounded-lg py-2.5 px-4 text-sm text-slate-500 font-mono uppercase cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-              </section>
-
-              {/* Section 5: Map Integration Placeholder */}
-              <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="material-symbols-outlined text-[#2563EB]" style={{ fontVariationSettings: "'FILL' 1" }}>pin_drop</span>
-                  <h3 className="text-lg font-bold text-[#0F172A]">Map Location</h3>
-                </div>
-                <div className="w-full h-48 bg-slate-50 border border-slate-100 rounded-lg flex items-center justify-center relative overflow-hidden text-center p-4">
-                  <div className="space-y-2">
-                    <span className="material-symbols-outlined text-[#2563EB] text-[36px]" style={{ fontVariationSettings: "'FILL' 1" }}>distance</span>
-                    <p className="text-xs text-slate-500 font-medium">Automatic Coordinate Resolving</p>
-                    <p className="text-[10px] text-slate-400">Map updates automatically based on the city and address fields.</p>
-                  </div>
-                </div>
-              </section>
-            </div>
+            <aside className="rail" aria-label="Company details">
+              <div className="card rc">
+                <div className="rc-h"><span>Company GSTIN</span></div>
+                <div className="in lk"><input readOnly disabled value={myCompany?.gstin || "Not registered"} className="mono" aria-label="Company GSTIN (read only)" /></div>
+                <p className="hlp">Read only. Taken from your company profile.</p>
+                {/* Hidden (not saved anywhere): "Licence number" input (state licenseNo is kept above) and the "Map location" placeholder card. */}
+              </div>
+            </aside>
           </div>
-        </form>
-      </Form>
-    </div>
+        </section>
+      </form>
+    </Form>
   );
 }

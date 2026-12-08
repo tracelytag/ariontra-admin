@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import {
   useListLocations,
@@ -13,48 +13,19 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Trash2, Plus, MapPin, Edit } from "lucide-react";
+import {
+  Plus, MapPin, Pencil, Trash2, Search, Download, RotateCcw, Factory, Warehouse, Barcode, AlertTriangle,
+  ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ChevronsUpDown,
+} from "lucide-react";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
+import { ComboBox } from "@/components/ari/pickers";
+import { cn } from "@/lib/utils";
 
-import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+/*
+ * UI redesign v4 (see UI-REDESIGN.md). Same API calls (list / delete), same Add / Edit routes, same rules.
+ * Replaced the v1 screen (blue theme, static "Active" badge, dead filter and download buttons). Counts, chips, sorting
+ * and CSV are worked out in the browser from the loaded list. The old create popup code was never shown and is kept below.
+ */
 
 const locationSchema = z.object({
   locationType: z.string().min(1, "Type is required"),
@@ -128,159 +99,304 @@ export default function Locations() {
     );
   };
 
+
+  // ---- v4 presentation state and derived data ----
+  const [search, setSearch] = useState("");
+  const [companyFilter, setCompanyFilter] = useState("all");
+  const [chip, setChip] = useState("all");
+  const [sortKey, setSortKey] = useState("");
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [page, setPage] = useState(1);
+  const [deleting, setDeleting] = useState<any | null>(null);
+
+  const PER_PAGE = 10;
+  const nfmt = new Intl.NumberFormat("en-IN");
+  const list = locations as any[];
+  const companyName = (id: number | null | undefined) => (companies as any[]).find((c: any) => c.id === id)?.name as string | undefined;
+  const isType = (l: any, t: string) => String(l.locationType || "").toLowerCase() === t.toLowerCase();
+  const typeNames = Array.from(new Set(list.map((l) => String(l.locationType || "")).filter(Boolean)));
+  const initials = (name: string) => String(name || "").slice(0, 2).toUpperCase() || "-";
+  const toneOf = (name: string) => "t" + ((Array.from(name || "").reduce((a, c) => a + c.charCodeAt(0), 0) % 3) + 1);
+
+  const filtered = list.filter((l) => {
+    const q = search.trim().toLowerCase();
+    const okSearch = !q || [l.locationName, l.uniqueName, l.city, l.state, l.contactNo, l.address, l.gln, companyName(l.companyId)].some((v) => String(v || "").toLowerCase().includes(q));
+    const okCompany = companyFilter === "all" || (companyFilter === "none" ? !l.companyId : String(l.companyId) === companyFilter);
+    const okChip = chip === "all" || (chip === "gln" ? !!l.gln : isType(l, chip));
+    return okSearch && okCompany && okChip;
+  });
+  const sorted = useMemo(() => {
+    if (!sortKey) return filtered;
+    const val = (l: any) =>
+      sortKey === "name" ? String(l.locationName || "").toLowerCase()
+      : sortKey === "type" ? String(l.locationType || "").toLowerCase()
+      : sortKey === "city" ? String(l.city || "").toLowerCase()
+      : String(companyName(l.companyId) || "").toLowerCase();
+    return [...filtered].sort((a, b) => val(a).localeCompare(val(b)) * sortDir);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, sortKey, sortDir]);
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sorted.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const pageList = (pages: number, cur: number) => {
+    const out: (number | "…")[] = [];
+    for (let n = 1; n <= pages; n++) {
+      if (pages <= 7 || n === 1 || n === pages || Math.abs(n - cur) <= 1) out.push(n);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  };
+  const toggleSort = (k: string) => {
+    if (sortKey === k) setSortDir((d) => (d === 1 ? -1 : 1));
+    else { setSortKey(k); setSortDir(1); }
+  };
+  const SortHead = ({ k, label }: { k: string; label: string }) => (
+    <th>
+      <button type="button" className={cn("srt", sortKey === k && "on")} onClick={() => toggleSort(k)}>
+        {label}
+        {sortKey === k ? (sortDir === 1 ? <ChevronUp /> : <ChevronDown />) : <ChevronsUpDown />}
+      </button>
+    </th>
+  );
+
+  const withGln = list.filter((l) => !!l.gln).length;
+  const kpis = [
+    { label: "Locations", value: list.length, note: isMaster ? "All companies" : "In your company", icon: MapPin },
+    { label: "Factories", value: list.filter((l) => isType(l, "Factory")).length, note: "Where products are made", icon: Factory },
+    { label: "Warehouses", value: list.filter((l) => isType(l, "Warehouse")).length, note: "Where stock is kept", icon: Warehouse },
+    { label: "With GLN", value: withGln, note: "13-digit GS1 number added", icon: Barcode },
+  ];
+  const chipDefs = [
+    { k: "all", label: "All", n: list.length },
+    ...typeNames.map((t) => ({ k: t, label: t, n: list.filter((l) => l.locationType === t).length })),
+    { k: "gln", label: "With GLN", n: withGln },
+  ];
+  const companyOptions = [
+    { value: "all", label: "All companies", isAll: true },
+    { value: "none", label: "No company" },
+    ...[...(companies as any[])].sort((a, b) => String(a.name).localeCompare(String(b.name))).map((c) => ({ value: String(c.id), label: c.name })),
+  ];
+  const resetAll = () => { setSearch(""); setCompanyFilter("all"); setChip("all"); setPage(1); };
+
+  const csvCell = (v: unknown) => {
+    let t = v === undefined || v === null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && !/^\+?[\d\s()-]+$/.test(t)) t = "'" + t;
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  const handleExportCsv = () => {
+    if (sorted.length === 0) { toast.error("Nothing to export"); return; }
+    const lines = [["Name", "Type", "Unique ID", "GLN", "Contact no.", "Address", "City", "State", ...(isMaster ? ["Company"] : [])].map(csvCell).join(",")];
+    for (const l of sorted) {
+      lines.push([l.locationName, l.locationType, l.uniqueName, l.gln, l.contactNo, l.address, l.city, l.state, ...(isMaster ? [companyName(l.companyId) || ""] : [])].map(csvCell).join(","));
+    }
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `locations_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${nfmt.format(sorted.length)} locations`);
+  };
+  const colSpan = isMaster ? 6 : 5;
+  const goNew = () => setLocation("/locations/new");
+
   return (
-    <div className="space-y-6">
-      <div className="mb-4 flex items-center gap-2 text-slate-500">
-        <a className="text-[11px] font-bold hover:text-[#2563EB] transition-colors uppercase tracking-wider cursor-pointer" href="#">Admin Terminal</a>
-        <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-        <span className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">Facilities</span>
-      </div>
-      <div className="flex justify-between items-end mb-8">
-        <div>
-          <h2 className="text-[30px] leading-[36px] font-bold text-[#0F172A] tracking-[-0.02em]">Factory Location</h2>
-          <p className="text-[16px] text-slate-600 mt-1">Manage physical company nodes, warehouses, and assembly lines.</p>
+    <div className="ari-pg v4 sheet-sc">
+      <span className="glow a" aria-hidden="true"></span>
+      <span className="glow b" aria-hidden="true"></span>
+
+      <header className="ph ent">
+        {/* v4: eyebrow instead of the breadcrumb (the dead "Admin Terminal" link was href="#"). */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Master data</span>
+              {/* Was: "Factory Location" / "Manage physical company nodes, warehouses, and assembly lines." */}
+              <h1>Locations</h1>
+              <p>Factories, warehouses and other sites {isMaster ? "of every company" : "of your company"}.</p>
+            </div>
+            <div className="ph-a">
+              <button type="button" className="btn2" onClick={handleExportCsv} disabled={isLoading}>
+                <Download /> <span>Export CSV ({sorted.length})</span>
+              </button>
+              {/* Was: "Add Factory" */}
+              <button type="button" className="btn" onClick={goNew}><Plus /> Add location</button>
+            </div>
+          </div>
+
+          <section className="kpis" aria-label="Overview">
+            {kpis.map((k) => (
+              <div className="kpi" key={k.label}>
+                <i className="ki" aria-hidden="true"><k.icon /></i>
+                <span>{k.label}</span>
+                {isLoading ? <span className="sk" style={{ width: 48, height: 22 }} /> : <b>{nfmt.format(k.value)}</b>}
+                <small title={k.note}>{isLoading ? " " : k.note}</small>
+              </div>
+            ))}
+          </section>
+        </div>
+      </header>
+
+      <section className="body ent">
+        <div className="tb">
+          <label className="srch s3">
+            <Search />
+            <input
+              type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Search name, unique ID, city or contact" aria-label="Search locations"
+            />
+          </label>
+          {isMaster && (
+            <div className="tbp">
+              <ComboBox
+                ariaLabel="Company" options={companyOptions} value={companyFilter}
+                onChange={(v) => { setCompanyFilter(v); setPage(1); }}
+                placeholder="All companies" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
+              />
+            </div>
+          )}
+          <button type="button" className="btn2" onClick={resetAll} title="Reset filters"><RotateCcw /> Reset</button>
         </div>
 
-        <Button 
-          onClick={() => setLocation("/locations/new")}
-          className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#2563EB]/90 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-[#2563EB]/20 transition-all flex items-center gap-2 active:scale-95 h-auto cursor-pointer"
-        >
-          <Plus className="mr-2 h-4 w-4" /> Add Factory
-        </Button>
-      </div>
-
-      {/* Main Table Container */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 border-b border-[#E2E8F0] bg-[#faf8ff] flex items-center justify-between py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-[18px] font-semibold text-[#0F172A]">Registered Facilities</span>
-            <span className="bg-[#ededf9] text-slate-600 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest">Active</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
-              <span className="material-symbols-outlined">filter_list</span>
-            </button>
-            <button className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
-              <span className="material-symbols-outlined">download</span>
-            </button>
+        <div className="fbar">
+          <div className="chips2">
+            {chipDefs.map((c) => (
+              <button type="button" key={c.k} className={cn(chip === c.k && "on")} onClick={() => { setChip(c.k); setPage(1); }}>
+                {c.label} <em>{c.n}</em>
+              </button>
+            ))}
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left table-fixed">
-            <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead className="text-slate-500 tracking-wider w-[18%] text-[11px] font-bold px-6 py-4 uppercase">LOCATION NAME</TableHead>
-                {isMaster && <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">COMPANY</TableHead>}
-                <TableHead className="text-slate-500 tracking-wider w-[12%] text-[11px] font-bold px-6 py-4 uppercase">TYPE</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">UNIQUE ID</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">CONTACT NO.</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[15%] text-[11px] font-bold px-6 py-4 uppercase">ADDRESS</TableHead>
-                <TableHead className="text-slate-500 tracking-wider w-[10%] text-[11px] font-bold px-6 py-4 uppercase text-right">ACTION</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#E2E8F0]">
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={isMaster ? 7 : 6} className="text-center py-8 text-xs text-slate-400">
-                    Loading facility registry...
-                  </TableCell>
-                </TableRow>
-              ) : locations.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={isMaster ? 7 : 6}
-                    className="text-center py-12 text-slate-400"
-                  >
-                    <div className="flex flex-col items-center gap-2">
-                      <MapPin className="h-8 w-8 text-slate-300" />
-                      <p className="text-[14px] font-semibold text-slate-500">No active manufacturing or distribution locations registered yet</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
+
+        <div className="tw3">
+          <table className="tbl tbl3">
+            <colgroup>
+              {isMaster ? (
+                <><col style={{ width: "26%" }} /><col style={{ width: "12%" }} /><col style={{ width: "17%" }} /><col style={{ width: "21%" }} /><col style={{ width: "15%" }} /><col style={{ width: "9%" }} /></>
               ) : (
-                locations.map((location) => {
-                  const companyObj = companies.find((c: any) => c.id === location.companyId);
+                <><col style={{ width: "30%" }} /><col style={{ width: "13%" }} /><col style={{ width: "21%" }} /><col style={{ width: "27%" }} /><col style={{ width: "9%" }} /></>
+              )}
+            </colgroup>
+            <thead>
+              <tr>
+                <SortHead k="name" label="Location" />
+                <SortHead k="type" label="Type" />
+                <th>Contact</th>
+                <SortHead k="city" label="Address" />
+                {isMaster && <SortHead k="company" label="Company" />}
+                <th className="r"><span className="vh">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true"><td colSpan={colSpan}><span className="sk" style={{ width: "70%" }} /></td></tr>
+                ))
+              ) : list.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="et">
+                    <div className="empty">
+                      <div className="ei"><MapPin /></div>
+                      <p>No locations yet</p>
+                      <span>Add your factories and warehouses to use them in batches and reports.</span>
+                      <button type="button" className="btn" onClick={goNew}><Plus /> Add location</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : sorted.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="et">
+                    <div className="empty">
+                      <div className="ei g"><Search /></div>
+                      <p>No locations match your search</p>
+                      <span>Try a different search or remove a filter.</span>
+                      <button type="button" className="btn2" onClick={resetAll}><RotateCcw /> Reset filters</button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((location: any) => {
+                  const cName = companyName(location.companyId);
                   return (
-                    <TableRow key={location.id} className="hover:bg-slate-50 transition-colors group border-0">
-                      <TableCell className="align-middle px-6 py-5">
-                        <span className="text-[#0F172A] font-bold text-[14px]">
-                          {location.locationName}
-                        </span>
-                      </TableCell>
+                    <tr key={location.id}>
+                      <td>
+                        <div className="nm">
+                          <span className={cn("ini", toneOf(location.locationName))} aria-hidden="true">{initials(location.locationName)}</span>
+                          <div>
+                            <b title={location.locationName}>{location.locationName}</b>
+                            <span className="meta"><span className="sku">{location.uniqueName}</span></span>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span className="catc">{location.locationType}</span></td>
+                      <td>
+                        <div className="two-l">
+                          <span className="mono-s">{location.contactNo || "—"}</span>
+                          {location.gln && <span className="mono-s" title="GLN">GLN {location.gln}</span>}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="two-l">
+                          <span title={location.address}>{location.address}</span>
+                          <span className="mono-s">{[location.city, location.state].filter(Boolean).join(", ")}</span>
+                        </div>
+                      </td>
                       {isMaster && (
-                        <TableCell className="align-middle px-6 py-5 text-[13px]">
-                          {companyObj ? (
-                            <Badge variant="outline" className="font-semibold text-slate-700 bg-slate-100 border-slate-200">
-                              {companyObj.name}
-                            </Badge>
-                          ) : (
-                            <span className="text-xs text-slate-400 italic">System / Global</span>
-                          )}
-                        </TableCell>
+                        <td>{cName ? <span className="catc" title={cName}>{cName}</span> : <span className="muted">System / Global</span>}</td>
                       )}
-                    <TableCell className="align-middle px-6 py-5">
-                      <Badge className="text-[10px] font-bold tracking-widest uppercase bg-[#E2E8F0] text-[#0F172A] hover:bg-[#cbd5e1] border-none shadow-none h-5 px-1.5">
-                        {location.locationType}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      <span className="font-semibold tracking-wide text-slate-600">
-                        {location.uniqueName}
-                      </span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      <span className="text-slate-600 block">
-                        {location.contactNo}
-                      </span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-[14px]">
-                      <span className="text-slate-600 truncate block max-w-[180px]" title={location.address}>
-                        {location.address}
-                      </span>
-                      <span className="text-[12px] font-semibold text-slate-500 tracking-wide mt-0.5 block">{location.city}, {location.state}</span>
-                    </TableCell>
-                    <TableCell className="align-middle px-6 py-5 text-right flex items-center justify-end gap-1">
-                      <button 
-                        onClick={() => setLocation(`/locations/${location.id}/edit`)}
-                        className="p-2 text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
-                        title="Edit location"
-                      >
-                        <Edit className="h-5 w-5" />
-                      </button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <button className="p-2 text-slate-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all cursor-pointer">
-                            <Trash2 className="h-5 w-5" />
-                          </button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete location</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Permanently remove {location.locationName}.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleDelete(location.id)}
-                              className="bg-red-600 hover:bg-red-700 text-white font-bold"
-                            >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-            </TableBody>
-          </Table>
+                      <td>
+                        <div className="ra on">
+                          <button type="button" className="ib" onClick={() => setLocation(`/locations/${location.id}/edit`)} title="Edit" aria-label={`Edit ${location.locationName}`}><Pencil /></button>
+                          <button type="button" className="ib dl" onClick={() => setDeleting(location)} title="Delete" aria-label={`Delete ${location.locationName}`}><Trash2 /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
-    </div>
 
+        {!isLoading && sorted.length > 0 && (
+          <div className="pgr">
+            <span>Showing <b>{(safePage - 1) * PER_PAGE + 1}–{Math.min(sorted.length, safePage * PER_PAGE)}</b> of <b>{nfmt.format(sorted.length)}</b> locations</span>
+            <div className="pgb">
+              <button type="button" className="pgn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)} title="Previous"><ChevronLeft /></button>
+              {pageList(totalPages, safePage).map((n, i) =>
+                n === "…" ? <span key={`e${i}`} className="pge">…</span> : (
+                  <button type="button" key={n} className={cn("pgn", n === safePage && "on")} onClick={() => setPage(n)} aria-current={n === safePage ? "page" : undefined}>{n}</button>
+                )
+              )}
+              <button type="button" className="pgn" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)} title="Next"><ChevronRight /></button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Delete popup (same DELETE call; the old one had no warning text beyond the name) */}
+      <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>
+        <AlertDialogContent className="ari-pg ari-dlg dgd sm:max-w-[540px] w-[calc(100vw-56px)] p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+          <AlertDialogHeader className="dlg-h text-left space-y-0">
+            <div>
+              <AlertDialogTitle asChild><h3><AlertTriangle />Delete {deleting?.locationName}?</h3></AlertDialogTitle>
+              <AlertDialogDescription asChild><p>This removes the location for good and cannot be undone.</p></AlertDialogDescription>
+            </div>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="dlg-f">
+            <button type="button" className="btn2" onClick={() => setDeleting(null)}>Cancel</button>
+            <button
+              type="button" className="btn danger" disabled={deleteLocation.isPending}
+              onClick={() => { if (deleting) { handleDelete(deleting.id); setDeleting(null); } }}
+            >
+              <Trash2 /> Delete
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }
