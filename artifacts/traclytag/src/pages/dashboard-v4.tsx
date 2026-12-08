@@ -402,6 +402,20 @@ export default function DashboardV4() {
   const trendScans = summary?.trend && summary.trend.some((p) => p.scans != null) ? summary.trend : null;
   const trendGen = summary?.trend && summary.trend.some((p) => p.generated != null) ? summary.trend : null;
   const showMapping = has("generate_codes") || has("mapping_code") || has("batches");
+  /* Layout guards: a role or module that hides a card must never leave an empty column, an empty card or a lonely half-width card */
+  const showScanMix = has("customer_scan") && !scansDenied;
+  const topCount = (showMapping ? 1 : 0) + (showScanMix ? 1 : 0);
+  const showRecent = !hideRecent && (has("generate_codes") || has("batches") || isMaster);
+  const shortcuts: { k: string; label: string; to: string; icon: ReactNode }[] = [
+    has("products") && { k: "p", label: "Add product", to: "/products/new", icon: <Package /> },
+    has("batches") && { k: "b", label: "Add batch", to: "/production/batches/new", icon: <Layers /> },
+    has("generate_codes") && { k: "c", label: "Generate codes", to: "/production/codes/new", icon: <QrCode /> },
+    has("customer_scan") && { k: "s", label: "Customer scan", to: "/customer-scan", icon: <ScanLine /> },
+    has("reports") && { k: "r", label: "Reports", to: "/reports", icon: <Search /> },
+    isAdminRole && has("users") && { k: "u", label: "Add user", to: "/users/new", icon: <UsersIcon /> },
+  ].filter(Boolean) as { k: string; label: string; to: string; icon: ReactNode }[];
+  const showSide = isMaster || shortcuts.length > 0;
+  const bottomCount = (showRecent ? 1 : 0) + (showSide ? 1 : 0);
 
   const SortTh = ({ k, label, cls }: { k: typeof sortKey; label: string; cls?: string }) => (
     <th className={cn(cls, sortKey === k && "sorted")} aria-sort={sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : "none"}>
@@ -433,7 +447,7 @@ export default function DashboardV4() {
             </div>
           </div>
 
-          <section className="kpis" aria-label="Overview" style={{ gridTemplateColumns: `repeat(${Math.min(5, kpis.length)},minmax(0,1fr))` }}>
+          <section className="kpis" aria-label="Overview" style={{ gridTemplateColumns: `repeat(${Math.min(5, kpis.length)},minmax(0,1fr))`, maxWidth: kpis.length < 4 ? kpis.length * 320 : undefined }}>
             {kpis.map((k) => (
               <div className={cn("kpi", k.to && "lk")} key={k.label} onClick={k.to ? () => go(k.to!) : undefined} role={k.to ? "link" : undefined} tabIndex={k.to ? 0 : undefined}
                 onKeyDown={k.to ? (e) => { if (e.key === "Enter") go(k.to!); } : undefined}>
@@ -527,7 +541,7 @@ export default function DashboardV4() {
         )}
 
         {/* row: mapping + scan mix / trend */}
-        <div className={cn("dgrid", showMapping && has("customer_scan") && "two")}>
+        {topCount > 0 && <div className={cn("dgrid", topCount === 2 && "two")}>
           {showMapping && (
             <Card title="Code mapping" sub="How many generated codes are linked to a product pack" aside={has("mapping_code") ? <button type="button" className="dlink" onClick={() => go("/mapping-code")}>Open <ArrowRight /></button> : undefined}>
               {loading ? <span className="sk" style={{ height: 150 }} /> : (summary?.totalCodes ?? 0) === 0 ? (
@@ -545,7 +559,7 @@ export default function DashboardV4() {
             </Card>
           )}
 
-          {has("customer_scan") && !scansDenied && (
+          {showScanMix && (
             <Card title="How scanned codes look" sub="Each code is counted once, by how many times customers scanned it"
               aside={insights ? <span className="chip-n">{nfmt.format(insights.codesScanned)} codes</span> : undefined}>
               {scansLoading && !insights ? <span className="sk" style={{ height: 150 }} /> : !insights || insights.codesScanned === 0 ? (
@@ -574,7 +588,7 @@ export default function DashboardV4() {
               })()}
             </Card>
           )}
-        </div>
+        </div>}
 
         {/* scan locations */}
         {has("customer_scan") && (cityStats !== null || scansLoading) && (
@@ -665,8 +679,8 @@ export default function DashboardV4() {
         )}
 
         {/* bottom row */}
-        <div className={cn("dgrid", "two")}>
-          {!hideRecent && (has("generate_codes") || has("batches") || isMaster) && (
+        {bottomCount > 0 && <div className={cn("dgrid", bottomCount === 2 && "two")}>
+          {showRecent && (
             <Card title="Latest code activity" sub="The newest codes created" aside={has("generate_codes") ? <button type="button" className="dlink" onClick={() => go("/production/codes")}>All codes <ArrowRight /></button> : undefined}>
               {loading ? <span className="sk" style={{ height: 150 }} /> : recent.length === 0 ? (
                 <div className="dempty"><QrCode /><p>No codes yet</p><span>Codes you generate will be listed here.</span></div>
@@ -699,19 +713,14 @@ export default function DashboardV4() {
                 {has("users") && <button type="button" onClick={() => go("/users")}><UsersIcon /> Users</button>}
               </div>
             </Card>
-          ) : (
+          ) : shortcuts.length > 0 ? (
             <Card title="Shortcuts" sub="Jump to the usual jobs">
               <div className="dsc big">
-                {has("products") && <button type="button" onClick={() => go("/products/new")}><Package /> Add product</button>}
-                {has("batches") && <button type="button" onClick={() => go("/production/batches/new")}><Layers /> Add batch</button>}
-                {has("generate_codes") && <button type="button" onClick={() => go("/production/codes/new")}><QrCode /> Generate codes</button>}
-                {has("customer_scan") && <button type="button" onClick={() => go("/customer-scan")}><ScanLine /> Customer scan</button>}
-                {has("reports") && <button type="button" onClick={() => go("/reports")}><Search /> Reports</button>}
-                {isAdminRole && has("users") && <button type="button" onClick={() => go("/users/new")}><UsersIcon /> Add user</button>}
+                {shortcuts.map((s) => <button type="button" key={s.k} onClick={() => go(s.to)}>{s.icon} {s.label}</button>)}
               </div>
             </Card>
-          )}
-        </div>
+          ) : null}
+        </div>}
 
         <p className="srcn">
           <Info />

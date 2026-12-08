@@ -1341,8 +1341,42 @@
 .ari-pg.v4.dsh .dsetup li.done>i svg{width:13px;height:13px}
 .ari-pg.v4.dsh .dsetup li>span{flex:1}
 .ari-pg.v4.dsh .dsetup li.done>span{color:var(--muted);text-decoration:line-through}
+/* Responsive + role-safe (mini laptop to wide monitor). Cards that a role hides never leave gaps: grids size to what is shown. */
+.ari-pg.v4.dsh .datt-g{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))} /* was: repeat(3,minmax(0,1fr)) */
+.ari-pg.v4.dsh .dplat{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} /* was: repeat(3,minmax(0,1fr)) */
+.ari-pg.v4.dsh .dsc.big{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))} /* was: repeat(2,minmax(0,1fr)) */
+.ari-pg.v4.dsh .dprog{flex-wrap:wrap}
+.ari-pg.v4.dsh .dleg{min-width:200px}
+.ari-pg.v4.dsh .dhd{flex-wrap:wrap}
+.ari-pg.v4.dsh .dhd>div{min-width:0}
+.ari-pg.v4.dsh .dact li>div:nth-child(2) b,.ari-pg.v4.dsh .dat>span{overflow-wrap:anywhere}
+.ari-pg.v4.dsh .dtr svg{height:clamp(72px,9vh,110px)}
+/* wide monitors: use a little more room, still centred */
+@media (min-width:1900px){
+ .ari-pg.v4.dsh.ari-pg .ph,.ari-pg.v4.dsh.ari-pg .body{padding-left:max(40px,calc((100% - 1560px) / 2 + 40px));padding-right:max(40px,calc((100% - 1560px) / 2 + 40px))}
+}
+/* small laptops (about 1280) */
+@media (max-width:1300px){
+ .ari-pg.v4.dsh .dfl .tbp.dd{width:152px}
+ .ari-pg.v4.dsh .dfl .dpk{width:140px}
+ .ari-pg.v4.dsh .dcard{padding:16px 16px}
+ .ari-pg.v4.dsh .dprog{gap:18px}
+}
+/* mini laptops (about 1024 to 1100) */
+@media (max-width:1180px){
+ .ari-pg.v4.dsh .dsh-ra{justify-content:flex-start}
+ .ari-pg.v4.dsh .dsh-auto{width:190px}
+ .ari-pg.v4.dsh .dloc-s{width:200px}
+}
 @media (max-width:1100px){
- .ari-pg.v4.dsh .datt-g{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ari-pg.v4.dsh .dgrid.two{grid-template-columns:1fr}
+ .ari-pg.v4.dsh .datt-g{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+ .ari-pg.v4.dsh .dfl .tbp.dd{flex:1 1 150px;width:auto;min-width:140px;max-width:220px}
+}
+/* short screens (768 high): tighter vertical rhythm */
+@media (max-height:820px){
+ .ari-pg.v4.dsh .datt,.ari-pg.v4.dsh .dgrid,.ari-pg.v4.dsh .dcard.dloc,.ari-pg.v4.dsh .dcard.dsetup{margin-top:14px}
+ .ari-pg.v4.dsh .dempty{padding:18px 10px}
+ .ari-pg.v4.dsh .dring,.ari-pg.v4.dsh .dring svg{width:124px;height:124px}
 }
 .ari-pg.v4.dsh .dtbl td{padding-top:9px;padding-bottom:9px}

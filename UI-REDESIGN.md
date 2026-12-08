@@ -489,6 +489,12 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
     - Regenerate uses a popup.
   - Commented out: the fake statuses, "Production Node 04", the dead docs link, and the token in the company portal. **Owner to confirm hiding the token.**
 
+### Dashboard v4: layout hardening (2026-12-08, owner: good on every screen, nothing breaks when a role hides cards)
+- UI only; same API calls, fields, routes and permissions. Files: `pages/dashboard-v4.tsx`, `styles/ari-v2.css` (Dashboard v4 block, old values kept in comments).
+- **Role / module safe:** grids now size to the cards actually shown. No empty column when a card is hidden (top row: Code mapping and How scanned codes look; bottom row: Latest code activity and Platform / Shortcuts), no empty grid, no empty Shortcuts card, KPI row capped in width when a role sees fewer than 4 cards. Shortcuts are one list, same buttons and same routes as before.
+- **Screens:** mini laptop (1024) to wide monitor (1900+, content up to 1560px, centred). Needs attention, Platform and Shortcuts tiles wrap by width instead of fixed 3 / 2 columns; header controls wrap; filter dropdowns shrink; 768px-high screens use tighter spacing.
+- Not browser-checked yet; typecheck passes. Test: log in as Super Master, Admin, Manager and Operator (and a user with only a few modules ticked) at 1024, 1366, 1920 and check there is no gap or empty card.
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -1014,3 +1020,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-08 | (this commit) | Users Add / Edit module boxes by role, GS1 mode for Super Master, Master, Admin and Manager; §3a checked against the code, on/off switch list |
 | 2026-12-08 | (see git log) | No popups for Edit / forms (scope exception 14): Users Edit page `/users/:id/edit`, Companies DNS instructions inside the Edit company page, System reset page `/system/reset` |
 | 2026-12-08 | (see git log) | Switch and module names in plain words: Settings switches reworded as "Show …" (On = shown, same saved values) with On / Off word; module boxes show a one-line meaning and sidebar names |
+| 2026-12-08 | (see git log) | Dashboard v4: layout hardening (role / module safe grids, mini laptop to wide monitor) |
