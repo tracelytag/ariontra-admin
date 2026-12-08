@@ -827,7 +827,7 @@
  }
 @media (min-width:768px) and (min-height:821px){.ari-pg .ph{padding-top:36px}}
 .ari-pg .flay{max-width:none}
-.ari-pg .ph h1{font-size:28px;letter-spacing:-.02em}
+.ari-pg .ph h1{font-size:24px;letter-spacing:-.02em}
 /* Eyebrow (top-level pages, instead of a breadcrumb) */
 .ari-pg .eb{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--int)}
 /* Primary button: flat, no glow */
@@ -958,29 +958,33 @@
    screen sizes from mini laptops (1024) to large Retina screens (centred 1360px column from v3).
    ====================================================================== */
 .ari-pg.v4 .ph{padding-top:24px;padding-bottom:0}
-.ari-pg.v4 .hero{border-radius:20px;background:#F7F9FC;border:1px solid #E3E8EF;padding:28px 30px 26px}
+.ari-pg.v4 .hero{border-radius:20px;background:#F7F9FC;border:1px solid #E3E8EF;padding:22px 26px 20px}
 .ari-pg.v4 .hero .ph-r{align-items:flex-start}
-.ari-pg.v4 .eb{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px}
+.ari-pg.v4 .eb{display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
 .ari-pg.v4 .eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
-.ari-pg.v4 .ph h1{font-size:32px;line-height:1.1;letter-spacing:-.025em}
-.ari-pg.v4 .ph p{margin-top:6px;font-size:14.5px;max-width:72ch}
-.ari-pg.v4 .ph .btn,.ari-pg.v4 .ph .btn2{height:42px;border-radius:11px}
+.ari-pg.v4 .ph h1{font-size:26px;line-height:1.15;letter-spacing:-.025em}
+.ari-pg.v4 .ph p{margin-top:5px;font-size:13.5px;max-width:72ch}
+.ari-pg.v4 .ph .btn,.ari-pg.v4 .ph .btn2{height:40px;border-radius:10px;font-size:13px}
 /* KPI cards inside the hero */
-.ari-pg.v4 .kpis{margin:24px 0 0}
-.ari-pg.v4 .kpi{position:relative;padding:18px 20px 16px;background:#fff;border:1px solid #E3E8EF;box-shadow:0 1px 2px rgba(7,26,56,.03)}
+.ari-pg.v4 .kpis{margin:18px 0 0}
+.ari-pg.v4 .kpi{position:relative;padding:14px 18px 13px;background:#fff;border:1px solid #E3E8EF;box-shadow:0 1px 2px rgba(7,26,56,.03)}
 .ari-pg.v4 .kpi>span:first-of-type{padding-right:40px}
-.ari-pg.v4 .kpi .ki{position:absolute;right:16px;top:16px;width:32px;height:32px;border-radius:10px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.ari-pg.v4 .kpi .ki{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:10px;background:var(--tint);color:var(--int);display:grid;place-items:center}
 .ari-pg.v4 .kpi .ki svg{width:16px;height:16px}
-.ari-pg.v4 .kpi>b{font-size:30px}
+.ari-pg.v4 .kpi>b{font-size:24px}
+.ari-pg.v4 .kpi>span{font-size:12px}
+.ari-pg.v4 .kpi>small{font-size:11.5px}
 .ari-pg.v4 .kbar{display:block;height:5px;margin-top:4px;border-radius:5px;background:#E6EBF2;overflow:hidden}
 .ari-pg.v4 .kbar i{display:block;height:100%;background:var(--teal);border-radius:5px}
 .ari-pg.v4 .body>.tb{margin-top:26px}
 /* Table */
 .ari-pg.v4 .tw3{border-radius:16px}
 .ari-pg.v4 .tbl3 th{height:44px}
-.ari-pg.v4 .tbl3 td{height:72px}
+.ari-pg.v4 .tbl3 td{height:64px}
+.ari-pg.v4 .tbl3{font-size:13px}
+.ari-pg.v4 .tbl3 .nm b{font-size:13.5px}
 .ari-pg.v4 .tbl3 .nm{gap:14px}
-.ari-pg.v4 .ini,.ari-pg.v4 .tbl3 .nm .lg{width:44px;height:44px;border-radius:12px;font-size:13px}
+.ari-pg.v4 .ini,.ari-pg.v4 .tbl3 .nm .lg{width:40px;height:40px;border-radius:11px;font-size:12.5px}
 .ari-pg.v4 .ini.t1{background:var(--tint);color:var(--int)}
 .ari-pg.v4 .ini.t2{background:#EEF2F8;color:var(--navy)}
 .ari-pg.v4 .ini.t3{background:var(--mint);color:var(--navy)}
@@ -996,21 +1000,21 @@
 .ari-pg.v4 .gchip .mono-s{font-weight:600;color:inherit}
 .ari-pg.v4 .two-l{gap:4px;justify-items:start}
 .ari-pg.v4 .catc{display:inline-flex;align-items:center;height:24px;max-width:100%;padding:0 9px;border-radius:7px;background:#F3F5F8;color:#3E4A62;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
-.ari-pg.v4 .tbl3 td.mrp{font-size:15px;font-weight:650}
+.ari-pg.v4 .tbl3 td.mrp{font-size:14px;font-weight:650}
 .ari-pg.v4 .pk2{display:grid;gap:3px;justify-items:end;font-size:12.5px;color:var(--body)}
 .ari-pg.v4 .pk2 b{color:var(--ink);font-weight:600}
 .ari-pg.v4 .go{width:32px;height:32px;border-radius:9px;opacity:.35}
 .ari-pg.v4 tr.rw:hover .go{background:var(--tint)}
 /* Clickable status cards (Customer scan) inside the v4 hero: same .kc buttons, spacing and size like .kpi */
-.ari-pg.v4 .hero .kcs{margin:24px 0 0}
-.ari-pg.v4 .hero .kc{padding:16px 18px;border-color:#E3E8EF;border-radius:14px;box-shadow:0 1px 2px rgba(7,26,56,.03)}
-.ari-pg.v4 .hero .kc-t b{font-size:28px}
+.ari-pg.v4 .hero .kcs{margin:18px 0 0}
+.ari-pg.v4 .hero .kc{padding:13px 16px;border-color:#E3E8EF;border-radius:14px;box-shadow:0 1px 2px rgba(7,26,56,.03)}
+.ari-pg.v4 .hero .kc-t b{font-size:22px}
 /* Empty state illustration */
 .ari-pg.v4 .empty .ill{display:block;width:150px;height:100px;margin:0 auto 4px}
 /* Screen sizes: small laptops (~1280) */
 @media (max-width:1300px){
- .ari-pg.v4 .hero{padding:22px 22px 20px}.ari-pg.v4 .ph h1{font-size:28px}
- .ari-pg.v4 .kpi{padding:16px}.ari-pg.v4 .kpi .ki{width:28px;height:28px;right:12px;top:12px}.ari-pg.v4 .kpi>b{font-size:25px}
+ .ari-pg.v4 .hero{padding:20px 22px 18px}.ari-pg.v4 .ph h1{font-size:24px}
+ .ari-pg.v4 .kpi{padding:13px 16px}.ari-pg.v4 .kpi .ki{width:28px;height:28px;right:12px;top:12px}.ari-pg.v4 .kpi>b{font-size:22px}
  .ari-pg.v4 .tbl3 th,.ari-pg.v4 .tbl3 td{padding:0 14px}
 }
 /* Mini laptops (~1024): 2 KPI columns, toolbar wraps, narrower side padding, table scrolls sideways only if needed */
@@ -1018,11 +1022,11 @@
  .ari-pg.v4 .ph,.ari-pg.v4 .body,.ari-pg.v4 .foot{padding-left:24px;padding-right:24px}
  .ari-pg.v4 .hero .ph-r{flex-wrap:wrap}
  /* Browser check (2026-12-07): 2 + 2 KPI cards made the hero too tall on 700px-high screens; keep 4 compact cards in one row. Was: grid-template-columns:repeat(2,minmax(0,1fr)) */
- .ari-pg.v4 .hero{padding:18px 18px 16px}.ari-pg.v4 .ph h1{font-size:26px}
- .ari-pg.v4 .kpis{margin-top:16px;gap:8px}.ari-pg.v4 .kpi{padding:12px 14px;gap:4px}.ari-pg.v4 .kpi .ki{display:none}.ari-pg.v4 .kpi>span:first-of-type{padding-right:0}.ari-pg.v4 .kpi>b{font-size:22px}
+ .ari-pg.v4 .hero{padding:16px 18px 14px}.ari-pg.v4 .ph h1{font-size:22px}
+ .ari-pg.v4 .kpis{margin-top:16px;gap:8px}.ari-pg.v4 .kpi{padding:12px 14px;gap:4px}.ari-pg.v4 .kpi .ki{display:none}.ari-pg.v4 .kpi>span:first-of-type{padding-right:0}.ari-pg.v4 .kpi>b{font-size:20px}
  .ari-pg.v4 .tb{flex-wrap:wrap}.ari-pg.v4 .tb .srch.s3{flex:1 1 100%}.ari-pg.v4 .tb .sp{display:none}
  .ari-pg.v4 .tbl3{min-width:820px}
- .ari-pg.v4 .hero .kcs{margin-top:16px;gap:8px}.ari-pg.v4 .hero .kc{padding:12px 14px}.ari-pg.v4 .hero .kc-i{display:none}.ari-pg.v4 .hero .kc-t b{font-size:22px}
+ .ari-pg.v4 .hero .kcs{margin-top:16px;gap:8px}.ari-pg.v4 .hero .kc{padding:12px 14px}.ari-pg.v4 .hero .kc-i{display:none}.ari-pg.v4 .hero .kc-t b{font-size:20px}
 }
 /* Settings (QC with screenshots, 2026-12-08): the cards touched the sticky header; same top space as the .f3 forms (.flay) */
 .ari-pg.f3 .sgrid{padding-top:22px}
