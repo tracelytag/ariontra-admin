@@ -1001,6 +1001,10 @@
 .ari-pg.v4 .pk2 b{color:var(--ink);font-weight:600}
 .ari-pg.v4 .go{width:32px;height:32px;border-radius:9px;opacity:.35}
 .ari-pg.v4 tr.rw:hover .go{background:var(--tint)}
+/* Clickable status cards (Customer scan) inside the v4 hero: same .kc buttons, spacing and size like .kpi */
+.ari-pg.v4 .hero .kcs{margin:24px 0 0}
+.ari-pg.v4 .hero .kc{padding:16px 18px;border-color:#E3E8EF;border-radius:14px;box-shadow:0 1px 2px rgba(7,26,56,.03)}
+.ari-pg.v4 .hero .kc-t b{font-size:28px}
 /* Empty state illustration */
 .ari-pg.v4 .empty .ill{display:block;width:150px;height:100px;margin:0 auto 4px}
 /* Screen sizes: small laptops (~1280) */
@@ -1018,4 +1022,5 @@
  .ari-pg.v4 .kpis{margin-top:16px;gap:8px}.ari-pg.v4 .kpi{padding:12px 14px;gap:4px}.ari-pg.v4 .kpi .ki{display:none}.ari-pg.v4 .kpi>span:first-of-type{padding-right:0}.ari-pg.v4 .kpi>b{font-size:22px}
  .ari-pg.v4 .tb{flex-wrap:wrap}.ari-pg.v4 .tb .srch.s3{flex:1 1 100%}.ari-pg.v4 .tb .sp{display:none}
  .ari-pg.v4 .tbl3{min-width:820px}
+ .ari-pg.v4 .hero .kcs{margin-top:16px;gap:8px}.ari-pg.v4 .hero .kc{padding:12px 14px}.ari-pg.v4 .hero .kc-i{display:none}.ari-pg.v4 .hero .kc-t b{font-size:22px}
 }

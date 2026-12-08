@@ -248,41 +248,50 @@ export default function CustomerScan() {
   const selKind = sel ? kindOf(sel) : "one";
 
   return (
-    <div className="ari-pg sheet-sc">
+    <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 
       <header className="ph ent">
+        {/* v3/v4: breadcrumb removed (the eyebrow shows the section). Was:
         <nav className="bc" aria-label="Breadcrumb">
           <a href="#">Production</a>
           <ChevronRight />
           <span>Customer scan</span>
         </nav>
-        <div className="ph-r">
-          <div>
-            <h1>Customer Scan Log</h1>
-            <p>Who scanned your products, where, and how often.</p>
+        */}
+        {/* v4 (owner, 2026-12-07): light hero card with title, actions and the status cards. */}
+        <div className="hero">
+          <div className="ph-r">
+            <div>
+              <span className="eb">Production</span>
+              {/* Was: "Customer Scan Log" */}
+              <h1>Customer scan log</h1>
+              <p>Who scanned your products, where, and how often.</p>
+            </div>
+            <div className="ph-a">
+              <button type="button" className="btn2" onClick={() => setShowNumbers((v) => !v)} title={`${showNumbers ? "Hide" : "Show"} full mobile numbers`}>
+                {showNumbers ? <EyeOff /> : <Eye />} {showNumbers ? "Hide numbers" : "Show numbers"}
+              </button>
+              <button type="button" className="btn" onClick={() => exportRows(scans, "all")} disabled={loading} title="Download every scan as CSV (ignores filters)">
+                <Download /> Export all scans
+              </button>
+            </div>
           </div>
-          <div className="ph-a">
-            <button type="button" className="btn2" onClick={() => setShowNumbers((v) => !v)} title={`${showNumbers ? "Hide" : "Show"} full mobile numbers`}>
-              {showNumbers ? <EyeOff /> : <Eye />} {showNumbers ? "Hide numbers" : "Show numbers"}
-            </button>
-            <button type="button" className="btn" onClick={() => exportRows(scans, "all")} disabled={loading} title="Download every scan as CSV (ignores filters)">
-              <Download /> Export all scans
-            </button>
-          </div>
+
+          {!loading && scans.length > 0 && (
+            // Same 4 cards, same numbers, same click-to-filter and the same "only when scans" condition; moved into the hero (was at the top of .body).
+            <div className="kcs">
+              {card("all", <ScanLine />, "Scanned codes", kpi.codes, `${nfmt.format(kpi.scans)} scans in total`, "n")}
+              {card("rep", <History />, "Repeated", kpi.rep, "Scanned 2–5 times", "w")}
+              {card("sus", <AlertTriangle />, "Suspicious", kpi.sus, "Scanned 6+ times", "b")}
+              {card("mc", <MapPin />, "Multiple cities", kpi.mc, "Same code, different cities", "b")}
+            </div>
+          )}
         </div>
       </header>
 
       <section className="body ent">
-        {!loading && scans.length > 0 && (
-          <div className="kcs">
-            {card("all", <ScanLine />, "Scanned codes", kpi.codes, `${nfmt.format(kpi.scans)} scans in total`, "n")}
-            {card("rep", <History />, "Repeated", kpi.rep, "Scanned 2–5 times", "w")}
-            {card("sus", <AlertTriangle />, "Suspicious", kpi.sus, "Scanned 6+ times", "b")}
-            {card("mc", <MapPin />, "Multiple cities", kpi.mc, "Same code, different cities", "b")}
-          </div>
-        )}
 
         <div className="tb">
           <label className="srch">
