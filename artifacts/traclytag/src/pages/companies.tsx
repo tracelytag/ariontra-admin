@@ -300,7 +300,7 @@ export default function Companies() {
                       <td>
                         <div className="ra on">
                           {company.companyUrl ? (
-                            <button type="button" className="ib" onClick={() => setDnsFor(company)} title="DNS setup" aria-label={`DNS setup for ${company.name}`}><Globe /></button>
+                            <button type="button" className="ib" onClick={() => setLocation(`/companies/${company.id}/edit`)} title="DNS setup (on the Edit page)" aria-label={`DNS setup for ${company.name}`}><Globe /></button>
                           ) : (
                             <span className="ib sp" aria-hidden="true" />
                           )}
@@ -335,7 +335,7 @@ export default function Companies() {
         )}
       </section>
 
-      {/* DNS popup: one CNAME row. Was also "Option B: apex A record 76.76.21.21" (commented out: the form only accepts verify.* domains, so it never applied). */}
+      {/* DNS popup REMOVED (owner, 2026-12-08: no popups). The CNAME instructions are now in section 5 of the Edit company page (new-company.tsx); the globe icon opens that page. Old code kept commented out. DNS popup: one CNAME row. Was also "Option B: apex A record 76.76.21.21" (commented out: the form only accepts verify.* domains, so it never applied).
       <Dialog open={!!dnsFor} onOpenChange={(o) => { if (!o) setDnsFor(null); }}>
         <DialogContent className="ari-pg ari-dlg sm:max-w-[600px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
           <DialogHeader className="dlg-h text-left space-y-0">
@@ -359,7 +359,7 @@ export default function Companies() {
                     <button type="button" className="ib" title="Copy target" onClick={() => copy("t", window.location.hostname)}>{copied === "t" ? <Check /> : <Copy />}</button>
                   </div>
                 </div>
-                {/* Was: Option B apex A record "@" → 76.76.21.21 (hidden, see note above) */}
+                << Was: Option B apex A record "@" → 76.76.21.21 (hidden, see note above) >>
                 <div className="note">
                   <div>DNS changes can take 24–48 hours to spread. Once it works, customers who open this address land on this company's product verification page.</div>
                 </div>
@@ -371,6 +371,7 @@ export default function Companies() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      */}
 
       {/* Delete popup (same DELETE; says clearly that all data of the company goes with it) */}
       <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>

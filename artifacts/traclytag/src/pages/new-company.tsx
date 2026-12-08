@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 
-import { ChevronRight, ArrowLeft, Check, Info } from "lucide-react";
+import { ChevronRight, ArrowLeft, Check, Info, Copy } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
@@ -90,6 +90,10 @@ const companySchema = z.object({
 import { useConfirmAlerts, requestMultipleConfirmations } from "@/hooks/useConfirmAlerts";
 
 export default function NewCompany() {
+  const [copied, setCopied] = useState("");
+  const copy = async (key: string, text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 1500); } catch { toast.error("Could not copy"); }
+  };
   const { id: idStr } = useParams<{ id?: string }>();
   const id = idStr ? parseInt(idStr, 10) : undefined;
   const isEdit = id !== undefined;
@@ -343,7 +347,24 @@ export default function NewCompany() {
                 {tf("companyPrefix", "GS1 company prefix (GCP)", "e.g. 8901023 (7 to 11 digits)", { mono: true, full: true, hint: "Your official GS1 company prefix. It lets ARIONTRA read EAN-13 / GTIN-14 codes of your products." })}
               </>)}
               {section(5, "Custom Domain Setup", "Verify domain", "The web address customers open when they scan", <>
-                {tf("companyUrl", "Verify domain", "verify.company.com", { mono: true, full: true, prefix: "https://", hint: "Must start with verify. (for example verify.company.com). After saving, set up the CNAME record shown in the DNS setup popup on the Companies list." })}
+                {tf("companyUrl", "Verify domain", "verify.company.com", { mono: true, full: true, prefix: "https://", hint: "Must start with verify. (for example verify.company.com). After saving, add the CNAME record shown below at the domain registrar." })}
+                {/* Was the "DNS setup" popup on the Companies list (owner, 2026-12-08: no popups). Same CNAME instructions, now on this page once a domain is saved.
+                    The old apex A record (76.76.21.21) stays hidden: the form only accepts verify.* domains, so it never applied. */}
+                {isEdit && company?.companyUrl && (
+                  <div className="ff full dns-box">
+                    <p className="dns-p">To show verification pages at <b className="mono-s">https://{company.companyUrl}</b>, the company adds this record at its domain registrar:</p>
+                    <div className="dns-t">
+                      <div className="dns-r h"><span>Type</span><span>Host / name</span><span>Value / target</span><span /></div>
+                      <div className="dns-r">
+                        <span className="mono-s"><b>CNAME</b></span>
+                        <span className="mono-s">{String(company.companyUrl).split(".")[0]}</span>
+                        <span className="mono-s brk">{window.location.hostname}</span>
+                        <button type="button" className="ib" title="Copy target" aria-label="Copy target" onClick={() => copy("t", window.location.hostname)}>{copied === "t" ? <Check /> : <Copy />}</button>
+                      </div>
+                    </div>
+                    <p className="hlp"><Info className="inl" /> DNS changes can take 24–48 hours to spread. Once it works, customers who open this address land on this company's product verification page.</p>
+                  </div>
+                )}
               </>)}
               {/* Hidden: "Forensic Reliability" card (it claimed the data is cryptographically hashed onto an audit trail, which the system does not do). */}
             </div>

@@ -1188,3 +1188,11 @@
 .ari-pg .mt.dis:hover{border-color:var(--line)}
 .ari-pg .mods .hlp{margin:2px 0 0}
 .ari-pg.f3 .mods.nb{border-top:0;padding-top:0}
+
+/* DNS instructions inside the Edit company page (was the DNS popup on the Companies list) */
+.ari-pg.f3 .dns-box{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.ari-pg.f3 .dns-p{margin:0;font-size:13px;line-height:1.55;color:#3C4659}
+.ari-pg.f3 .dns-t{border:1px solid #E3E8F0;border-radius:12px;overflow:hidden;background:#fff}
+.ari-pg.f3 .dns-r{display:grid;grid-template-columns:90px 1fr 1.6fr 34px;gap:10px;align-items:center;padding:10px 14px;font-size:12.5px;border-top:1px solid #EEF1F6}
+.ari-pg.f3 .dns-r.h{border-top:0;background:#F6F8FB;font-size:11.5px;font-weight:700;color:#646E84}
+.ari-pg.f3 .dns-r .brk{word-break:break-all}
