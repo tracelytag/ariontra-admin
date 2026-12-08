@@ -563,10 +563,46 @@ These go beyond a pure UI change and were explicitly approved.
 
 Rules: a role that cannot use a module does not see it; a plan that does not include it shows it **locked** with an upgrade link (as today). Hiding a button is never the only protection — the API must refuse too.
 
+**Checked against the code (2026-12-08): what the API and sidebar really do**
+
+| Page / action | Super Master | Master | Admin | Manager | Operator |
+|---|---|---|---|---|---|
+| Dashboard, Products, Batches, Generate codes, Customer scan, Summary, Reports, Locations | ✅ always | ✅ always | 🔧 ticked | 🔧 ticked | 🔧 ticked |
+| Mapping code | ✅* | ✅* | 🔧* | 🔧* | 🔧* |
+| Companies | add / edit / delete | add / edit | edit own company only | ❌ | ❌ |
+| Marketed by (sidebar) | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Users | ✅ | ✅ | ✅ own company | ❌ | ❌ |
+| Settings: change the system switches | ✅ | ❌ | ❌ | ❌ | ❌ |
+| System page, "Login as" | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Assign a plan | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Official GS1 mode on Add product | ✅ | ✅ | ✅ | ✅ | ❌ (owner 2026-12-08; was Super Master only; the API accepts it from any role) |
+
+\*hidden for everyone while the Settings switch "Hide Mapping Code" is on (default). Master and Super Master skip the sign-in OTP. Master / Super Master ignore the module ticks (see `requireModule`).
+
+**Findings (not changed; backend items for §4):**
+1. **Manager and Operator are the same in the API** (both blocked from Users and Companies, everything else by tick). The role is only a label. (The table above from 28 Nov says Operator is "mapping app only"; the code lets an Operator open the panel.)
+2. **The plan lock in the sidebar never shows**: an item only appears when its module is ticked, and a ticked module counts as allowed (`isPlanSufficient || userModules.includes`). The server does not check the plan either.
+3. **An Admin can tick modules for every user of the company, himself included**, so ARIONTRA cannot limit a company by ticks.
+4. **Marketed by API has no module check** (already in §4).
+5. The GS1 restriction was frontend-only; the API never checked it.
+
+**UI changes made from this (owner "A", 2026-12-08, no new data):**
+- **Users → Edit:** module boxes that do nothing for the role (Users and Companies for Manager / Operator) are greyed out with a note; the saved value is not touched.
+- **Users → Add user:** new section "Access" with the same module boxes (same `enabledModules` field the API already takes), starting ticked with the usual pages for the role (`lib/user-modules.ts`): Admin = all 11; Manager = Dashboard, Products, Locations, Batches, Generate codes, Mapping code, Customer scan, Summary, Reports; Operator = Dashboard, Products, Batches, Generate codes, Mapping code. Was: every module for every role. The person adding can change the ticks. Not shown for Master / Super Master.
+- **Add product:** the Standardized / Official GS1 choice is now visible to Super Master, Master, Admin and Manager, with the note "Cannot be changed after saving" (Edit product locks it). Operators still see Standardized only.
+
+**On/off switches (where they live)**
+
+| Where | Switch | Default |
+|---|---|---|
+| Settings, whole system (Super Master only; saved in the database) | Ask email OTP at sign-in · Ask customers for an email OTP · Verify link in DataMatrix codes · Hide packaging hierarchy in Add Product · Hide packaging level in Generate Codes · Hide Mapping Code in the sidebar · Confirmations before saving a section (dropdown) | OTP on, customer OTP on, DataMatrix link off, packaging hierarchy **hidden**, packaging level **hidden**, Mapping Code **hidden** |
+| Settings, this browser only | Hide developer and demo options on login · Hide Microsoft and GitHub sign-in · Hide recent serialization on the dashboard | — |
+| Users → Edit, per user | Can sign in · the 11 module boxes | all ticked |
+
 **Sign-up (login page → Company Registration)**
 - Creates the company (plan **Free**, status Active, no expiry) and its first user, and logs the user in straight away (no email check, no approval).
 - The user is now an **Admin** of that company (was **Manager**, which could not even open its own company page).
-- New users get all 11 modules ticked by default; the plan decides what is unlocked.
+- The Admin that sign-up creates gets all 11 modules (database default). Users added from Users → Add user now start with the usual pages for their role (see the checked-against-the-code section above).
 - Users an Admin creates log in on the same Sign In page with the username/email and the password the Admin typed (OTP too when the setting is on).
 
 **API changes made (owner exception: "fix it in the API", 2026-11-28)**
@@ -971,3 +1007,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-08 | `f9719ad` | Design v4: Locations (list, Delete popup, Add / Edit page; hidden unsaved fields commented out) |
 | 2026-12-08 | `e28dfa6` | Design v4: Companies (list, CNAME-only DNS popup, Delete popup, Add / Edit page with checklist) |
 | 2026-12-08 | `46629f5` | Design v4: Support (System console / Company portal, tabs, light code blocks, regenerate popup; fake statuses and dead docs link commented out) |
+| 2026-12-08 | (this commit) | Users Add / Edit module boxes by role, GS1 mode for Super Master, Master, Admin and Manager; §3a checked against the code, on/off switch list |
