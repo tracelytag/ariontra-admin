@@ -480,7 +480,48 @@ export default function CustomerScan() {
 
       {/* Scan Detail History drawer */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="right" className="ari-pg ari-dlg cs-drw w-full sm:max-w-[440px] p-0 flex flex-col h-full gap-0 border-0">
+        <SheetContent side="right" className="ari-pg ari-dlg cs-drw drw4 w-full sm:max-w-[440px] p-0 flex flex-col h-full gap-0 border-0">
+          {/* v4 drawer (2026-12-09): eyebrow, QR chip, 3 summary cards. Same data as before (count, kind, saved scans);
+              Customers / Cities use the same distinct() count as the multi-city note. Old header + strip kept below, commented out. */}
+          <div className="dlg-h drw-h">
+            <div>
+              <span className="drw-eb">Customer scan</span>
+              <SheetTitle asChild><h3>Scan history</h3></SheetTitle>
+              <SheetDescription asChild>
+                <p className="drw-sub">
+                  <span className="drw-qr">QR <span className="mono">{sel?.qr}</span></span>
+                  {sel?.product ? <span className="drw-pr">{sel.product}</span> : null}
+                </p>
+              </SheetDescription>
+            </div>
+          </div>
+          {sel && (
+            <div className="drw-k">
+              <div>
+                <span>Scans</span>
+                <b>{sel.count}</b>
+                <span className={cn("cnt2", selKind)}><em>{KIND_LABEL[selKind]}</em></span>
+              </div>
+              <div>
+                <span>Customers</span>
+                <b>{distinct(sel, "mobile")}</b>
+              </div>
+              <div className={isMultiCity(sel) ? "bad" : undefined}>
+                <span>Cities</span>
+                <b>{distinct(sel, "city")}</b>
+              </div>
+            </div>
+          )}
+          {sel && isMultiCity(sel) && (
+            <div className="note bad2">
+              <AlertTriangle />
+              <div><b>Scanned by {distinct(sel, "mobile")} customers in {distinct(sel, "city")} cities.</b> The same code in different places can mean the code was copied.</div>
+            </div>
+          )}
+          {sel && sel.count > selEvents.length && (
+            <p className="drw-n">Showing the {selEvents.length} saved of {sel.count} scans</p>
+          )}
+          {/* Old v2 header + summary strip:
           <div className="dlg-h">
             <div>
               <SheetTitle asChild><h3>Scan history</h3></SheetTitle>
@@ -503,13 +544,14 @@ export default function CustomerScan() {
               </span>
             </div>
           )}
+          */}
           <ol className="tl">
             {selEvents.map((e, idx) => {
               const first = idx === selEvents.length - 1 && sel!.count <= selEvents.length;
               return (
                 <li key={e.id ?? idx} className={first ? "one" : selKind}>
                   <span className="dot">{first ? <CheckCircle2 /> : <AlertTriangle />}</span>
-                  <div>
+                  <div className="tl-c">
                     <div className="tl-h"><b>{first ? "First scan" : "Repeated scan"}</b><span className="muted">{[e.date, e.time].filter(Boolean).join(" · ")}</span></div>
                     <div className="tl-b">
                       <span>{e.customer || "—"}</span>

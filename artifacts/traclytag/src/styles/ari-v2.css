@@ -1229,3 +1229,42 @@
 .ari-pg.v4.dsh-soon .soon-c b{font-size:14px;color:var(--navy);font-weight:650}
 .ari-pg.v4.dsh-soon .soon-c span{font-size:12.5px;color:var(--muted);line-height:1.4}
 @media (max-width:1100px){.ari-pg.v4.dsh-soon .soon-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- Customer scan: history drawer v4 (2026-12-09, only .cs-drw.drw4) ---------- */
+.ari-pg.cs-drw.drw4{padding:0}
+.ari-pg.cs-drw.drw4 .drw-h{padding:22px 56px 18px 24px;background:#F7F9FC;border-bottom:1px solid #E3E8EF}
+.ari-pg.cs-drw.drw4 .drw-eb{display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.ari-pg.cs-drw.drw4 .drw-eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.ari-pg.cs-drw.drw4 .drw-h h3{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.ari-pg.cs-drw.drw4 .drw-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;font-size:13px;color:var(--body)}
+.ari-pg.cs-drw.drw4 .drw-qr{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid #E3E8EF;border-radius:8px;background:#fff;font-size:11.5px;font-weight:600;color:var(--muted)}
+.ari-pg.cs-drw.drw4 .drw-qr .mono{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--navy);letter-spacing:.02em}
+.ari-pg.cs-drw.drw4 .drw-pr{font-weight:500;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ari-pg.cs-drw.drw4 .drw-k{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;padding:16px 24px 0}
+.ari-pg.cs-drw.drw4 .drw-k>div{display:grid;align-content:start;gap:2px;padding:12px 14px;border:1px solid #E3E8EF;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(7,26,56,.03);min-width:0}
+.ari-pg.cs-drw.drw4 .drw-k>div>span:first-child{font-size:12px;color:var(--muted)}
+.ari-pg.cs-drw.drw4 .drw-k b{font-size:22px;font-weight:700;line-height:1.2;color:var(--navy);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ari-pg.cs-drw.drw4 .drw-k>div.bad b{color:#B42318}
+.ari-pg.cs-drw.drw4 .drw-k .cnt2{margin-top:2px}
+.ari-pg.cs-drw.drw4 .drw-k .cnt2 em{white-space:nowrap}
+.ari-pg.cs-drw.drw4 .note.bad2{margin:12px 24px 0;border-radius:12px;font-size:12.5px}
+.ari-pg.cs-drw.drw4 .drw-n{margin:12px 24px 0;font-size:12px;color:var(--muted)}
+.ari-pg.cs-drw.drw4 .tl{padding:18px 24px 24px}
+.ari-pg.cs-drw.drw4 .tl li{gap:12px;padding-bottom:12px}
+.ari-pg.cs-drw.drw4 .tl li:not(:last-child)::before{left:15px;top:32px;bottom:2px;background:#E3E8EF}
+.ari-pg.cs-drw.drw4 .tl .dot{width:32px;height:32px;margin-top:6px;border:1px solid #F3D9A8}
+.ari-pg.cs-drw.drw4 .tl li.one .dot{border-color:#BFE6CF}
+.ari-pg.cs-drw.drw4 .tl li.sus .dot{border-color:#F5C6C0}
+.ari-pg.cs-drw.drw4 .tl .dot svg{width:15px;height:15px}
+.ari-pg.cs-drw.drw4 .tl .tl-c{min-width:0;padding:12px 14px;border:1px solid #E3E8EF;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(7,26,56,.03)}
+.ari-pg.cs-drw.drw4 .tl-h{align-items:baseline;font-size:13.5px}
+.ari-pg.cs-drw.drw4 .tl-h b{font-weight:650}
+.ari-pg.cs-drw.drw4 .tl-h .muted{flex:none;font-size:12px;font-variant-numeric:tabular-nums}
+.ari-pg.cs-drw.drw4 .tl-b{gap:4px 14px;margin-top:8px;padding-top:8px;border-top:1px solid #EEF1F5;font-size:12.5px}
+.ari-pg.cs-drw.drw4 .tl-b span:first-child{font-weight:500;color:var(--ink)}
+.ari-pg.cs-drw.drw4 .tl-b .mono{font-family:var(--mono);font-size:12px}
+/* Close button (shadcn Sheet's own, first child): 34px light square, teal ring only for keyboard focus, never clipped */
+.ari-pg.cs-drw.drw4>button:first-child{top:18px;right:18px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #E3E8EF;border-radius:10px;background:#fff;color:var(--body);opacity:1;box-shadow:none}
+.ari-pg.cs-drw.drw4>button:first-child:hover{background:#F2F5F9;color:var(--navy)}
+.ari-pg.cs-drw.drw4>button:first-child:focus{outline:none;box-shadow:none;--tw-ring-shadow:0 0 #0000;--tw-ring-offset-shadow:0 0 #0000}
+.ari-pg.cs-drw.drw4>button:first-child:focus-visible{border-color:var(--teal);box-shadow:0 0 0 3px rgba(7,159,157,.18)}
