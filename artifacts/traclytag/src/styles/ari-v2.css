@@ -1380,3 +1380,21 @@
  .ari-pg.v4.dsh .dring,.ari-pg.v4.dsh .dring svg{width:124px;height:124px}
 }
 .ari-pg.v4.dsh .dtbl td{padding-top:9px;padding-bottom:9px}
+/* Dashboard v4: scans over time, top cities (treemap), top products, gap fixes */
+.ari-pg.v4.dsh .dtree{display:flex;flex-wrap:wrap;gap:8px}
+.ari-pg.v4.dsh .dtl{min-width:120px;min-height:74px;padding:12px 14px;border:0;border-radius:12px;background:#E6F2F1;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;transition:background .15s}
+.ari-pg.v4.dsh .dtl b{font-size:14px;color:var(--navy);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ari-pg.v4.dsh .dtl span{font-size:12px;color:var(--body)}
+.ari-pg.v4.dsh .dtl:hover{background:#D3E8E6}
+.ari-pg.v4.dsh .dtl.first{background:#056B69}
+.ari-pg.v4.dsh .dtl.first b,.ari-pg.v4.dsh .dtl.first span{color:#fff}
+.ari-pg.v4.dsh .dtl.first:hover{background:#045957}
+.ari-pg.v4.dsh .dtop{display:grid;gap:12px}
+.ari-pg.v4.dsh .dtop>div{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:12px;align-items:center;font-size:13.5px;color:var(--ink)}
+.ari-pg.v4.dsh .dtop>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ari-pg.v4.dsh .dcard{display:flex;flex-direction:column}
+.ari-pg.v4.dsh .dcard>.dprog{flex:1}
+.ari-pg.v4.dsh .dleg{max-width:480px}
+.ari-pg.v4.dsh .dtbl td{height:48px}
+.ari-pg.v4.dsh .dsc.big{align-content:start}
+.ari-pg.v4.dsh .dsub{margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line2);font-size:12.5px;font-weight:650;color:var(--muted)}

@@ -152,6 +152,41 @@ function computeFromScans(rows: ScanRow[], f: Filters): { insights: Insights; ci
   return { insights: { codesScanned, repeatedCodes: repeated, suspiciousCodes: suspicious, multiCityCodes: multiCity, totalScans }, cities };
 }
 
+/* scans per day, top cities / products / batches, counted in the browser from the same scan rows (real data only) */
+interface Extras { series: TrendPoint[]; cities: { name: string; n: number }[]; products: { name: string; n: number }[]; batches: { name: string; n: number }[] }
+function computeExtras(rows: ScanRow[], f: Filters): Extras {
+  const day = new Map<string, number>(), cit = new Map<string, number>(), prd = new Map<string, number>(), bat = new Map<string, number>();
+  let maxIso = "";
+  rows.forEach((r) => {
+    if (f.productName && r.product !== f.productName) return;
+    if (f.batchNumber && r.batch !== f.batchNumber) return;
+    const all: ScanEvent[] = r.events && r.events.length > 0 ? r.events : [{ city: r.city, date: r.scanDate }];
+    for (const e of all) {
+      if (f.city && cityKey(e.city) !== cityKey(f.city)) continue;
+      const iso = scanIso(e.date);
+      if (f.from && (!iso || iso < f.from)) continue;
+      if (f.to && (!iso || iso > f.to)) continue;
+      if (iso) { day.set(iso, (day.get(iso) || 0) + 1); if (iso > maxIso) maxIso = iso; }
+      const c = cityLabel(e.city); cit.set(c, (cit.get(c) || 0) + 1);
+      if (r.product) prd.set(r.product, (prd.get(r.product) || 0) + 1);
+      if (r.batch) bat.set(r.batch, (bat.get(r.batch) || 0) + 1);
+    }
+  });
+  const series: TrendPoint[] = [];
+  if (maxIso) {
+    const end = new Date((f.to || maxIso) + "T00:00:00");
+    const start = f.from ? new Date(f.from + "T00:00:00") : new Date(end.getFullYear(), end.getMonth(), end.getDate() - 29);
+    const days = Math.min(90, Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1));
+    const s0 = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days + 1);
+    for (let i = 0; i < days; i++) {
+      const d = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + i);
+      series.push({ date: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }), scans: day.get(toIso(d)) || 0 });
+    }
+  }
+  const top = (m: Map<string, number>, n: number) => [...m.entries()].map(([name, c]) => ({ name, n: c })).sort((a, b) => b.n - a.n).slice(0, n);
+  return { series, cities: top(cit, 10), products: top(prd, 6), batches: top(bat, 6) };
+}
+
 /* ---------- small pieces ---------- */
 function Card({ title, sub, aside, children, className }: { title: string; sub?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -292,6 +327,11 @@ export default function DashboardV4() {
 
   const computed = useMemo(
     () => (scanRows ? computeFromScans(scanRows, { from: range.from, to: range.to, productName, batchNumber, city }) : null),
+    [scanRows, range.from, range.to, productName, batchNumber, city],
+  );
+
+  const extras = useMemo(
+    () => (scanRows ? computeExtras(scanRows, { from: range.from, to: range.to, productName, batchNumber, city }) : null),
     [scanRows, range.from, range.to, productName, batchNumber, city],
   );
 
@@ -589,6 +629,45 @@ export default function DashboardV4() {
             </Card>
           )}
         </div>}
+
+        {/* scans over time + top cities / products (counted in the browser from real scans) */}
+        {showScanMix && !scansLoading && extras && insights && insights.codesScanned > 0 && (
+          <>
+            {!trendScans && extras.series.length > 1 && (
+              <div className="dgrid"><Card title="Scans over time" sub="Customer scans per day"><Trend points={extras.series} k="scans" label="scans in this period" /></Card></div>
+            )}
+            <div className={cn("dgrid", extras.products.length > 0 && "two")}>
+              <Card title="Top cities" sub="Bigger box, more scans">
+                <div className="dtree">
+                  {extras.cities.map((c, i) => (
+                    <button type="button" key={c.name} className={cn("dtl", i === 0 && "first")} style={{ flexGrow: Math.max(1, c.n), flexBasis: `${Math.max(16, Math.round((c.n / extras.cities[0].n) * 44))}%` }} onClick={() => { setCity(c.name); setPage(1); }} title={`Show only ${titleCase(c.name)}`}>
+                      <b>{titleCase(c.name)}</b><span>{nfmt.format(c.n)} scans</span>
+                    </button>
+                  ))}
+                </div>
+              </Card>
+              {extras.products.length > 0 && (
+                <Card title="Top products and batches" sub="By customer scans">
+                  <div className="dtop">
+                    {extras.products.map((p) => (
+                      <div key={"p" + p.name}><span title={p.name}>{p.name}</span><div className="dbar"><span><i style={{ width: `${Math.max(3, (p.n / extras.products[0].n) * 100)}%` }} /></span><em>{nfmt.format(p.n)}</em></div></div>
+                    ))}
+                  </div>
+                  {extras.batches.length > 0 && (
+                    <>
+                      <p className="dsub">Batches</p>
+                      <div className="dtop">
+                        {extras.batches.map((b) => (
+                          <div key={"b" + b.name}><span title={b.name}>{b.name}</span><div className="dbar"><span><i style={{ width: `${Math.max(3, (b.n / extras.batches[0].n) * 100)}%` }} /></span><em>{nfmt.format(b.n)}</em></div></div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </Card>
+              )}
+            </div>
+          </>
+        )}
 
         {/* scan locations */}
         {has("customer_scan") && (cityStats !== null || scansLoading) && (

@@ -495,6 +495,8 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
 - **Screens:** mini laptop (1024) to wide monitor (1900+, content up to 1560px, centred). Needs attention, Platform and Shortcuts tiles wrap by width instead of fixed 3 / 2 columns; header controls wrap; filter dropdowns shrink; 768px-high screens use tighter spacing.
 - Not browser-checked yet; typecheck passes. Test: log in as Super Master, Admin, Manager and Operator (and a user with only a few modules ticked) at 1024, 1366, 1920 and check there is no gap or empty card.
 
+- **New sections (2026-12-08, real data only, no backend change):** Scans over time (per day), Top cities (box size = scans; click filters to that city), Top products and batches. All counted in the browser from the same `GET /api/codes/scans` rows; hidden when there are no scans. Scans over time is replaced by the server `trend` when the backend sends it. Scan locations rows are shorter. India map is not used (boundary issue); a state tile-map can come when the backend sends `state`.
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -1021,3 +1023,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-08 | (see git log) | No popups for Edit / forms (scope exception 14): Users Edit page `/users/:id/edit`, Companies DNS instructions inside the Edit company page, System reset page `/system/reset` |
 | 2026-12-08 | (see git log) | Switch and module names in plain words: Settings switches reworded as "Show …" (On = shown, same saved values) with On / Off word; module boxes show a one-line meaning and sidebar names |
 | 2026-12-08 | (see git log) | Dashboard v4: layout hardening (role / module safe grids, mini laptop to wide monitor) |
+| 2026-12-08 | (see git log) | Dashboard v4: Scans over time, Top cities, Top products and batches (browser-counted from real scans) |
