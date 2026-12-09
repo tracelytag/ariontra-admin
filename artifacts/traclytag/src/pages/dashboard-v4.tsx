@@ -8,6 +8,7 @@ import {
 import { useGetCurrentUser, useListProducts, useListBatches, useListCompanies } from "@workspace/api-client-react";
 import { ComboBox, SelectMenu, DateField, toIso } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { IndiaMap, hasCityOnMap } from "@/components/ari/IndiaMap";
 
 /*
  * UI redesign (see UI-REDESIGN.md, Dashboard). This page replaces pages/dashboard.tsx on the /dashboard route
@@ -42,7 +43,35 @@ interface Summary {
   scansByCityDetailed?: { city: string; state?: string; scans: number; codesScanned: number; repeatedCodes: number; suspiciousCodes: number }[];
   trend?: TrendPoint[];
   platform?: { newCompanies30d?: number; inactiveCompanies?: number; companiesWithoutCodes?: number };
+  /* optional, backend to add later (see UI-REDESIGN.md section 4): hidden until the server sends them */
+  companyStats?: CompanyStat[];
+  batchStats?: BatchStat[];
 }
+interface CompanyStat { name: string; generated: number; verified: number; rejected: number }
+interface BatchStat { productName: string; batchNumber: string; printed: number; machineVerified: number; machineRejected: number }
+
+/*
+ * SAMPLE DATA, PREVIEW ONLY. Shown only when the page is opened as /dashboard?preview=1, and always with a "Sample data" tag,
+ * so the owner can see the Production sections before the backend sends companyStats / batchStats.
+ * Normal users never see it. Remove SAMPLE_* and PREVIEW when the backend fields exist.
+ */
+const PREVIEW = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1";
+const SAMPLE_COMPANIES: CompanyStat[] = [
+  { name: "Glow Labs Pvt Ltd", generated: 182000, verified: 164300, rejected: 3100 },
+  { name: "Herbal Roots India", generated: 121500, verified: 99800, rejected: 4200 },
+  { name: "Aqua Pure Beverages", generated: 96400, verified: 90100, rejected: 650 },
+  { name: "Sunrise Foods", generated: 52300, verified: 31200, rejected: 2750 },
+  { name: "Vita Care Pharma", generated: 30100, verified: 29400, rejected: 120 },
+];
+const SAMPLE_BATCHES: BatchStat[] = [
+  { productName: "Aqua Glow Serum", batchNumber: "B-2611", printed: 60000, machineVerified: 58700, machineRejected: 1300 },
+  { productName: "Aqua Glow Serum", batchNumber: "B-2610", printed: 45000, machineVerified: 44100, machineRejected: 900 },
+  { productName: "Vitamin C Cream", batchNumber: "B-2609", printed: 38000, machineVerified: 35900, machineRejected: 2100 },
+  { productName: "Vitamin C Cream", batchNumber: "B-2608", printed: 30000, machineVerified: 29800, machineRejected: 200 },
+  { productName: "Herbal Shampoo", batchNumber: "B-2607", printed: 52000, machineVerified: 49400, machineRejected: 2600 },
+  { productName: "Herbal Shampoo", batchNumber: "B-2606", printed: 41000, machineVerified: 40500, machineRejected: 500 },
+  { productName: "Aloe Face Wash", batchNumber: "B-2605", printed: 27000, machineVerified: 26100, machineRejected: 900 },
+];
 
 const ROLE_NAME: Record<string, string> = { super_master: "Super Master", master: "Master", admin: "Admin", client_admin: "Manager", operator: "Operator" };
 
@@ -197,6 +226,44 @@ function Card({ title, sub, aside, children, className }: { title: string; sub?:
       </div>
       {children}
     </section>
+  );
+}
+
+function Stack3({ a, b, total }: { a: number; b: number; total: number }) {
+  const rest = Math.max(0, total - a - b);
+  const w = (n: number) => `${total > 0 ? (n / total) * 100 : 0}%`;
+  return (
+    <div className="dstack sm" role="img" aria-label={`${pct(a, total)} percent verified, ${pct(b, total)} percent rejected`}>
+      {a > 0 && <i style={{ width: w(a), background: "#056B69" }} />}
+      {b > 0 && <i style={{ width: w(b), background: "#C2410C" }} />}
+      {rest > 0 && <i style={{ width: w(rest), background: "#D5DCE8" }} />}
+    </div>
+  );
+}
+
+function MiniTotals({ items }: { items: { label: string; value: string; tone?: "ok" | "bad" }[] }) {
+  return (
+    <div className="dmt">
+      {items.map((i) => <div key={i.label} className={i.tone}><span>{i.label}</span><b>{i.value}</b></div>)}
+    </div>
+  );
+}
+
+function Pager({ page, pages, total, noun, per, onPage }: { page: number; pages: number; total: number; noun: string; per: number; onPage: (n: number) => void }) {
+  if (total === 0) return null;
+  return (
+    <div className="pgr">
+      <span>Showing <b>{(page - 1) * per + 1}–{Math.min(total, page * per)}</b> of <b>{nfmt.format(total)}</b> {noun}</span>
+      {pages > 1 && (
+        <div className="pgb">
+          <button type="button" className="pgn" disabled={page === 1} onClick={() => onPage(page - 1)} title="Previous"><ChevronLeft /></button>
+          {pageList(pages, page).map((n, i) => n === "…" ? <span key={`e${i}`} className="pge">…</span> : (
+            <button type="button" key={n} className={cn("pgn", n === page && "on")} onClick={() => onPage(n)} aria-current={n === page ? "page" : undefined}>{n}</button>
+          ))}
+          <button type="button" className="pgn" disabled={page === pages} onClick={() => onPage(page + 1)} title="Next"><ChevronRight /></button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -370,6 +437,8 @@ export default function DashboardV4() {
   const [sortKey, setSortKey] = useState<"city" | "scans" | "codesScanned" | "repeatedCodes" | "suspiciousCodes">("scans");
   const [sortDir, setSortDir] = useState<1 | -1>(-1);
   const [page, setPage] = useState(1);
+  const [coPage, setCoPage] = useState(1);
+  const [baPage, setBaPage] = useState(1);
   const toggleSort = (k: typeof sortKey) => {
     if (sortKey === k) setSortDir((d) => (d === 1 ? -1 : 1));
     else { setSortKey(k); setSortDir(k === "city" ? 1 : -1); }
@@ -456,6 +525,18 @@ export default function DashboardV4() {
   ].filter(Boolean) as { k: string; label: string; to: string; icon: ReactNode }[];
   const showSide = isMaster || shortcuts.length > 0;
   const bottomCount = (showRecent ? 1 : 0) + (showSide ? 1 : 0);
+  /* Production sections: real data when the server sends it, sample data only in ?preview=1 */
+  const companyReal = summary?.companyStats && summary.companyStats.length > 0 ? summary.companyStats : null;
+  const batchReal = summary?.batchStats && summary.batchStats.length > 0 ? summary.batchStats : null;
+  const companyRows = isMaster ? (companyReal ?? (PREVIEW ? SAMPLE_COMPANIES : null)) : null;
+  const batchRows = has("batches") || has("generate_codes") || isMaster ? (batchReal ?? (PREVIEW ? SAMPLE_BATCHES : null)) : null;
+  const companySample = !!companyRows && !companyReal;
+  const batchSample = !!batchRows && !batchReal;
+  const CO_PER = 6, BA_PER = 6;
+  const coPages = Math.max(1, Math.ceil((companyRows?.length || 0) / CO_PER)), coCur = Math.min(coPage, coPages);
+  const baPages = Math.max(1, Math.ceil((batchRows?.length || 0) / BA_PER)), baCur = Math.min(baPage, baPages);
+  const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((t, x) => t + f(x), 0);
+  const unmapped = cityStats ? cityStats.filter((c) => !hasCityOnMap(c.city)).length : 0;
 
   const SortTh = ({ k, label, cls }: { k: typeof sortKey; label: string; cls?: string }) => (
     <th className={cn(cls, sortKey === k && "sorted")} aria-sort={sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : "none"}>
@@ -637,6 +718,18 @@ export default function DashboardV4() {
               <div className="dgrid"><Card title="Scans over time" sub="Customer scans per day"><Trend points={extras.series} k="scans" label="scans in this period" /></Card></div>
             )}
             <div className={cn("dgrid", extras.products.length > 0 && "two")}>
+              <Card title="Scan map" sub="Bigger circle, more scans. Click a city to filter">
+                <div className="dmap">
+                  <IndiaMap points={(cityStats || []).map((c) => ({ city: c.city, scans: c.scans }))} onPick={(c) => { setCity(c); setPage(1); }} />
+                  <ol className="dmap-l">
+                    {extras.cities.slice(0, 6).map((c, i) => (
+                      <li key={c.name}><em>{i + 1}</em><span title={c.name}>{titleCase(c.name)}</span><b>{nfmt.format(c.n)}</b></li>
+                    ))}
+                    {unmapped > 0 && <li className="note">{unmapped} {unmapped === 1 ? "city is" : "cities are"} not on the map. See the table below.</li>}
+                  </ol>
+                </div>
+              </Card>
+              {/* Top cities treemap, replaced by the Scan map above (kept so it can come back)
               <Card title="Top cities" sub="Bigger box, more scans">
                 <div className="dtree">
                   {extras.cities.map((c, i) => (
@@ -646,6 +739,7 @@ export default function DashboardV4() {
                   ))}
                 </div>
               </Card>
+              */}
               {extras.products.length > 0 && (
                 <Card title="Top products and batches" sub="By customer scans">
                   <div className="dtop">
@@ -667,6 +761,68 @@ export default function DashboardV4() {
               )}
             </div>
           </>
+        )}
+
+        {/* production: codes by company (Master) and printing / machine checks by batch. Real data when the server sends it. */}
+        {companyRows && (
+          <Card className="dprod" title="Codes by company" sub="Generated, verified and rejected codes for each company"
+            aside={companySample ? <span className="chip-n smp">Sample data</span> : undefined}>
+            <MiniTotals items={[
+              { label: "Generated", value: nfmt.format(sum(companyRows, (c) => c.generated)) },
+              { label: "Verified", value: nfmt.format(sum(companyRows, (c) => c.verified)), tone: "ok" },
+              { label: "Rejected", value: nfmt.format(sum(companyRows, (c) => c.rejected)), tone: "bad" },
+              { label: "Verified share", value: `${pct(sum(companyRows, (c) => c.verified), sum(companyRows, (c) => c.generated))}%` },
+            ]} />
+            <div className="tw3">
+              <table className="tbl tbl3 dtbl">
+                <colgroup><col style={{ width: "30%" }} /><col style={{ width: "14%" }} /><col style={{ width: "14%" }} /><col style={{ width: "13%" }} /><col style={{ width: "29%" }} /></colgroup>
+                <thead><tr><th>Company</th><th className="r">Generated</th><th className="r">Verified</th><th className="r">Rejected</th><th>Verified, rejected, waiting</th></tr></thead>
+                <tbody>
+                  {companyRows.slice((coCur - 1) * CO_PER, coCur * CO_PER).map((c) => (
+                    <tr key={c.name}>
+                      <td><b className="dcn" title={c.name}>{c.name}</b></td>
+                      <td className="r dnum">{nfmt.format(c.generated)}</td>
+                      <td className="r dnum">{nfmt.format(c.verified)}</td>
+                      <td className="r dnum">{c.rejected > 0 ? <span className="gchip bd">{nfmt.format(c.rejected)}</span> : <span className="muted">0</span>}</td>
+                      <td><div className="dbar"><Stack3 a={c.verified} b={c.rejected} total={c.generated} /><em>{pct(c.verified, c.generated)}%</em></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={coCur} pages={coPages} total={companyRows.length} noun={companyRows.length === 1 ? "company" : "companies"} per={CO_PER} onPage={setCoPage} />
+          </Card>
+        )}
+
+        {batchRows && (
+          <Card className="dprod" title="Batches: printed and machine checks" sub="For each product batch: codes printed, and how many the machine verified or rejected"
+            aside={batchSample ? <span className="chip-n smp">Sample data</span> : undefined}>
+            <MiniTotals items={[
+              { label: "Printed", value: nfmt.format(sum(batchRows, (b) => b.printed)) },
+              { label: "Machine verified", value: nfmt.format(sum(batchRows, (b) => b.machineVerified)), tone: "ok" },
+              { label: "Machine rejected", value: nfmt.format(sum(batchRows, (b) => b.machineRejected)), tone: "bad" },
+              { label: "Reject rate", value: `${(sum(batchRows, (b) => b.printed) > 0 ? (sum(batchRows, (b) => b.machineRejected) / sum(batchRows, (b) => b.printed)) * 100 : 0).toFixed(1)}%` },
+            ]} />
+            <div className="tw3">
+              <table className="tbl tbl3 dtbl">
+                <colgroup><col style={{ width: "24%" }} /><col style={{ width: "12%" }} /><col style={{ width: "13%" }} /><col style={{ width: "15%" }} /><col style={{ width: "15%" }} /><col style={{ width: "21%" }} /></colgroup>
+                <thead><tr><th>Product</th><th>Batch</th><th className="r">Printed</th><th className="r">Machine verified</th><th className="r">Machine rejected</th><th>Verified, rejected, waiting</th></tr></thead>
+                <tbody>
+                  {batchRows.slice((baCur - 1) * BA_PER, baCur * BA_PER).map((b) => (
+                    <tr key={b.productName + b.batchNumber}>
+                      <td><b className="dcn" title={b.productName}>{b.productName}</b></td>
+                      <td className="mono-s">{b.batchNumber}</td>
+                      <td className="r dnum">{nfmt.format(b.printed)}</td>
+                      <td className="r dnum">{nfmt.format(b.machineVerified)}</td>
+                      <td className="r dnum">{b.machineRejected > 0 ? <span className="gchip bd">{nfmt.format(b.machineRejected)}</span> : <span className="muted">0</span>}</td>
+                      <td><div className="dbar"><Stack3 a={b.machineVerified} b={b.machineRejected} total={b.printed} /><em>{pct(b.machineVerified, b.printed)}%</em></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={baCur} pages={baPages} total={batchRows.length} noun={batchRows.length === 1 ? "batch" : "batches"} per={BA_PER} onPage={setBaPage} />
+          </Card>
         )}
 
         {/* scan locations */}

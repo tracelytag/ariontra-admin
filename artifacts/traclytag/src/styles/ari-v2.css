@@ -1398,3 +1398,29 @@
 .ari-pg.v4.dsh .dtbl td{height:48px}
 .ari-pg.v4.dsh .dsc.big{align-content:start}
 .ari-pg.v4.dsh .dsub{margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line2);font-size:12.5px;font-weight:650;color:var(--muted)}
+/* Dashboard v4: India map, production sections */
+.ari-pg.v4.dsh .dmap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:center}
+.ari-pg.v4.dsh .imap{width:100%;height:auto;max-height:520px;display:block}
+.ari-pg.v4.dsh .imap-land{fill:#EDF2F6;stroke:#C5D0DC;stroke-width:1;stroke-linejoin:round}
+.ari-pg.v4.dsh .imap-c{fill:rgba(5,107,105,.38);stroke:#056B69;stroke-width:1.2}
+.ari-pg.v4.dsh .imap-c.hot{fill:rgba(5,107,105,.62)}
+.ari-pg.v4.dsh .imap-b.lk{cursor:pointer}
+.ari-pg.v4.dsh .imap-b.lk:hover .imap-c{fill:rgba(5,107,105,.8)}
+.ari-pg.v4.dsh .imap-t{font-size:19px;font-weight:600;fill:#071A38;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.ari-pg.v4.dsh .dmap-l{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ari-pg.v4.dsh .dmap-l li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line2);font-size:13.5px;color:var(--ink)}
+.ari-pg.v4.dsh .dmap-l li:first-child{border-top:0}
+.ari-pg.v4.dsh .dmap-l em{font-style:normal;font-size:12px;color:var(--muted)}
+.ari-pg.v4.dsh .dmap-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--navy)}
+.ari-pg.v4.dsh .dmap-l b{font-variant-numeric:tabular-nums;color:var(--navy);font-weight:650}
+.ari-pg.v4.dsh .dmap-l li.note{display:block;border-top:0;padding-top:10px;font-size:12px;color:var(--muted)}
+.ari-pg.v4.dsh .dcard.dprod{margin-top:18px}
+.ari-pg.v4.dsh .chip-n.smp{background:#FFF3DC;color:#B45309}
+.ari-pg.v4.dsh .dmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.ari-pg.v4.dsh .dmt>div{padding:11px 14px;border-radius:12px;background:#F5F7FB}
+.ari-pg.v4.dsh .dmt span{display:block;font-size:12px;color:var(--muted)}
+.ari-pg.v4.dsh .dmt b{display:block;margin-top:2px;font-size:20px;color:var(--navy);font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ari-pg.v4.dsh .dmt .ok b{color:#056B69}
+.ari-pg.v4.dsh .dmt .bad b{color:#C2410C}
+.ari-pg.v4.dsh .dstack.sm{flex:1;height:8px}
+@media (max-width:1100px){.ari-pg.v4.dsh .dmap{grid-template-columns:1fr}}
