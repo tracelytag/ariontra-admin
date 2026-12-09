@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
   RefreshCw, Package, Layers, QrCode, ScanLine, Building2, Search, ChevronLeft, ChevronRight, RotateCcw, MapPin,
-  AlertTriangle, CheckCircle2, ArrowRight, ArrowUp, ArrowDown, Info, Plus, Mail, Check, Users as UsersIcon, Clock,
+  AlertTriangle, CheckCircle2, ArrowRight, ArrowUp, ArrowDown, Info, Plus, Mail, Check, Users as UsersIcon, Clock, Lightbulb, Building,
 } from "lucide-react";
 import { useGetCurrentUser, useListProducts, useListBatches, useListCompanies } from "@workspace/api-client-react";
 import { ComboBox, SelectMenu, DateField, toIso } from "@/components/ari/pickers";
@@ -45,8 +45,10 @@ interface Summary {
   platform?: { newCompanies30d?: number; inactiveCompanies?: number; companiesWithoutCodes?: number };
   /* optional, backend to add later (see UI-REDESIGN.md section 4): hidden until the server sends them */
   companyStats?: CompanyStat[];
+  locationStats?: LocationStat[];
   batchStats?: BatchStat[];
 }
+interface LocationStat { locationName: string; locationType?: string; codes: number; mapped: number; unmapped: number }
 interface CompanyStat { name: string; generated: number; verified: number; rejected: number }
 interface BatchStat { productName: string; batchNumber: string; printed: number; machineVerified: number; machineRejected: number }
 
@@ -62,6 +64,14 @@ const SAMPLE_COMPANIES: CompanyStat[] = [
   { name: "Aqua Pure Beverages", generated: 96400, verified: 90100, rejected: 650 },
   { name: "Sunrise Foods", generated: 52300, verified: 31200, rejected: 2750 },
   { name: "Vita Care Pharma", generated: 30100, verified: 29400, rejected: 120 },
+];
+const SAMPLE_LOCATIONS: LocationStat[] = [
+  { locationName: "Plant 1, Pune", locationType: "Factory", codes: 148000, mapped: 131000, unmapped: 17000 },
+  { locationName: "Plant 2, Ahmedabad", locationType: "Factory", codes: 96000, mapped: 90500, unmapped: 5500 },
+  { locationName: "Central warehouse, Bhiwandi", locationType: "Warehouse", codes: 121000, mapped: 88000, unmapped: 33000 },
+  { locationName: "North hub, Delhi", locationType: "Warehouse", codes: 64500, mapped: 41200, unmapped: 23300 },
+  { locationName: "South depot, Chennai", locationType: "Distributor", codes: 36800, mapped: 25400, unmapped: 11400 },
+  { locationName: "East depot, Kolkata", locationType: "Distributor", codes: 16000, mapped: 9100, unmapped: 6900 },
 ];
 const SAMPLE_BATCHES: BatchStat[] = [
   { productName: "Aqua Glow Serum", batchNumber: "B-2611", printed: 60000, machineVerified: 58700, machineRejected: 1300 },
@@ -182,24 +192,41 @@ function computeFromScans(rows: ScanRow[], f: Filters): { insights: Insights; ci
 }
 
 /* scans per day, top cities / products / batches, counted in the browser from the same scan rows (real data only) */
-interface Extras { series: TrendPoint[]; cities: { name: string; n: number }[]; products: { name: string; n: number }[]; batches: { name: string; n: number }[] }
+interface RiskRow { name: string; codes: number; repeated: number; suspicious: number; scans: number }
+interface HotCode { id: number; product: string; batch: string; scans: number; cities: number }
+interface Extras { series: TrendPoint[]; cities: { name: string; n: number }[]; products: { name: string; n: number }[]; batches: { name: string; n: number }[]; risk: RiskRow[]; hot: HotCode[] }
 function computeExtras(rows: ScanRow[], f: Filters): Extras {
   const day = new Map<string, number>(), cit = new Map<string, number>(), prd = new Map<string, number>(), bat = new Map<string, number>();
+  const rk = new Map<string, RiskRow>();
+  const hot: HotCode[] = [];
+  const dateOn = !!(f.from || f.to);
   let maxIso = "";
-  rows.forEach((r) => {
+  rows.forEach((r, idx) => {
     if (f.productName && r.product !== f.productName) return;
     if (f.batchNumber && r.batch !== f.batchNumber) return;
     const all: ScanEvent[] = r.events && r.events.length > 0 ? r.events : [{ city: r.city, date: r.scanDate }];
+    let n = 0;
+    const cs = new Set<string>();
     for (const e of all) {
       if (f.city && cityKey(e.city) !== cityKey(f.city)) continue;
       const iso = scanIso(e.date);
       if (f.from && (!iso || iso < f.from)) continue;
       if (f.to && (!iso || iso > f.to)) continue;
+      n++;
+      if (cityKey(e.city)) cs.add(cityKey(e.city));
       if (iso) { day.set(iso, (day.get(iso) || 0) + 1); if (iso > maxIso) maxIso = iso; }
       const c = cityLabel(e.city); cit.set(c, (cit.get(c) || 0) + 1);
       if (r.product) prd.set(r.product, (prd.get(r.product) || 0) + 1);
       if (r.batch) bat.set(r.batch, (bat.get(r.batch) || 0) + 1);
     }
+    if (n === 0) return;
+    const count = f.city || dateOn ? n : Math.max(r.count || 0, n);
+    const pn = r.product || "Unknown";
+    const row = rk.get(pn) || { name: pn, codes: 0, repeated: 0, suspicious: 0, scans: 0 };
+    row.codes++; row.scans += n;
+    if (count > 5) row.suspicious++; else if (count > 1) row.repeated++;
+    rk.set(pn, row);
+    if (count > 1) hot.push({ id: r.codeId ?? -idx - 1, product: pn, batch: r.batch || "", scans: count, cities: cs.size });
   });
   const series: TrendPoint[] = [];
   if (maxIso) {
@@ -213,7 +240,9 @@ function computeExtras(rows: ScanRow[], f: Filters): Extras {
     }
   }
   const top = (m: Map<string, number>, n: number) => [...m.entries()].map(([name, c]) => ({ name, n: c })).sort((a, b) => b.n - a.n).slice(0, n);
-  return { series, cities: top(cit, 10), products: top(prd, 6), batches: top(bat, 6) };
+  const risk = [...rk.values()].sort((a, b) => b.suspicious - a.suspicious || b.repeated - a.repeated || b.codes - a.codes);
+  hot.sort((a, b) => b.scans - a.scans || b.cities - a.cities);
+  return { series, cities: top(cit, 10), products: top(prd, 6), batches: top(bat, 6), risk, hot: hot.slice(0, 20) };
 }
 
 /* ---------- small pieces ---------- */
@@ -227,6 +256,13 @@ function Card({ title, sub, aside, children, className }: { title: string; sub?:
       {children}
     </section>
   );
+}
+
+function Spark({ values }: { values: number[] }) {
+  if (values.length < 2 || Math.max(...values) === 0) return null;
+  const W = 100, H = 26, max = Math.max(...values);
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 2 - (v / max) * (H - 4)}`).join(" ");
+  return <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><polyline points={pts} fill="none" stroke="#056B69" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
 function Stack3({ a, b, total }: { a: number; b: number; total: number }) {
@@ -439,6 +475,8 @@ export default function DashboardV4() {
   const [page, setPage] = useState(1);
   const [coPage, setCoPage] = useState(1);
   const [baPage, setBaPage] = useState(1);
+  const [loPage, setLoPage] = useState(1);
+  const [rkPage, setRkPage] = useState(1);
   const toggleSort = (k: typeof sortKey) => {
     if (sortKey === k) setSortDir((d) => (d === 1 ? -1 : 1));
     else { setSortKey(k); setSortDir(k === "city" ? 1 : -1); }
@@ -493,12 +531,12 @@ export default function DashboardV4() {
   const showSetup = !isMaster && !loading && !!summary && setupSteps.length > 0 && setupDone < setupSteps.length && (summary.totalCodes ?? 0) === 0;
 
   /* kpis */
-  const kpis: { label: string; value: number; note: string; icon: ReactNode; to?: string }[] = [];
+  const kpis: { label: string; value: number; note: string; icon: ReactNode; to?: string; spark?: number[] }[] = [];
   if (isMaster && has("companies")) kpis.push({ label: "Companies", value: summary?.totalCompanies ?? 0, note: "On the platform", icon: <Building2 />, to: "/companies" });
   if (has("products")) kpis.push({ label: "Products", value: summary?.totalProducts ?? 0, note: "In the catalogue", icon: <Package />, to: "/products" });
   if (has("batches")) kpis.push({ label: "Batches", value: summary?.totalBatches ?? 0, note: "Production batches", icon: <Layers />, to: "/production/batches" });
   if (has("generate_codes") || has("mapping_code") || has("batches")) kpis.push({ label: "Codes generated", value: summary?.totalCodes ?? 0, note: `${nfmt.format(summary?.totalMapped ?? 0)} mapped`, icon: <QrCode />, to: "/production/codes" });
-  if (has("customer_scan")) kpis.push({ label: "Customer scans", value: totalScans, note: insights ? `${nfmt.format(insights.codesScanned)} codes scanned` : "Verifications by customers", icon: <ScanLine />, to: "/customer-scan" });
+  if (has("customer_scan")) kpis.push({ label: "Customer scans", value: totalScans, note: insights ? `${nfmt.format(insights.codesScanned)} codes${insights.codesScanned > 0 ? ` · ${pct(insights.suspiciousCodes, insights.codesScanned)}% flagged` : " scanned"}` : "Verifications by customers", icon: <ScanLine />, to: "/customer-scan", spark: extras?.series.map((p) => p.scans ?? 0) });
   if (kpis.length === 0) kpis.push({ label: "Codes", value: summary?.totalCodes ?? 0, note: "Generated", icon: <QrCode /> });
 
   const hr = new Date().getHours();
@@ -532,6 +570,31 @@ export default function DashboardV4() {
   const batchRows = has("batches") || has("generate_codes") || isMaster ? (batchReal ?? (PREVIEW ? SAMPLE_BATCHES : null)) : null;
   const companySample = !!companyRows && !companyReal;
   const batchSample = !!batchRows && !batchReal;
+  const locReal = summary?.locationStats && summary.locationStats.length > 0 ? summary.locationStats : null;
+  const locRows = has("generate_codes") || has("batches") || isMaster ? (locReal ?? (PREVIEW ? SAMPLE_LOCATIONS : null)) : null;
+  const locSample = !!locRows && !locReal;
+  const LO_PER = 6, RK_PER = 5;
+  const loPages = Math.max(1, Math.ceil((locRows?.length || 0) / LO_PER)), loCur = Math.min(loPage, loPages);
+  const rkRows = extras?.risk || [];
+  const rkPages = Math.max(1, Math.ceil(rkRows.length / RK_PER)), rkCur = Math.min(rkPage, rkPages);
+  /* map risk per city and the one-line insight, both from real scan counts */
+  const cityRisk = (c: CityStat): 0 | 1 | 2 | undefined => {
+    if (c.codesScanned <= 0) return undefined;
+    const sus = c.suspiciousCodes / c.codesScanned, rep = c.repeatedCodes / c.codesScanned;
+    return sus >= 0.1 ? 2 : c.suspiciousCodes > 0 || rep >= 0.25 ? 1 : 0;
+  };
+  const insightText = (() => {
+    if (!showScanMix || !insights || insights.codesScanned === 0) return "";
+    const parts: string[] = [];
+    const rate = pct(insights.suspiciousCodes, insights.codesScanned);
+    parts.push(insights.suspiciousCodes > 0 ? `${rate}% of scanned codes were scanned 6 or more times (${nfmt.format(insights.suspiciousCodes)} ${insights.suspiciousCodes === 1 ? "code" : "codes"}).` : "No code has been scanned 6 or more times.");
+    const worst = [...(cityStats || [])].filter((c) => c.suspiciousCodes > 0).sort((a, b) => b.suspiciousCodes - a.suspiciousCodes)[0];
+    if (worst) parts.push(`Most suspicious scans: ${titleCase(worst.city)}.`);
+    const topC = [...(cityStats || [])].sort((a, b) => b.scans - a.scans)[0];
+    if (topC) parts.push(`Most scans: ${titleCase(topC.city)} (${nfmt.format(topC.scans)}).`);
+    if (insights.multiCityCodes > 0) parts.push(`${nfmt.format(insights.multiCityCodes)} ${insights.multiCityCodes === 1 ? "code was" : "codes were"} scanned in more than one city.`);
+    return parts.join(" ");
+  })();
   const CO_PER = 6, BA_PER = 6;
   const coPages = Math.max(1, Math.ceil((companyRows?.length || 0) / CO_PER)), coCur = Math.min(coPage, coPages);
   const baPages = Math.max(1, Math.ceil((batchRows?.length || 0) / BA_PER)), baCur = Math.min(baPage, baPages);
@@ -576,9 +639,13 @@ export default function DashboardV4() {
                 <span>{k.label}</span>
                 {loading || (k.label === "Customer scans" && scansLoading && !summary) ? <span className="sk" style={{ width: 56, height: 22 }} /> : <b>{nfmt.format(k.value)}</b>}
                 <small title={k.note}>{loading ? " " : k.note}</small>
+                {!loading && k.spark && <Spark values={k.spark} />}
               </div>
             ))}
           </section>
+          {insightText && (
+            <p className="dins"><Lightbulb aria-hidden="true" /><span><b>Insight</b> {insightText}</span></p>
+          )}
         </div>
       </header>
 
@@ -720,13 +787,21 @@ export default function DashboardV4() {
             <div className={cn("dgrid", extras.products.length > 0 && "two")}>
               <Card title="Scan map" sub="Bigger circle, more scans. Click a city to filter">
                 <div className="dmap">
-                  <IndiaMap points={(cityStats || []).map((c) => ({ city: c.city, scans: c.scans }))} onPick={(c) => { setCity(c); setPage(1); }} />
+                  <IndiaMap points={(cityStats || []).map((c) => ({ city: c.city, scans: c.scans, risk: cityRisk(c) }))} onPick={(c) => { setCity(c); setPage(1); }} />
+                  <div className="dmap-r">
+                    {detailed && (
+                      <p className="dleg2" aria-label="Circle colour shows scan risk">
+                        <span><i className="lo" />Low</span><span><i className="md" />Medium</span><span><i className="hi" />High</span>
+                        <em>Colour = how many codes in the city were scanned many times</em>
+                      </p>
+                    )}
                   <ol className="dmap-l">
                     {extras.cities.slice(0, 6).map((c, i) => (
                       <li key={c.name}><em>{i + 1}</em><span title={c.name}>{titleCase(c.name)}</span><b>{nfmt.format(c.n)}</b></li>
                     ))}
                     {unmapped > 0 && <li className="note">{unmapped} {unmapped === 1 ? "city is" : "cities are"} not on the map. See the table below.</li>}
                   </ol>
+                  </div>
                 </div>
               </Card>
               {/* Top cities treemap, replaced by the Scan map above (kept so it can come back)
@@ -761,6 +836,81 @@ export default function DashboardV4() {
               )}
             </div>
           </>
+        )}
+
+        {/* product-wise risk and most scanned codes (counted in the browser from real scans) */}
+        {showScanMix && !scansLoading && extras && insights && insights.codesScanned > 0 && (
+          <div className={cn("dgrid", extras.hot.length > 0 && "two")}>
+            <Card className="drisk" title="Product-wise risk" sub="Codes scanned many times, by product"
+              aside={<span className="chip-n">{nfmt.format(rkRows.length)} {rkRows.length === 1 ? "product" : "products"}</span>}>
+              <div className="tw3">
+                <table className="tbl tbl3 dtbl">
+                  <colgroup><col style={{ width: "34%" }} /><col style={{ width: "16%" }} /><col style={{ width: "16%" }} /><col style={{ width: "16%" }} /><col style={{ width: "18%" }} /></colgroup>
+                  <thead><tr><th>Product</th><th className="r">Codes</th><th className="r">2 to 5</th><th className="r">6+</th><th className="r">Risk</th></tr></thead>
+                  <tbody>
+                    {rkRows.slice((rkCur - 1) * RK_PER, rkCur * RK_PER).map((r) => {
+                      const lvl = r.suspicious / r.codes >= 0.1 ? "High" : r.suspicious > 0 || r.repeated / r.codes >= 0.25 ? "Medium" : "Low";
+                      return (
+                        <tr key={r.name}>
+                          <td><b className="dcn" title={r.name}>{r.name}</b></td>
+                          <td className="r dnum">{nfmt.format(r.codes)}</td>
+                          <td className="r dnum">{r.repeated > 0 ? <span className="gchip wa">{nfmt.format(r.repeated)}</span> : <span className="muted">0</span>}</td>
+                          <td className="r dnum">{r.suspicious > 0 ? <span className="gchip bd">{nfmt.format(r.suspicious)}</span> : <span className="muted">0</span>}</td>
+                          <td className="r"><span className={cn("gchip", lvl === "High" ? "bd" : lvl === "Medium" ? "wa" : "gs")}>{lvl}</span></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <Pager page={rkCur} pages={rkPages} total={rkRows.length} noun={rkRows.length === 1 ? "product" : "products"} per={RK_PER} onPage={setRkPage} />
+            </Card>
+            {extras.hot.length > 0 && (
+              <Card title="Most scanned codes" sub="Codes that customers scanned more than once"
+                aside={<button type="button" className="dlink" onClick={() => go("/customer-scan")}>Customer scan <ArrowRight /></button>}>
+                <ul className="dact">
+                  {extras.hot.slice(0, 6).map((h) => (
+                    <li key={h.id}>
+                      <i aria-hidden="true" className={h.scans > 5 ? "bad" : "warn"}><AlertTriangle /></i>
+                      <div><b title={h.product}>{h.product}</b><span>{h.batch ? `Batch ${h.batch} · ` : ""}{nfmt.format(h.scans)} scans{h.cities > 1 ? ` in ${h.cities} cities` : ""}</span></div>
+                      <div className="r"><span className={cn("gchip", h.scans > 5 ? "bd" : "wa")}>{h.scans > 5 ? "High" : "Medium"}</span></div>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* codes by location (needs locationStats from the backend; sample only in ?preview=1) */}
+        {locRows && (
+          <Card className="dprod" title="Codes by location" sub="Where the codes are right now: factories, warehouses and depots"
+            aside={locSample ? <span className="chip-n smp">Sample data</span> : undefined}>
+            <MiniTotals items={[
+              { label: "Locations", value: nfmt.format(locRows.length) },
+              { label: "Codes", value: nfmt.format(sum(locRows, (l) => l.codes)) },
+              { label: "Mapped", value: nfmt.format(sum(locRows, (l) => l.mapped)), tone: "ok" },
+              { label: "Not mapped yet", value: nfmt.format(sum(locRows, (l) => l.unmapped)) },
+            ]} />
+            <div className="tw3">
+              <table className="tbl tbl3 dtbl">
+                <colgroup><col style={{ width: "34%" }} /><col style={{ width: "14%" }} /><col style={{ width: "13%" }} /><col style={{ width: "13%" }} /><col style={{ width: "26%" }} /></colgroup>
+                <thead><tr><th>Location</th><th>Type</th><th className="r">Codes</th><th className="r">Not mapped</th><th>Mapped share</th></tr></thead>
+                <tbody>
+                  {locRows.slice((loCur - 1) * LO_PER, loCur * LO_PER).map((l) => (
+                    <tr key={l.locationName}>
+                      <td><b className="dcn" title={l.locationName}><Building className="dloci" />{l.locationName}</b></td>
+                      <td>{l.locationType ? <span className="gchip no">{l.locationType}</span> : <span className="muted">-</span>}</td>
+                      <td className="r dnum">{nfmt.format(l.codes)}</td>
+                      <td className="r dnum">{nfmt.format(l.unmapped)}</td>
+                      <td><div className="dbar"><Stack3 a={l.mapped} b={0} total={l.codes} /><em>{pct(l.mapped, l.codes)}%</em></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={loCur} pages={loPages} total={locRows.length} noun={locRows.length === 1 ? "location" : "locations"} per={LO_PER} onPage={setLoPage} />
+          </Card>
         )}
 
         {/* production: codes by company (Master) and printing / machine checks by batch. Real data when the server sends it. */}

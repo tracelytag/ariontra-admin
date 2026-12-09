@@ -223,17 +223,18 @@ export function cityKeyForMap(raw: string): string {
 }
 export const hasCityOnMap = (raw: string) => !!CITY_XY[cityKeyForMap(raw)];
 
-export interface MapPoint { city: string; scans: number }
+/* risk: 0 normal, 1 medium (many repeated scans), 2 high (suspicious scans). Leave out when unknown. */
+export interface MapPoint { city: string; scans: number; risk?: 0 | 1 | 2 }
 
 export function IndiaMap({ points, onPick, className }: { points: MapPoint[]; onPick?: (city: string) => void; className?: string }) {
-  const placed = new Map<string, { city: string; scans: number; x: number; y: number }>();
+  const placed = new Map<string, { city: string; scans: number; risk?: 0 | 1 | 2; x: number; y: number }>();
   for (const p of points) {
     const k = cityKeyForMap(p.city);
     const ll = CITY_XY[k];
     if (!ll) continue;
     const ex = placed.get(k);
-    if (ex) { ex.scans += p.scans; continue; }
-    placed.set(k, { city: p.city, scans: p.scans, x: ((ll[1] - LON0) / (LON1 - LON0)) * W, y: ((LAT1 - ll[0]) / (LAT1 - LAT0)) * H });
+    if (ex) { ex.scans += p.scans; if (p.risk != null) ex.risk = Math.max(ex.risk ?? 0, p.risk) as 0 | 1 | 2; continue; }
+    placed.set(k, { city: p.city, scans: p.scans, risk: p.risk, x: ((ll[1] - LON0) / (LON1 - LON0)) * W, y: ((LAT1 - ll[0]) / (LAT1 - LAT0)) * H });
   }
   const list = [...placed.values()].sort((a, b) => b.scans - a.scans);
   const max = Math.max(1, ...list.map((c) => c.scans));
@@ -245,7 +246,7 @@ export function IndiaMap({ points, onPick, className }: { points: MapPoint[]; on
         const top = i >= arr.length - 3;
         return (
           <g key={c.city} className={cn("imap-b", onPick && "lk")} onClick={onPick ? () => onPick(c.city) : undefined}>
-            <circle cx={c.x} cy={c.y} r={r(c.scans)} className={cn("imap-c", top && "hot")} />
+            <circle cx={c.x} cy={c.y} r={r(c.scans)} className={cn("imap-c", top && "hot", c.risk === 2 && "r2", c.risk === 1 && "r1")} />
             <title>{`${c.city}: ${c.scans.toLocaleString("en-IN")} scans`}</title>
             {top && <text x={c.x + r(c.scans) + 4} y={c.y + 4} className="imap-t">{c.city.split(",")[0]}</text>}
           </g>
