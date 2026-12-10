@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIONTRA dashboard: v5 design preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF2F8;--sheet:#fff;--navy:#071A38;--navy2:#103158;--ink:#17233C;--body:#55607A;--muted:#646E84;--ph:#A0A8B5;--line:#E3E8EF;--line2:#EEF1F5;--soft:#F7F9FC;--int:#056B69;--int-h:#06807E;--teal:#079F9D;--tint:#E6F4F3;--mint:#98F3E8;--ok:#12A150;--okbg:#E7F6EE;--warn:#B45309;--amber:#F59E0B;--warnbg:#FFF3DC;--bad:#D92D20;--badbg:#FDEDEA;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+button{font:inherit}
+svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh}
+.sb{flex:0 0 248px;padding:20px 14px 16px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.sb .logo{display:flex;align-items:center;padding:4px 10px 0}
+.sb .logo img{height:30px;width:auto}
+.sb .logo b{font-size:19px;color:var(--navy);letter-spacing:-.02em}
+.sb nav{display:flex;flex-direction:column;gap:16px;flex:1;overflow:auto}
+.sb .grp{display:flex;flex-direction:column;gap:2px}
+.sb .grp>span{padding:0 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.nv{position:relative;display:flex;align-items:center;gap:11px;height:36px;padding:0 12px;border-radius:10px;color:#3E4A62;font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.nv svg{color:#7D879A}
+.nv:hover{background:rgba(255,255,255,.7);color:var(--navy)}
+.nv.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.06),0 2px 8px -2px rgba(7,26,56,.08)}
+.nv.on svg{color:var(--teal)}
+.nv.on:before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--teal)}
+.sb .me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.6)}
+.av{width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.sb .me b{display:block;font-size:13px;color:var(--navy)}
+.sb .me small{font-size:11.5px;color:var(--muted)}
+.main{flex:1;min-width:0;padding:14px 14px 14px 0}
+.sheet{background:var(--sheet);border-radius:20px;box-shadow:0 1px 2px rgba(7,26,56,.04),0 8px 24px -12px rgba(7,26,56,.10);min-height:calc(100vh - 28px)}
+.inner{max-width:1360px;margin:0 auto;padding:26px 30px 40px}
+
+/* ---------- header ---------- */
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--int)}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.ph h1{margin:6px 0 4px;font-size:28px;line-height:1.15;letter-spacing:-.025em;color:var(--navy);font-weight:700}
+.ph p{margin:0;color:var(--muted);font-size:13.5px}
+.ph-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--soft);border:1px solid var(--line)}
+.seg button{height:32px;padding:0 13px;border:0;border-radius:8px;background:none;color:var(--body);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.08)}
+.btn{height:40px;padding:0 15px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#BFC9DA;background:#FAFBFD}
+.btn.pri{background:var(--int);border-color:var(--int);color:#fff}
+.btn.pri:hover{background:var(--int-h)}
+.upd{font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+.fl{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dd{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;min-width:150px;justify-content:space-between}
+.dd small{color:var(--muted);font-size:12px}
+.dd svg{color:var(--muted);width:15px;height:15px}
+.fchip{height:30px;padding:0 6px 0 11px;border-radius:999px;background:var(--tint);color:var(--int);font-size:12.5px;font-weight:600;display:none;align-items:center;gap:6px}
+.fchip.show{display:inline-flex}
+.fchip button{width:20px;height:20px;border-radius:50%;border:0;background:rgba(5,107,105,.12);color:var(--int);cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1}
+
+/* ---------- attention + insight ---------- */
+.alerts{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.al{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer;text-align:left;transition:border-color .15s,transform .15s}
+.al:hover{border-color:#BFC9DA;transform:translateY(-1px)}
+.al .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none}
+.al.bad .ic{background:var(--badbg);color:var(--bad)}
+.al.warn .ic{background:var(--warnbg);color:var(--warn)}
+.al.info .ic{background:var(--tint);color:var(--int)}
+.al div{flex:1;min-width:0;line-height:1.35;font-size:13px;color:var(--body)}
+.al div b{display:block;font-size:14px;color:var(--navy);font-weight:650}
+.al>svg:last-child{color:#9AA5B8}
+.insight{margin-top:12px;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:14px;background:var(--tint);color:var(--ink);font-size:13.5px;line-height:1.5}
+.insight .ic{width:30px;height:30px;border-radius:9px;background:#fff;color:var(--int);display:grid;place-items:center;flex:none}
+.insight b{color:var(--navy)}
+
+/* ---------- KPI ---------- */
+.kpis{margin-top:18px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.kpi{position:relative;padding:16px 16px 12px;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.kpi:hover{border-color:#C9D3E1;box-shadow:0 6px 18px -10px rgba(7,26,56,.18)}
+.kpi .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi .lab{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:var(--body)}
+.kpi .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+.kpi .ic svg{width:16px;height:16px}
+.kpi b.v{display:block;margin-top:12px;font-size:28px;line-height:1;letter-spacing:-.03em;color:var(--navy);font-weight:750}
+.kpi .sub{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dl{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:700}
+.dl.up{background:var(--okbg);color:var(--ok)}
+.dl.dn{background:var(--badbg);color:var(--bad)}
+.dl.nt{background:#F1F4F8;color:#55607A}
+.kpi .sp{display:block;margin-top:10px;width:100%;height:34px}
+.tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.tag.live{background:var(--tint);color:var(--int)}
+.tag.need{background:var(--warnbg);color:var(--warn)}
+.tag.live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+
+/* ---------- section + card ---------- */
+.sec{margin-top:30px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.sec h2{margin:0;font-size:18px;letter-spacing:-.015em;color:var(--navy);font-weight:700}
+.sec p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.g{margin-top:14px;display:grid;gap:16px}
+.g.c21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g.c11{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{border:1px solid var(--line);border-radius:18px;background:#fff;padding:18px 20px;min-width:0;position:relative}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ch h3{margin:0;font-size:15.5px;font-weight:650;color:var(--navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ch p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.lnk{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--int);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;padding:2px 0}
+.lnk svg{width:15px;height:15px}
+.lnk:hover{text-decoration:underline}
+
+/* ---------- code journey ---------- */
+.jr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:14px;background:#fff}
+.st{position:relative;padding:18px 20px 16px;border-right:1px solid var(--line)}
+.st:last-child{border-right:0}
+.st:not(:last-child):after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;margin-top:-8px;background:#fff;border-top:1px solid var(--line);border-right:1px solid var(--line);transform:rotate(45deg);z-index:1}
+.st .h{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:var(--body)}
+.st .h .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+.st .h .ic svg{width:15px;height:15px}
+.st b.v{display:block;margin-top:12px;font-size:26px;letter-spacing:-.03em;color:var(--navy);font-weight:750;line-height:1}
+.st .bar{margin-top:12px;height:6px;border-radius:99px;background:var(--line2);overflow:hidden}
+.st .bar i{display:block;height:100%;border-radius:99px}
+.st .ft{margin-top:8px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.st .ft b{color:var(--ink);font-weight:600}
+.st.need b.v{color:var(--ph)}
+
+/* ---------- batches ---------- */
+.bt{width:100%;border-collapse:collapse;font-size:13.5px}
+.bt th{text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:0 10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.bt td{padding:12px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.bt tr:last-child td{border-bottom:0}
+.bt tbody tr{cursor:pointer}
+.bt tbody tr:hover td{background:var(--soft)}
+.bt .r{text-align:right}
+.pr{display:flex;align-items:center;gap:11px;min-width:0}
+.pa{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.pr b{display:block;color:var(--navy);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr small{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.tw{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.pb{display:flex;align-items:center;gap:10px;min-width:120px}
+.pb .trk{flex:1;height:8px;border-radius:99px;background:var(--line2);overflow:hidden;display:flex}
+.pb .trk i{display:block;height:100%}
+.pb span{font-size:12.5px;color:var(--body);white-space:nowrap;min-width:36px;text-align:right}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.grey{background:#F1F4F8;color:#55607A}
+
+.donut{display:flex;flex-direction:column;align-items:center;gap:16px}
+.donut .wr{position:relative;width:176px;height:176px}
+.donut .wr svg{width:176px;height:176px;transform:rotate(-90deg)}
+.donut .ct{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .ct b{font-size:32px;letter-spacing:-.03em;color:var(--navy);font-weight:750;line-height:1}
+.donut .ct small{margin-top:4px;font-size:12px;color:var(--muted)}
+.lg{width:100%;display:grid;gap:10px}
+.lg div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--body)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.lg b{color:var(--navy);font-weight:650}
+.lg .tot{border-top:1px solid var(--line2);padding-top:10px}
+
+/* ---------- factories ---------- */
+.fc{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+.fc .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fc .h b{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--navy)}
+.fc .h b .ic{width:32px;height:32px;border-radius:9px;background:var(--soft);color:var(--navy2);display:grid;place-items:center}
+.fc .h b small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.fc .nums{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fc .nums div{padding:10px;border-radius:11px;background:var(--soft)}
+.fc .nums small{display:block;font-size:11.5px;color:var(--muted)}
+.fc .nums b{display:block;margin-top:3px;font-size:17px;color:var(--navy);font-weight:700}
+.fc .mini{margin-top:12px;display:flex;align-items:flex-end;gap:3px;height:36px}
+.fc .mini i{flex:1;border-radius:3px 3px 0 0;background:var(--teal);opacity:.8}
+.fc .mini i.z{background:var(--line);opacity:1}
+.fc .foot{margin-top:10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+
+/* ---------- empty states (before backend) ---------- */
+.empty{display:none;border:1.5px dashed #C9D3E1;border-radius:16px;background:var(--soft);padding:28px 20px;text-align:center}
+.empty .ic{width:46px;height:46px;border-radius:14px;background:#fff;color:var(--muted);display:grid;place-items:center;margin:0 auto 10px;border:1px solid var(--line)}
+.empty b{display:block;font-size:14.5px;color:var(--navy)}
+.empty span{display:block;margin:4px auto 0;max-width:440px;font-size:13px;color:var(--muted);line-height:1.5}
+body.pre .need-data{display:none!important}
+body.pre .empty{display:block}
+body.pre .st.need b.v:after{content:"—"}
+body.pre .st.need b.v span{display:none}
+
+/* ---------- map ---------- */
+.mapw{position:relative;height:460px;border-radius:14px;background:#F4F8FA;overflow:hidden;cursor:grab;touch-action:none;user-select:none;border:1px solid var(--line2)}
+.mapw.drag{cursor:grabbing}
+.mapw svg.m{width:100%;height:100%;display:block}
+.land{fill:#E3EAF1;stroke:#C4D0DD;stroke-width:.9;vector-effect:non-scaling-stroke}
+.cty circle.b{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer;transition:opacity .15s}
+.cty circle.ring{fill:none;stroke:var(--navy);stroke-width:2.5;vector-effect:non-scaling-stroke;display:none}
+.cty.sel circle.ring{display:block}
+.cty text{font-size:12px;font-weight:600;fill:var(--navy);paint-order:stroke;stroke:#F4F8FA;stroke-width:3.5px;pointer-events:none}
+.mapw.dim .cty:not(.sel) circle.b{opacity:.35}
+.zm{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;border-radius:11px;background:#fff;border:1px solid var(--line);overflow:hidden;box-shadow:0 2px 8px -4px rgba(7,26,56,.15)}
+.zm button{width:36px;height:36px;border:0;background:#fff;color:var(--navy);font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+.zm button+button{border-top:1px solid var(--line2)}
+.zm button:hover{background:var(--soft);color:var(--int)}
+.zl{position:absolute;left:12px;top:12px;display:flex;gap:6px}
+.zl span{height:28px;padding:0 10px;border-radius:8px;background:#fff;border:1px solid var(--line);font-size:12px;color:var(--body);display:inline-flex;align-items:center;gap:6px}
+.zl i{width:9px;height:9px;border-radius:50%}
+.zp{position:absolute;left:12px;bottom:12px;height:26px;padding:0 9px;border-radius:8px;background:#fff;border:1px solid var(--line);font-size:12px;color:var(--muted);display:inline-flex;align-items:center}
+.zh{position:absolute;right:12px;bottom:12px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:8px}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 28px -10px rgba(7,26,56,.28);font-size:12.5px;color:var(--body);min-width:170px;display:none;z-index:5}
+.tip b{display:block;font-size:13.5px;color:var(--navy);margin-bottom:6px}
+.tip div{display:flex;justify-content:space-between;gap:14px;margin-top:3px}
+.tip div span:last-child{color:var(--ink);font-weight:600}
+
+.cd .nm{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cd .nm b{font-size:20px;color:var(--navy);letter-spacing:-.02em}
+.cd .grid4{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cd .grid4 div{padding:12px;border-radius:12px;background:var(--soft)}
+.cd .grid4 small{display:block;font-size:12px;color:var(--muted)}
+.cd .grid4 b{display:block;margin-top:4px;font-size:19px;color:var(--navy);font-weight:700}
+.cd .tp{margin-top:12px;font-size:13px;color:var(--body)}
+.cd .tp b{color:var(--navy)}
+.rank{display:grid;gap:4px}
+.rk{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:8px 8px;border-radius:10px;cursor:pointer;font-size:13.5px}
+.rk:hover,.rk.sel{background:var(--soft)}
+.rk em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.rk .t{min-width:0}
+.rk .t span{display:block;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .t .trk{margin-top:6px;height:5px;border-radius:99px;background:var(--line2);overflow:hidden}
+.rk .t .trk i{display:block;height:100%;border-radius:99px;background:var(--int)}
+.rk b{color:var(--navy);font-weight:650}
+
+/* ---------- charts ---------- */
+.chartw{position:relative;height:250px}
+.chartw svg{width:100%;height:100%;display:block;overflow:visible}
+.ax{font-size:11px;fill:var(--muted)}
+.gl{stroke:var(--line2);stroke-width:1}
+.ctip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;display:none;white-space:nowrap;z-index:4}
+.ctip b{display:block;font-size:12.5px;margin-bottom:3px}
+.ctip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.cl{display:flex;gap:14px;font-size:12.5px;color:var(--body);flex-wrap:wrap}
+.cl i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+
+.hm{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:3px;align-items:center}
+.hm span{font-size:11px;color:var(--muted)}
+.hm i{display:block;aspect-ratio:1/1;border-radius:4px;background:var(--int)}
+.hm .hx{text-align:center;font-size:10.5px}
+.hml{margin-top:12px;display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:var(--muted)}
+.hml i{width:14px;height:14px;border-radius:4px;background:var(--int)}
+
+.sq{display:flex;align-items:center;gap:20px}
+.sq .wr{position:relative;width:132px;height:132px;flex:none}
+.sq .wr svg{width:132px;height:132px;transform:rotate(-90deg)}
+.sq .ct{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.sq .ct b{font-size:22px;color:var(--navy);font-weight:750;line-height:1}
+.sq .ct small{font-size:11.5px;color:var(--muted);margin-top:3px}
+
+.codes{width:100%;border-collapse:collapse;font-size:13px}
+.codes td{padding:10px 4px;border-bottom:1px solid var(--line2)}
+.codes tr:last-child td{border-bottom:0}
+.codes td.c{font-family:var(--mono);font-size:12px;color:var(--navy)}
+.codes td.r{text-align:right;font-weight:650;color:var(--navy)}
+.codes small{display:block;font-family:var(--sans);font-size:11.5px;color:var(--muted)}
+
+/* ---------- warehouse ---------- */
+.wh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.whc{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+.whc .h{display:flex;align-items:center;gap:10px}
+.whc .h .ic{width:32px;height:32px;border-radius:9px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.whc .h b{font-size:14px;color:var(--navy)}
+.whc .h small{display:block;font-size:12px;color:var(--muted)}
+.whc b.v{display:block;margin-top:14px;font-size:24px;letter-spacing:-.02em;color:var(--navy);font-weight:750}
+.whc .v small{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:0}
+.whc .stk{margin-top:10px;height:10px;border-radius:99px;overflow:hidden;display:flex;gap:2px;background:var(--line2)}
+.whc .stk i{display:block;height:100%}
+.whc ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:12.5px;color:var(--body)}
+.whc li{display:flex;justify-content:space-between;gap:8px}
+.whc li span{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whc li i{width:8px;height:8px;border-radius:2px;flex:none}
+.whc li b{color:var(--ink);font-weight:600}
+.whc .low{margin-top:10px;font-size:12px;color:var(--warn);font-weight:600}
+
+/* ---------- queries ---------- */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tabs button{height:36px;padding:0 12px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:6px}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--int)}
+.tabs button em{font-style:normal;height:18px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--soft);color:var(--body);font-size:11px;display:inline-grid;place-items:center}
+.tabs button.on em{background:var(--tint);color:var(--int)}
+.q{display:grid;grid-template-columns:36px 1fr auto;gap:12px;padding:13px 6px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:10px}
+.q:hover{background:var(--soft)}
+.q:last-child{border-bottom:0}
+.q .qa{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.q .qt{min-width:0}
+.q .qt div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.q .qt b{color:var(--navy);font-size:13.5px}
+.q .qt small{color:var(--muted);font-size:12px}
+.q .qt p{margin:4px 0 0;font-size:13px;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q .qr{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;color:var(--muted)}
+.kind{height:20px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:700;display:inline-flex;align-items:center}
+.kind.qy{background:#EAF0FA;color:var(--navy2)}
+.kind.sg{background:var(--tint);color:var(--int)}
+.kind.cp{background:var(--badbg);color:var(--bad)}
+.new{width:8px;height:8px;border-radius:50%;background:var(--bad);display:inline-block}
+
+.feed{list-style:none;margin:0;padding:0;position:relative}
+.feed:before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:2px;background:var(--line2)}
+.feed li{position:relative;display:grid;grid-template-columns:32px 1fr;gap:12px;padding:8px 0}
+.feed .fi{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);z-index:1}
+.feed .fi svg{width:15px;height:15px}
+.feed p{margin:0;font-size:13px;color:var(--ink);line-height:1.4}
+.feed p b{color:var(--navy)}
+.feed small{font-size:12px;color:var(--muted)}
+
+/* ---------- preview toolbar (not part of the app) ---------- */
+.pvb{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 12px 32px -12px rgba(7,26,56,.35);z-index:50;font-size:12.5px;color:var(--body)}
+.pvb b{color:var(--navy)}
+.pvb .seg button{height:30px}
+
+.note{margin-top:26px;font-size:12.5px;color:var(--muted);line-height:1.6}
+
+/* ---------- responsive: mini laptop to wide monitor ---------- */
+@media (max-width:1400px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpi b.v{font-size:25px}.wh{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1280px){.sb{flex-basis:220px}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.g.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.inner{padding:22px 22px 40px}.bt th,.bt td{padding-left:7px;padding-right:7px}}
+@media (max-width:1100px){.sb{flex-basis:208px;padding:18px 10px 14px}.nv.on:before{left:-10px}.donut{flex-direction:row;justify-content:center;gap:32px}.donut .lg{max-width:320px}.g.c21,.g.c11{grid-template-columns:1fr}.g.c3{grid-template-columns:1fr}.alerts{grid-template-columns:1fr}.jr{grid-template-columns:repeat(2,minmax(0,1fr))}.st:nth-child(2):after{display:none}.st:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+
+<!-- icon sprite (lucide style) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z"/><path d="m2 12 9.2 4.2a2 2 0 0 0 1.6 0L22 12M2 17l9.2 4.2a2 2 0 0 0 1.6 0L22 17"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></symbol>
+  <symbol id="i-factory" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/></symbol>
+  <symbol id="i-wh" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12M6 14h12"/><rect x="6" y="10" width="12" height="12"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-cdown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- sidebar (same as v3 shell) -->
+  <aside class="sb">
+    <div class="logo"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA" onerror="this.outerHTML='&lt;b&gt;ARIONTRA&lt;/b&gt;'"></div>
+    <nav aria-label="Main">
+      <div class="grp">
+        <a class="nv on"><svg class="i"><use href="#i-grid"/></svg>Dashboard</a>
+      </div>
+      <div class="grp"><span>Master data</span>
+        <a class="nv"><svg class="i"><use href="#i-box"/></svg>Products</a>
+        <a class="nv"><svg class="i"><use href="#i-building"/></svg>Companies</a>
+        <a class="nv"><svg class="i"><use href="#i-users"/></svg>Users</a>
+        <a class="nv"><svg class="i"><use href="#i-pin"/></svg>Locations</a>
+      </div>
+      <div class="grp"><span>Production</span>
+        <a class="nv"><svg class="i"><use href="#i-layers"/></svg>Batches</a>
+        <a class="nv"><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
+        <a class="nv"><svg class="i"><use href="#i-link"/></svg>Mapping code</a>
+        <a class="nv"><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
+        <a class="nv"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+      </div>
+      <div class="grp"><span>Account</span>
+        <a class="nv"><svg class="i"><use href="#i-cog"/></svg>Settings</a>
+      </div>
+    </nav>
+    <div class="me"><span class="av">SU</span><div><b>supermaster</b><small>Super Master</small></div></div>
+  </aside>
+
+  <main class="main">
+    <div class="sheet"><div class="inner">
+
+      <!-- ===== header ===== -->
+      <div class="ph">
+        <div>
+          <span class="eyebrow"><i></i>Super Master · All companies</span>
+          <h1>Good evening, supermaster</h1>
+          <p>Here is how your codes, batches and customer scans are doing.</p>
+        </div>
+        <div class="ph-r">
+          <span class="upd">Updated 22:12</span>
+          <div class="seg" role="tablist" aria-label="Period" id="period">
+            <button>Today</button><button>7 days</button><button class="on">30 days</button><button>All time</button>
+          </div>
+          <button class="btn"><svg class="i"><use href="#i-refresh"/></svg>Refresh</button>
+          <button class="btn pri"><svg class="i"><use href="#i-down"/></svg>Download report</button>
+        </div>
+      </div>
+
+      <div class="fl">
+        <button class="dd"><span><small>Company</small>&nbsp; All</span><svg class="i"><use href="#i-cdown"/></svg></button>
+        <button class="dd"><span><small>Product</small>&nbsp; All</span><svg class="i"><use href="#i-cdown"/></svg></button>
+        <button class="dd"><span><small>Batch</small>&nbsp; All</span><svg class="i"><use href="#i-cdown"/></svg></button>
+        <button class="dd"><span><small>Location</small>&nbsp; All</span><svg class="i"><use href="#i-cdown"/></svg></button>
+        <span class="fchip" id="cityChip">City: <span id="cityChipName"></span><button aria-label="Clear city" id="cityClear">×</button></span>
+      </div>
+
+      <!-- ===== needs attention ===== -->
+      <div class="alerts">
+        <button class="al bad"><span class="ic"><svg class="i"><use href="#i-alert"/></svg></span><div><b>38 codes scanned 6+ times</b>Possible copies, check them first</div><svg class="i"><use href="#i-chev"/></svg></button>
+        <button class="al warn"><span class="ic"><svg class="i"><use href="#i-hourglass"/></svg></span><div><b>2 batches expire in 30 days</b>BT-2411 and BT-2412</div><svg class="i"><use href="#i-chev"/></svg></button>
+        <button class="al info"><span class="ic"><svg class="i"><use href="#i-mail"/></svg></span><div><b>Email (SMTP) is not set up</b>OTP emails will not be sent</div><svg class="i"><use href="#i-chev"/></svg></button>
+      </div>
+
+      <div class="insight">
+        <span class="ic"><svg class="i"><use href="#i-bulb"/></svg></span>
+        <span><b>This month:</b> scans are up 18%. Mumbai leads with 3,412 scans. Kolkata has the most repeat scans (14% of codes), worth a look. 38,080 codes are still not mapped, most of them in batch BT-2412.</span>
+      </div>
+
+      <!-- ===== KPI ===== -->
+      <div class="kpis">
+        <div class="kpi"><div class="top"><span class="lab"><span class="ic" style="background:#EAF0FA;color:#103158"><svg class="i"><use href="#i-qr"/></svg></span>Codes generated</span></div><b class="v num">1,24,500</b><div class="sub"><span class="dl up">▲ 12%</span>vs last 30 days</div><svg class="sp" data-sp="20,22,21,26,25,30,29,34,33,38,40,44" data-c="#103158"></svg></div>
+        <div class="kpi"><div class="top"><span class="lab"><span class="ic" style="background:var(--warnbg);color:var(--warn)"><svg class="i"><use href="#i-print"/></svg></span>Printed</span><span class="tag need">Backend</span></div><b class="v num need-data">1,02,300</b><b class="v num empty-v" style="display:none;color:var(--ph)">—</b><div class="sub need-data"><span class="dl up">▲ 9%</span>82% of generated</div><div class="sub empty-v" style="display:none">Waits for print data</div><svg class="sp need-data" data-sp="18,19,22,21,24,26,25,28,30,31,33,35" data-c="#B45309"></svg></div>
+        <div class="kpi"><div class="top"><span class="lab"><span class="ic" style="background:var(--tint);color:var(--int)"><svg class="i"><use href="#i-link"/></svg></span>Mapped</span></div><b class="v num">86,420</b><div class="sub"><span class="dl up">▲ 15%</span>69% of generated</div><svg class="sp" data-sp="10,12,15,14,18,21,22,26,27,31,33,37" data-c="#056B69"></svg></div>
+        <div class="kpi"><div class="top"><span class="lab"><span class="ic" style="background:#F1F4F8;color:#55607A"><svg class="i"><use href="#i-hourglass"/></svg></span>Not mapped yet</span></div><b class="v num">38,080</b><div class="sub"><span class="dl nt">▼ 4%</span>31% still to map</div><svg class="sp" data-sp="30,31,29,30,28,29,27,27,26,25,25,24" data-c="#646E84"></svg></div>
+        <div class="kpi"><div class="top"><span class="lab"><span class="ic" style="background:var(--tint);color:var(--teal)"><svg class="i"><use href="#i-scan"/></svg></span>Customer scans</span></div><b class="v num">14,862</b><div class="sub"><span class="dl up">▲ 18%</span>9,214 unique codes</div><svg class="sp" data-sp="8,9,12,10,14,13,17,19,18,22,25,28" data-c="#079F9D"></svg></div>
+      </div>
+
+      <!-- ===== code journey ===== -->
+      <div class="sec"><div><h2>Code journey</h2><p>From generation to the customer's phone. Click a step to open it.</p></div><span class="tag live">Live</span></div>
+      <div class="jr">
+        <div class="st"><div class="h"><span class="ic" style="background:#EAF0FA;color:#103158"><svg class="i"><use href="#i-qr"/></svg></span>Generated</div><b class="v num">1,24,500</b><div class="bar"><i style="width:100%;background:#103158"></i></div><div class="ft"><span>All codes</span><b>100%</b></div></div>
+        <div class="st need"><div class="h"><span class="ic" style="background:var(--warnbg);color:var(--warn)"><svg class="i"><use href="#i-print"/></svg></span>Printed <span class="tag need">Backend</span></div><b class="v num"><span>1,02,300</span></b><div class="bar"><i class="need-data" style="width:82%;background:var(--amber)"></i></div><div class="ft"><span>of generated</span><b class="need-data">82%</b></div></div>
+        <div class="st"><div class="h"><span class="ic" style="background:var(--tint);color:var(--int)"><svg class="i"><use href="#i-link"/></svg></span>Mapped</div><b class="v num">86,420</b><div class="bar"><i style="width:69%;background:var(--int)"></i></div><div class="ft"><span>of generated</span><b>69%</b></div></div>
+        <div class="st"><div class="h"><span class="ic" style="background:var(--tint);color:var(--teal)"><svg class="i"><use href="#i-scan"/></svg></span>Scanned by customers</div><b class="v num">9,214</b><div class="bar"><i style="width:11%;background:var(--teal)"></i></div><div class="ft"><span>of mapped codes</span><b>11%</b></div></div>
+      </div>
+
+      <!-- ===== production ===== -->
+      <div class="sec"><div><h2>Batches and mapping</h2><p>Which batch has how many codes, how many are mapped and how many are left.</p></div></div>
+      <div class="g c21">
+        <div class="card">
+          <div class="ch"><div><h3>Batch-wise progress <span class="tag live">Live</span></h3><p>Sorted by most codes still to map</p></div><button class="lnk">All batches <svg class="i"><use href="#i-arrow"/></svg></button></div>
+          <div class="tw"><table class="bt">
+            <thead><tr><th>Product and batch</th><th class="r">Codes</th><th class="r">Mapped</th><th class="r">Left</th><th>Progress</th><th>Status</th></tr></thead>
+            <tbody id="batches"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><h3>Mapping overall <span class="tag live">Live</span></h3><p>All batches together</p></div></div>
+          <div class="donut">
+            <div class="wr">
+              <svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="72" fill="none" stroke="#EEF1F5" stroke-width="18"/><circle cx="88" cy="88" r="72" fill="none" stroke="#056B69" stroke-width="18" stroke-linecap="round" id="dn"/></svg>
+              <div class="ct"><b>69%</b><small>mapped</small></div>
+            </div>
+            <div class="lg">
+              <div><span><i style="background:#056B69"></i>Mapped</span><b class="num">86,420</b></div>
+              <div><span><i style="background:#E3E8EF"></i>Not mapped yet</span><b class="num">38,080</b></div>
+              <div class="tot"><span>Total generated</span><b class="num">1,24,500</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== factories ===== -->
+      <div class="sec"><div><h2>Factory-wise printing</h2><p>How many QR codes each factory printed and what it is doing now.</p></div><span class="tag need">Backend needed</span></div>
+      <div class="g c3 need-data" id="factories"></div>
+      <div class="empty" style="margin-top:14px"><span class="ic"><svg class="i"><use href="#i-factory"/></svg></span><b>Print data is not available yet</b><span>When the backend records which factory printed which QR and when, each factory gets a card here with printed, pending and live status.</span></div>
+
+      <!-- ===== customer scans ===== -->
+      <div class="sec"><div><h2>Customer scans</h2><p>Where customers scan your codes. Zoom, drag and click a city.</p></div><span class="tag live">Live</span></div>
+      <div class="g c21">
+        <div class="card" style="padding:14px">
+          <div class="mapw" id="map">
+            <svg class="m" viewBox="0 0 560 626" preserveAspectRatio="xMidYMid meet"><g id="vp"><path d="M180.1 35.0L183.3 35.6L185.7 34.2L187.5 35.4L188.0 33.5L192.2 33.6L193.8 30.1L204.3 27.1L205.4 25.0L208.6 26.2L213.2 25.9L214.6 24.7L216.5 25.1L217.4 27.5L218.9 26.6L221.4 31.8L224.1 33.1L227.0 32.6L226.4 33.6L228.1 36.2L230.9 33.1L234.8 35.1L232.4 37.6L232.4 40.7L230.7 42.5L230.9 47.1L229.6 47.5L228.4 50.9L223.0 52.5L223.1 55.5L217.7 56.0L219.6 60.4L217.4 61.4L215.7 65.2L208.0 64.5L206.0 65.8L208.6 70.3L208.3 71.7L209.8 72.6L206.4 73.0L207.0 77.9L210.1 81.6L212.2 80.8L215.8 81.8L214.4 85.6L218.7 90.6L218.5 92.2L215.9 95.4L213.3 94.7L210.6 96.2L210.0 98.5L207.5 99.2L203.9 96.3L203.2 91.8L196.7 95.2L198.1 97.0L198.4 100.4L203.9 106.2L202.5 110.0L205.2 114.0L202.8 116.0L204.3 117.4L203.9 120.1L206.2 120.5L210.0 117.2L216.2 126.0L217.7 125.8L219.5 127.6L222.3 126.3L224.5 127.0L225.7 128.9L231.5 131.3L231.2 135.0L238.5 137.2L242.2 140.2L246.5 141.8L245.9 143.0L244.2 142.3L241.2 146.7L238.4 147.7L236.4 151.0L233.9 152.0L234.7 155.1L231.6 158.2L233.0 160.8L232.7 163.0L231.7 162.7L232.2 164.3L229.8 165.1L228.5 170.8L236.8 176.3L236.6 174.0L237.8 173.6L246.6 179.5L249.9 180.2L252.0 184.9L254.4 184.3L255.0 185.9L262.7 190.5L266.2 189.2L273.4 194.1L278.3 193.2L278.8 197.7L287.3 198.7L289.8 201.3L291.5 199.6L291.1 198.2L295.4 198.4L300.1 200.9L299.8 198.9L303.2 199.2L305.6 197.4L308.2 200.1L314.4 201.1L315.7 203.5L314.9 207.0L320.9 208.8L322.6 210.2L322.1 211.0L325.2 210.6L325.6 212.9L327.9 213.3L333.5 210.6L335.4 211.9L335.5 215.1L337.7 216.8L341.1 214.8L344.7 216.4L346.8 215.8L354.4 219.8L360.8 216.4L361.2 219.2L365.9 221.3L368.3 219.4L370.9 220.6L376.3 218.4L378.5 221.0L380.1 219.7L381.9 213.3L380.9 208.3L378.1 205.6L379.6 201.1L379.2 197.9L382.1 191.9L380.6 189.3L381.1 188.3L386.2 188.0L390.4 185.2L394.2 187.3L395.2 190.5L392.8 196.4L395.7 202.1L393.6 202.9L392.5 205.1L394.9 205.8L394.9 209.1L395.8 208.1L399.8 211.9L404.5 210.8L409.6 212.5L409.1 213.6L413.6 214.1L419.9 212.6L420.6 210.9L422.9 210.0L429.8 212.7L437.0 211.6L441.5 212.5L442.8 211.2L448.2 211.9L452.0 209.6L455.1 211.1L456.3 208.8L454.6 206.4L454.8 202.7L456.4 202.1L454.4 198.2L447.5 198.1L445.8 195.1L447.3 192.5L452.6 193.4L458.7 189.9L460.1 191.7L462.1 191.0L462.7 191.8L467.9 188.0L467.9 186.5L466.5 186.0L466.9 184.5L471.5 183.5L475.8 180.1L477.7 176.5L481.0 174.1L486.4 174.0L491.4 170.8L492.3 171.4L493.0 169.8L498.8 166.7L497.1 165.3L497.4 164.1L505.0 160.7L507.2 163.8L511.2 164.6L510.7 163.7L515.8 165.8L516.5 164.4L518.6 164.6L519.0 163.3L520.3 164.6L520.3 163.3L522.1 163.4L522.3 162.4L524.2 163.0L525.1 160.6L529.1 159.5L530.7 159.4L534.7 162.2L535.4 164.2L533.3 166.4L536.0 164.9L538.2 168.4L539.6 168.5L542.0 173.5L540.0 173.6L537.4 177.3L539.2 178.8L539.1 176.5L543.2 175.1L547.2 180.4L551.0 180.2L555.5 183.4L554.6 186.3L556.1 187.3L555.8 189.8L553.3 189.6L546.6 195.7L546.8 198.8L551.7 205.5L550.0 206.2L546.3 204.3L546.5 202.7L543.1 200.4L539.6 202.1L534.1 202.3L530.2 204.3L528.7 206.9L526.0 207.7L524.5 210.4L520.7 211.6L519.0 214.1L513.6 215.8L512.0 219.2L513.3 220.7L513.0 226.3L514.3 226.9L511.0 230.5L511.7 233.3L508.9 237.2L503.9 240.7L502.8 244.4L505.9 246.2L505.4 250.1L499.4 259.3L494.9 272.3L490.6 270.2L488.3 270.7L487.2 269.0L482.5 270.3L480.8 267.6L479.2 267.5L481.3 275.5L479.7 282.4L480.3 286.8L478.5 289.4L475.4 288.7L476.1 291.4L474.8 293.5L475.0 299.2L476.5 301.2L476.8 304.6L475.7 304.9L475.8 306.3L473.7 306.0L473.0 310.3L472.1 309.3L471.1 311.1L470.4 308.7L467.3 306.8L466.9 309.7L465.5 310.4L463.8 295.2L462.6 291.7L461.1 290.9L460.6 284.7L461.7 284.6L459.4 274.9L458.1 276.3L456.9 274.6L454.9 276.4L453.2 274.6L453.5 279.8L449.6 283.4L450.9 287.7L446.8 290.8L443.7 284.2L442.9 283.7L442.3 285.3L443.0 288.2L441.7 287.5L441.2 282.2L438.2 277.0L439.1 275.6L438.1 274.4L439.3 274.5L439.9 272.5L439.5 270.6L440.9 269.2L442.3 269.7L442.2 267.0L446.2 267.7L447.7 264.4L449.6 266.3L449.2 264.1L451.2 264.6L452.2 266.4L452.5 262.3L457.2 260.6L457.0 258.5L458.3 258.6L459.7 254.1L458.4 250.8L463.5 251.3L462.1 248.2L455.2 244.9L447.2 246.3L446.7 245.2L444.0 246.0L440.2 244.5L424.6 245.8L415.6 242.6L413.2 242.8L414.0 236.2L412.7 232.1L414.1 229.5L412.9 229.5L413.8 228.8L411.9 227.6L412.3 226.6L410.2 225.0L410.1 223.5L408.5 225.2L409.6 227.1L408.2 229.0L405.3 227.4L404.0 228.2L400.2 225.6L399.0 220.3L396.5 219.0L395.5 220.0L397.2 222.5L398.4 222.4L398.3 223.4L395.4 222.5L394.3 223.7L393.4 222.1L391.0 223.0L392.5 221.3L386.6 217.3L385.9 215.6L384.7 218.6L387.6 219.0L388.3 221.0L387.0 220.7L385.0 223.9L381.7 225.4L381.8 227.9L380.0 230.1L380.4 232.1L383.5 232.3L387.0 235.2L386.8 236.6L388.6 238.4L391.6 239.2L393.7 238.1L394.3 241.3L397.5 243.4L395.8 245.4L394.3 244.4L393.6 245.3L386.7 244.5L385.9 249.9L384.6 251.4L383.2 251.3L382.6 249.5L381.0 250.1L381.7 251.6L378.5 255.5L384.7 261.4L392.3 263.5L392.5 266.2L391.6 266.7L392.9 269.5L391.0 271.8L389.3 272.0L388.9 276.3L392.4 279.8L393.5 279.4L392.0 284.3L397.2 285.2L394.4 289.4L396.7 292.7L395.6 294.5L396.6 295.8L396.1 298.5L397.2 304.1L399.2 306.8L398.1 307.9L398.5 311.2L397.7 310.4L397.0 312.1L399.2 317.3L395.8 317.5L394.6 314.5L394.4 317.8L393.9 316.4L392.0 316.5L391.6 312.9L393.1 309.7L392.7 308.4L391.3 308.6L392.0 309.9L390.5 308.4L388.9 313.7L388.2 311.0L387.0 312.1L386.9 317.9L386.4 315.7L385.9 318.3L386.0 315.7L385.3 316.4L383.6 315.4L384.2 318.5L383.0 318.9L381.3 310.8L382.3 306.9L378.7 305.4L382.0 307.8L379.3 309.6L374.7 316.1L366.0 318.4L366.6 319.1L361.2 319.4L357.8 323.4L356.2 327.5L359.0 334.0L357.0 334.9L359.4 335.0L359.5 336.2L358.1 336.2L358.8 336.6L360.8 336.0L355.1 340.5L354.4 339.8L353.9 342.4L355.4 343.0L353.3 344.7L355.7 343.7L350.4 347.0L348.5 350.7L346.5 351.0L347.6 351.7L331.8 356.9L322.3 363.1L323.1 363.5L316.8 368.7L316.8 369.6L317.7 368.8L317.2 369.7L309.5 380.2L304.6 384.4L305.1 385.2L294.3 391.0L287.9 399.9L276.2 406.1L270.7 411.1L269.6 414.4L271.7 415.5L271.2 412.1L271.9 413.7L271.3 417.3L270.0 417.9L271.8 417.7L270.7 420.1L269.8 418.2L270.5 420.4L269.8 420.9L270.6 420.9L259.6 426.0L259.5 424.9L259.4 426.1L256.4 424.7L251.0 426.3L248.8 432.9L245.9 435.9L246.5 437.2L244.8 438.2L244.0 437.3L244.5 438.1L242.8 438.4L242.3 435.5L239.8 434.5L236.9 435.2L232.0 439.0L227.9 451.2L228.5 456.6L230.5 460.9L229.7 461.5L230.7 461.3L229.0 467.9L229.4 471.7L231.9 477.5L231.5 480.3L233.6 487.7L230.0 504.4L224.6 513.0L222.5 520.5L223.9 526.8L222.5 526.5L224.0 527.1L224.3 530.2L224.7 548.5L216.8 547.5L218.0 548.2L215.5 548.1L213.3 549.7L212.5 551.8L213.2 553.8L208.0 560.5L206.2 565.1L208.1 567.9L207.3 568.1L211.7 569.3L205.5 569.9L194.2 574.7L191.6 579.9L193.0 579.8L191.3 582.4L191.7 585.3L190.5 587.8L180.7 593.9L176.3 592.9L170.5 588.3L161.7 577.1L164.0 575.1L161.5 576.4L160.1 572.3L160.7 571.6L159.5 569.9L160.0 572.1L158.1 567.6L155.8 555.4L156.8 555.7L156.5 554.0L155.5 554.7L154.5 551.0L155.3 550.6L154.3 550.8L152.6 543.6L149.8 538.8L150.6 538.1L149.7 538.6L148.1 531.8L148.9 531.7L147.7 531.1L146.8 526.9L144.2 524.5L142.7 519.7L139.2 516.7L138.4 514.5L136.2 513.8L129.1 496.8L129.9 496.7L128.9 495.3L129.1 496.5L126.7 486.5L126.1 480.6L127.2 480.4L125.8 479.9L121.6 467.5L123.3 468.1L121.5 467.2L120.8 462.1L119.4 462.5L119.0 461.0L120.1 460.7L118.6 460.3L118.9 458.5L115.7 457.3L116.6 455.6L115.7 455.9L114.5 453.0L111.9 451.0L112.7 449.5L111.6 446.0L109.4 444.4L111.3 444.0L109.5 443.3L110.2 442.4L109.2 442.7L108.5 440.6L109.5 439.4L108.5 440.1L105.9 433.9L104.2 433.3L101.9 425.4L102.7 424.7L101.5 424.6L103.5 423.9L101.6 424.2L100.6 421.9L101.0 420.9L101.5 422.5L103.0 422.1L100.6 420.1L102.2 419.7L100.9 419.7L100.4 417.4L101.1 415.4L100.2 415.7L99.9 412.9L100.8 412.6L99.5 410.9L100.0 411.9L100.8 411.1L98.2 405.8L100.3 405.9L97.8 403.8L98.6 403.1L97.2 400.5L98.7 399.9L97.2 399.5L96.3 394.9L97.0 394.9L95.6 393.5L96.3 392.7L95.2 392.5L96.3 391.7L95.0 391.7L94.4 387.6L93.3 387.1L94.0 385.8L96.5 388.6L95.4 385.5L96.2 385.0L95.2 386.1L93.1 384.4L92.8 380.5L94.7 382.0L91.9 377.4L92.1 375.2L93.4 374.7L94.9 376.9L94.4 373.9L92.9 373.2L95.9 370.7L94.6 371.0L94.3 367.2L93.8 370.4L92.1 371.0L90.9 373.3L91.4 367.4L90.4 368.0L91.6 365.9L90.5 367.2L90.6 364.9L92.9 365.2L90.4 364.0L89.8 361.7L92.5 360.4L89.5 360.3L88.1 354.1L88.3 352.1L89.8 351.9L89.1 349.3L90.5 346.4L89.9 344.8L92.7 339.9L91.7 335.6L93.3 335.2L91.3 334.5L90.5 332.0L91.7 330.9L90.0 331.8L89.6 330.4L89.5 329.2L91.7 329.7L90.8 329.3L91.3 328.5L89.1 328.5L90.6 326.7L88.5 327.1L87.8 328.7L87.7 326.1L89.7 326.3L87.0 324.2L88.7 323.1L87.9 322.4L88.9 320.9L90.1 321.2L87.9 321.2L88.5 320.1L91.5 316.7L93.2 316.6L85.9 316.9L87.4 311.9L89.9 310.5L85.8 312.1L85.3 311.3L86.8 305.8L90.1 306.4L91.2 304.7L92.9 304.5L89.8 305.2L85.8 303.7L83.8 305.8L82.9 303.1L81.8 303.7L81.3 307.8L79.1 309.5L80.3 311.5L78.8 310.8L80.4 311.8L80.4 313.8L79.7 312.9L78.8 313.8L81.5 317.6L80.1 321.1L77.4 323.9L77.8 326.3L66.5 331.2L65.1 333.0L53.4 336.6L40.8 329.2L26.4 312.9L23.8 311.7L17.7 303.7L20.2 300.2L19.6 302.0L22.6 301.4L21.9 303.6L23.2 304.7L28.0 303.2L28.6 301.3L29.8 303.4L30.7 302.5L31.6 303.3L32.7 300.3L34.2 301.8L34.7 300.8L36.3 301.0L37.6 298.8L41.1 298.9L46.3 290.2L43.3 290.7L42.0 288.4L42.1 290.5L40.3 289.6L39.7 291.4L35.9 292.2L35.7 291.3L32.7 293.2L32.4 294.9L27.5 294.1L25.6 293.3L25.8 292.0L25.5 293.3L23.2 292.1L22.6 292.9L11.9 286.1L13.6 286.8L11.0 284.9L12.9 283.4L10.9 282.5L9.6 279.5L8.5 279.8L8.9 278.3L8.0 279.2L10.4 275.0L15.3 271.6L12.5 272.0L9.7 274.4L8.2 274.5L8.1 272.8L6.6 277.7L5.0 278.2L5.1 276.8L4.8 278.0L3.3 276.9L6.6 274.7L5.0 274.5L4.6 275.9L3.6 274.7L3.9 272.5L6.8 269.7L14.2 269.7L15.3 262.8L16.4 264.8L17.9 263.0L19.0 264.6L20.7 263.6L22.6 264.3L30.2 263.2L32.8 265.7L38.3 265.7L39.9 263.1L48.5 260.6L49.2 260.8L48.6 264.0L51.3 264.8L55.0 263.9L54.4 263.1L55.8 262.1L59.0 261.0L56.7 260.1L56.5 257.0L58.6 255.1L55.6 250.0L54.6 245.7L50.4 240.7L50.3 234.5L42.9 234.2L39.7 229.6L41.1 217.1L34.5 216.4L28.6 213.2L28.6 207.8L30.0 204.3L38.3 196.5L40.3 191.6L44.9 187.4L49.0 187.4L51.8 192.9L54.3 193.6L60.6 191.0L69.4 190.1L73.8 188.4L74.3 185.1L79.6 179.5L83.1 171.9L93.6 166.6L99.9 155.5L102.1 147.9L109.9 145.4L113.0 142.8L111.2 139.5L113.0 137.8L112.3 136.8L114.9 136.2L121.4 127.6L126.7 124.9L126.6 123.8L124.3 124.8L123.2 123.7L124.0 119.0L125.9 117.7L122.7 111.8L125.0 108.3L129.0 106.9L130.2 104.9L137.0 104.2L139.5 101.4L138.5 99.0L134.9 97.7L134.4 96.3L126.4 96.0L125.6 93.5L126.7 92.6L125.9 91.2L126.9 88.9L125.6 90.7L120.5 90.3L112.1 84.9L110.0 85.4L106.6 83.7L107.3 81.3L105.5 77.9L106.6 74.9L105.4 72.8L105.8 67.5L104.1 64.9L103.8 59.6L102.1 57.5L103.2 53.6L107.0 53.8L108.4 49.7L114.4 47.1L116.0 42.4L108.8 40.4L107.7 37.7L109.6 35.7L109.5 34.2L102.3 34.1L100.9 31.3L97.0 30.2L98.4 28.8L98.0 27.3L86.4 27.5L85.3 26.5L86.4 24.2L85.5 22.9L86.1 19.7L94.0 14.7L96.0 12.0L95.8 10.2L101.7 9.0L110.7 9.8L110.5 8.1L107.3 5.7L114.3 7.5L121.5 3.9L124.2 4.7L124.4 3.3L126.5 2.1L127.4 3.3L129.4 2.7L130.6 5.3L135.2 3.4L140.3 4.9L141.1 9.6L142.6 8.6L146.3 9.1L150.2 12.1L151.9 15.5L164.9 21.2L167.2 27.3L172.0 29.8L176.9 30.2L179.1 31.6L180.1 35.0ZM471.3 495.3L472.8 503.0L471.5 505.7L471.3 504.5L470.1 504.3L470.9 505.5L469.4 504.5L470.9 507.4L467.4 507.3L467.2 501.4L469.1 500.9L467.9 497.1L471.3 495.3ZM473.9 482.3L473.3 484.7L474.8 486.8L472.3 486.5L474.4 488.1L473.8 492.3L472.4 493.3L472.0 491.5L471.8 492.4L471.0 491.7L471.4 494.4L470.6 495.9L469.3 495.3L469.8 486.8L471.6 482.7L473.9 482.3ZM467.5 509.2L467.4 510.5L468.5 510.3L467.5 512.8L469.1 512.8L467.7 515.4L469.2 516.0L468.5 520.0L466.8 521.0L468.3 521.3L467.7 524.6L466.7 524.0L463.9 517.0L464.9 515.1L465.7 517.0L465.9 511.8L467.5 509.2ZM489.0 610.8L491.2 615.7L490.3 619.7L488.9 620.8L488.6 619.8L485.7 615.5L485.5 613.2L489.0 610.8ZM464.4 536.7L465.8 540.8L464.0 544.3L461.3 543.9L461.3 538.7L464.4 536.7Z" class="land"/><g id="cities"></g></g></svg>
+            <div class="zl"><span><i style="background:#056B69"></i>Low</span><span><i style="background:#F59E0B"></i>Medium</span><span><i style="background:#D92D20"></i>High risk</span></div>
+            <div class="zm"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zrs" aria-label="Reset view" title="Reset view"><svg class="i" style="width:15px;height:15px"><use href="#i-refresh"/></svg></button></div>
+            <span class="zp" id="zp">100%</span>
+            <span class="zh">Scroll to zoom · drag to move · click a city</span>
+            <div class="tip" id="tip"></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:16px;align-content:start">
+          <div class="card cd" id="cityCard"></div>
+          <div class="card">
+            <div class="ch"><div><h3>Scan quality</h3><p>How often each scanned code was scanned</p></div></div>
+            <div class="sq">
+              <div class="wr"><svg viewBox="0 0 132 132" id="sqd"></svg><div class="ct"><b>78%</b><small>first scan</small></div></div>
+              <div class="lg" id="sql"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="g c21">
+        <div class="card">
+          <div class="ch">
+            <div><h3>Scans over time</h3><p>All scans and repeat scans per day</p></div>
+            <div class="cl"><span><i style="background:#056B69"></i>All scans</span><span><i style="background:#F59E0B"></i>Repeat scans</span></div>
+          </div>
+          <div class="chartw" id="trendw"><svg id="trend" viewBox="0 0 760 250" preserveAspectRatio="none"></svg><div class="ctip" id="ctip"></div></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><h3>Top cities</h3><p>Click to filter the page</p></div><button class="lnk">See all <svg class="i"><use href="#i-arrow"/></svg></button></div>
+          <div class="rank" id="rank"></div>
+        </div>
+      </div>
+
+      <div class="g c21">
+        <div class="card">
+          <div class="ch"><div><h3>When customers scan</h3><p>Scans by weekday and hour</p></div></div>
+          <div class="hm" id="hm"></div>
+          <div class="hml">Less <i style="opacity:.08"></i><i style="opacity:.25"></i><i style="opacity:.45"></i><i style="opacity:.7"></i><i style="opacity:1"></i> More</div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><h3>Most scanned codes</h3><p>Codes to check for copies</p></div><button class="lnk">Open <svg class="i"><use href="#i-arrow"/></svg></button></div>
+          <table class="codes">
+            <tr><td class="c">ARX-7H2K-9QP4<small>Herbal shampoo 200 ml · Kolkata</small></td><td class="r">24</td><td><span class="pill bad">High</span></td></tr>
+            <tr><td class="c">ARX-3M8T-1ZD7<small>Aloe gel 150 ml · Singapore</small></td><td class="r">17</td><td><span class="pill bad">High</span></td></tr>
+            <tr><td class="c">ARX-5B1R-4LX2<small>Neem soap 75 g · Mumbai</small></td><td class="r">9</td><td><span class="pill warn">Medium</span></td></tr>
+            <tr><td class="c">ARX-8C6W-2HN9<small>Hair oil 100 ml · Pune</small></td><td class="r">6</td><td><span class="pill warn">Medium</span></td></tr>
+            <tr><td class="c">ARX-2F4Y-7VK3<small>Sunscreen 50 ml · Delhi</small></td><td class="r">4</td><td><span class="pill grey">Low</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== warehouse ===== -->
+      <div class="sec"><div><h2>Warehouse stock</h2><p>Stock on hand at each warehouse, by product.</p></div><span class="tag need">Backend needed</span></div>
+      <div class="g need-data"><div class="wh" id="wh"></div></div>
+      <div class="empty" style="margin-top:14px"><span class="ic"><svg class="i"><use href="#i-wh"/></svg></span><b>Stock data is not available yet</b><span>This needs stock records per warehouse from the backend. Until then this section shows no numbers.</span></div>
+
+      <!-- ===== customer voice ===== -->
+      <div class="sec"><div><h2>Customer voice</h2><p>Queries, suggestions and complaints from customers, as soon as they send them.</p></div><span class="tag need">Backend needed</span></div>
+      <div class="g c21">
+        <div class="card">
+          <div class="need-data">
+            <div class="tabs" id="qtabs"><button class="on" data-k="all">All <em>8</em></button><button data-k="qy">Queries <em>4</em></button><button data-k="sg">Suggestions <em>2</em></button><button data-k="cp">Complaints <em>2</em></button></div>
+            <div id="qlist"></div>
+          </div>
+          <div class="empty"><span class="ic"><svg class="i"><use href="#i-msg"/></svg></span><b>No customer messages yet</b><span>When the backend can receive queries and suggestions from the scan page, new ones will appear here straight away, newest first.</span></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><h3>Latest activity <span class="tag live">Live</span></h3><p>What happened recently</p></div></div>
+          <ul class="feed">
+            <li><span class="fi" style="color:var(--int)"><svg class="i"><use href="#i-link"/></svg></span><div><p><b>4,800 codes</b> mapped in BT-2410</p><small>12 min ago · demo_op</small></div></li>
+            <li><span class="fi" style="color:var(--bad)"><svg class="i"><use href="#i-alert"/></svg></span><div><p>Code <b>ARX-7H2K-9QP4</b> scanned for the 24th time</p><small>34 min ago · Kolkata</small></div></li>
+            <li><span class="fi" style="color:#103158"><svg class="i"><use href="#i-qr"/></svg></span><div><p><b>20,000 codes</b> generated for Herbal shampoo</p><small>2 h ago · demo_admin</small></div></li>
+            <li><span class="fi" style="color:var(--warn)"><svg class="i"><use href="#i-layers"/></svg></span><div><p>Batch <b>BT-2412</b> created</p><small>Yesterday · demo_manager</small></div></li>
+            <li><span class="fi" style="color:var(--ok)"><svg class="i"><use href="#i-check"/></svg></span><div><p>Batch <b>BT-2398</b> expired</p><small>2 days ago</small></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="note">Design preview only. All numbers, products, codes and messages are sample data to show the layout. "Backend needed" sections (Printed, Factory-wise printing, Warehouse stock, Customer voice) have no data in the API yet: in the app they show the empty state until the backend team adds it. Use the switch at the bottom to see both states. Desktop only: checked for 1024, 1280, 1366, 1440 and 2560 px wide.</p>
+    </div></div>
+  </main>
+</div>
+
+<!-- preview-only switch -->
+<div class="pvb"><span style="white-space:nowrap"><b>Preview</b> · Backend sections:</span><div class="seg" id="mode"><button class="on" data-m="data">With sample data</button><button data-m="pre">Before backend is ready</button></div></div>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var IN = new Intl.NumberFormat("en-IN");
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- sparklines ---------- */
+  document.querySelectorAll("svg.sp").forEach(function (s) {
+    var d = s.getAttribute("data-sp").split(",").map(Number), c = s.getAttribute("data-c");
+    var w = 200, h = 34, mx = Math.max.apply(null, d), mn = Math.min.apply(null, d);
+    var pts = d.map(function (v, i) { return [i / (d.length - 1) * w, h - 3 - (v - mn) / (mx - mn || 1) * (h - 8)]; });
+    var line = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("");
+    s.setAttribute("viewBox", "0 0 " + w + " " + h); s.setAttribute("preserveAspectRatio", "none");
+    s.innerHTML = '<path d="' + line + "L" + w + " " + h + "L0 " + h + 'Z" fill="' + c + '" fill-opacity=".08"/><path d="' + line + '" fill="none" stroke="' + c + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+  });
+
+  /* ---------- batches ---------- */
+  var batches = [
+    { p: "Herbal shampoo 200 ml", b: "BT-2412", c: 30000, m: 9400, st: "warn", sl: "Expires 28 Dec", col: "#056B69", bg: "#E6F4F3" },
+    { p: "Aloe gel 150 ml", b: "BT-2411", c: 25000, m: 14200, st: "warn", sl: "Expires 2 Jan", col: "#103158", bg: "#EAF0FA" },
+    { p: "Neem soap 75 g", b: "BT-2410", c: 40000, m: 33600, st: "ok", sl: "Activated", col: "#B45309", bg: "#FFF3DC" },
+    { p: "Hair oil 100 ml", b: "BT-2409", c: 18000, m: 17020, st: "ok", sl: "Activated", col: "#079F9D", bg: "#E6F4F3" },
+    { p: "Sunscreen SPF 50, 50 ml", b: "BT-2398", c: 11500, m: 11500, st: "grey", sl: "Expired", col: "#55607A", bg: "#F1F4F8" }
+  ];
+  $("batches").innerHTML = batches.map(function (x) {
+    var pct = Math.round(x.m / x.c * 100), ini = x.p.split(" ").slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase();
+    return '<tr><td><div class="pr"><span class="pa" style="background:' + x.bg + ";color:" + x.col + '">' + ini + '</span><div style="min-width:0"><b>' + x.p + '</b><small>' + x.b + '</small></div></div></td>' +
+      '<td class="r num">' + IN.format(x.c) + '</td><td class="r num">' + IN.format(x.m) + '</td><td class="r num"><b style="color:var(--navy)">' + IN.format(x.c - x.m) + '</b></td>' +
+      '<td><div class="pb"><span class="trk"><i style="width:' + pct + '%;background:var(--int)"></i></span><span class="num">' + pct + '%</span></div></td>' +
+      '<td><span class="pill ' + x.st + '">' + x.sl + '</span></td></tr>';
+  }).join("");
+
+  /* ---------- donut ---------- */
+  var C = 2 * Math.PI * 72; $("dn").setAttribute("stroke-dasharray", (C * 0.69).toFixed(1) + " " + C.toFixed(1));
+
+  /* ---------- factories (sample, backend needed) ---------- */
+  var fac = [
+    { n: "Pune plant", s: "Printing now", st: "ok", pr: 48200, pd: 3800, lt: "2 min ago", bars: [6, 8, 7, 9, 10, 8, 11, 12, 9, 10, 12, 13] },
+    { n: "Baddi plant", s: "Idle", st: "warn", pr: 36900, pd: 6100, lt: "3 h ago", bars: [7, 9, 8, 6, 5, 4, 3, 0, 0, 0, 0, 0] },
+    { n: "Sri City plant", s: "Not reporting", st: "bad", pr: 17200, pd: 9400, lt: "Yesterday", bars: [5, 6, 4, 5, 3, 0, 0, 0, 0, 0, 0, 0] }
+  ];
+  $("factories").innerHTML = fac.map(function (f) {
+    var mx = 13;
+    return '<div class="fc"><div class="h"><b><span class="ic"><svg class="i"><use href="#i-factory"/></svg></span><span>' + f.n + '<small>Factory location</small></span></b><span class="pill ' + f.st + '">' + f.s + '</span></div>' +
+      '<div class="nums"><div><small>Printed</small><b class="num">' + IN.format(f.pr) + '</b></div><div><small>Pending</small><b class="num">' + IN.format(f.pd) + '</b></div><div><small>Done</small><b class="num">' + Math.round(f.pr / (f.pr + f.pd) * 100) + '%</b></div></div>' +
+      '<div class="mini">' + f.bars.map(function (v) { return '<i class="' + (v ? "" : "z") + '" style="height:' + (v ? Math.round(v / mx * 100) : 8) + '%"></i>'; }).join("") + '</div>' +
+      '<div class="foot"><span>Last 12 hours</span><span>Last print ' + f.lt + '</span></div></div>';
+  }).join("");
+
+  /* ---------- map ---------- */
+  var W = 560, H = 626, LON0 = 68.0, LON1 = 97.6, LAT0 = 6.5, LAT1 = 37.2;
+  function xy(lat, lon) { return [(lon - LON0) / (LON1 - LON0) * W, (LAT1 - lat) / (LAT1 - LAT0) * H]; }
+  var cities = [
+    { n: "Mumbai", lat: 19.08, lon: 72.88, s: 3412, u: 2604, rp: 6, r: "lo", tp: "Herbal shampoo 200 ml" },
+    { n: "New Delhi", lat: 28.61, lon: 77.21, s: 2980, u: 2311, rp: 5, r: "lo", tp: "Aloe gel 150 ml" },
+    { n: "Bengaluru", lat: 12.97, lon: 77.59, s: 2105, u: 1702, rp: 4, r: "lo", tp: "Hair oil 100 ml" },
+    { n: "Kolkata", lat: 22.57, lon: 88.36, s: 1630, u: 912, rp: 14, r: "hi", tp: "Herbal shampoo 200 ml" },
+    { n: "Chennai", lat: 13.08, lon: 80.27, s: 1240, u: 1010, rp: 5, r: "lo", tp: "Neem soap 75 g" },
+    { n: "Hyderabad", lat: 17.38, lon: 78.48, s: 1105, u: 880, rp: 7, r: "md", tp: "Aloe gel 150 ml" },
+    { n: "Pune", lat: 18.52, lon: 73.86, s: 920, u: 760, rp: 4, r: "lo", tp: "Hair oil 100 ml" },
+    { n: "Ahmedabad", lat: 23.02, lon: 72.57, s: 640, u: 470, rp: 9, r: "md", tp: "Neem soap 75 g" },
+    { n: "Jaipur", lat: 26.91, lon: 75.79, s: 410, u: 350, rp: 3, r: "lo", tp: "Sunscreen 50 ml" },
+    { n: "Lucknow", lat: 26.85, lon: 80.95, s: 300, u: 240, rp: 8, r: "md", tp: "Herbal shampoo 200 ml" },
+    { n: "Guwahati", lat: 26.14, lon: 91.74, s: 120, u: 101, rp: 2, r: "lo", tp: "Neem soap 75 g" }
+  ];
+  var RC = { lo: "#056B69", md: "#F59E0B", hi: "#D92D20" }, RL = { lo: "Low", md: "Medium", hi: "High" };
+  var maxS = cities[0].s, total = cities.reduce(function (a, c) { return a + c.s; }, 0);
+  var g = $("cities"), map = $("map"), tip = $("tip"), sel = null;
+  function rad(c) { return 5 + 17 * Math.sqrt(c.s / maxS); }
+  cities.forEach(function (c, i) {
+    var p = xy(c.lat, c.lon), r = rad(c);
+    var gr = document.createElementNS(NS, "g"); gr.setAttribute("class", "cty"); c.el = gr;
+    gr.innerHTML = '<circle class="ring" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r + 4) + '"/>' +
+      '<circle class="b" cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + RC[c.r] + '" fill-opacity=".85"/>' +
+      (c.s > 350 ? '<text x="' + (p[0] + r + 5) + '" y="' + (p[1] + 4) + '">' + c.n + '</text>' : "");
+    var b = gr.querySelector("circle.b");
+    b.addEventListener("pointerenter", function () { showTip(c); });
+    b.addEventListener("pointermove", moveTip);
+    b.addEventListener("pointerleave", function () { tip.style.display = "none"; });
+    b.addEventListener("click", function (e) { e.stopPropagation(); pick(c); });
+    b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    g.appendChild(gr);
+  });
+  function showTip(c) {
+    tip.innerHTML = "<b>" + c.n + "</b><div><span>Scans</span><span>" + IN.format(c.s) + "</span></div><div><span>Unique codes</span><span>" + IN.format(c.u) + "</span></div><div><span>Repeat codes</span><span>" + c.rp + "%</span></div><div><span>Risk</span><span style=\"color:" + RC[c.r] + "\">" + RL[c.r] + "</span></div>";
+    tip.style.display = "block";
+  }
+  function moveTip(e) {
+    var r = map.getBoundingClientRect(), x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+    if (x + 190 > r.width) x -= 210; if (y + 130 > r.height) y -= 150;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function cityCard(c) {
+    var cc = $("cityCard");
+    if (!c) {
+      cc.innerHTML = '<div class="nm"><b>All India</b><span class="tag live">Live</span></div><p style="margin:3px 0 0;font-size:12.5px;color:var(--muted)">Pick a city on the map or in the list</p>' +
+        '<div class="grid4"><div><small>Scans</small><b class="num">' + IN.format(total) + '</b></div><div><small>Cities</small><b class="num">' + cities.length + '</b></div><div><small>Unique codes</small><b class="num">9,214</b></div><div><small>Repeat codes</small><b class="num">7%</b></div></div>' +
+        '<div class="tp">Most scanned product: <b>Herbal shampoo 200 ml</b></div>';
+      return;
+    }
+    cc.innerHTML = '<div class="nm"><b>' + c.n + '</b><span class="pill ' + (c.r === "hi" ? "bad" : c.r === "md" ? "warn" : "ok") + '">' + RL[c.r] + ' risk</span></div><p style="margin:3px 0 0;font-size:12.5px;color:var(--muted)">' + Math.round(c.s / total * 100) + '% of all scans</p>' +
+      '<div class="grid4"><div><small>Scans</small><b class="num">' + IN.format(c.s) + '</b></div><div><small>Unique codes</small><b class="num">' + IN.format(c.u) + '</b></div><div><small>Repeat codes</small><b class="num">' + c.rp + '%</b></div><div><small>Scans per code</small><b class="num">' + (c.s / c.u).toFixed(1) + '</b></div></div>' +
+      '<div class="tp">Most scanned product: <b>' + c.tp + '</b></div>';
+  }
+  function pick(c) {
+    sel = sel === c ? null : c;
+    cities.forEach(function (x) { x.el.classList.toggle("sel", x === sel); });
+    document.querySelectorAll(".rk").forEach(function (el, i) { el.classList.toggle("sel", sorted[i] === sel); });
+    map.classList.toggle("dim", !!sel);
+    $("cityChip").classList.toggle("show", !!sel);
+    $("cityChipName").textContent = sel ? sel.n : "";
+    cityCard(sel);
+  }
+  $("cityClear").onclick = function () { if (sel) pick(sel); };
+
+  var scale = 1, tx = 0, ty = 0, drag = null, vp = $("vp");
+  function apply() { vp.setAttribute("transform", "translate(" + tx + "," + ty + ") scale(" + scale + ")"); $("zp").textContent = Math.round(scale * 100) + "%"; }
+  function zoomAt(f, cx, cy) { var n = Math.min(6, Math.max(1, scale * f)); tx = cx - (cx - tx) * (n / scale); ty = cy - (cy - ty) * (n / scale); scale = n; if (scale === 1) { tx = 0; ty = 0; } apply(); }
+  function toSvg(e) {
+    var r = map.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H);
+    var ox = (r.width - W * k) / 2, oy = (r.height - H * k) / 2;
+    return [(e.clientX - r.left - ox) / k, (e.clientY - r.top - oy) / k, k];
+  }
+  $("zin").onclick = function () { zoomAt(1.35, W / 2, H / 2); };
+  $("zout").onclick = function () { zoomAt(1 / 1.35, W / 2, H / 2); };
+  $("zrs").onclick = function () { scale = 1; tx = 0; ty = 0; apply(); };
+  map.addEventListener("wheel", function (e) { e.preventDefault(); var p = toSvg(e); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, p[0], p[1]); }, { passive: false });
+  map.addEventListener("dblclick", function (e) { var p = toSvg(e); zoomAt(1.6, p[0], p[1]); });
+  map.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, tx: tx, ty: ty, k: toSvg(e)[2] }; map.classList.add("drag"); });
+  window.addEventListener("pointermove", function (e) { if (!drag) return; tx = drag.tx + (e.clientX - drag.x) / drag.k; ty = drag.ty + (e.clientY - drag.y) / drag.k; apply(); });
+  window.addEventListener("pointerup", function () { drag = null; map.classList.remove("drag"); });
+  apply();
+
+  /* ---------- top cities ---------- */
+  var sorted = cities.slice().sort(function (a, b) { return b.s - a.s; }).slice(0, 7);
+  $("rank").innerHTML = sorted.map(function (c, i) {
+    return '<div class="rk"><em>' + (i + 1) + '</em><div class="t"><span>' + c.n + '</span><div class="trk"><i style="width:' + Math.round(c.s / maxS * 100) + "%;background:" + RC[c.r] + '"></i></div></div><b class="num">' + IN.format(c.s) + '</b></div>';
+  }).join("");
+  document.querySelectorAll(".rk").forEach(function (el, i) { el.onclick = function () { pick(sorted[i]); }; });
+  cityCard(null);
+
+  /* ---------- scan quality donut ---------- */
+  var q = [{ n: "Scanned once", v: 78, c: "#056B69" }, { n: "2 to 5 times", v: 15, c: "#F59E0B" }, { n: "6 or more times", v: 7, c: "#D92D20" }];
+  var R = 52, CC = 2 * Math.PI * R, off = 0, sq = '<circle cx="66" cy="66" r="' + R + '" fill="none" stroke="#EEF1F5" stroke-width="16"/>';
+  q.forEach(function (x) { var len = CC * x.v / 100; sq += '<circle cx="66" cy="66" r="' + R + '" fill="none" stroke="' + x.c + '" stroke-width="16" stroke-dasharray="' + Math.max(0, len - 2).toFixed(1) + " " + CC.toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '"/>'; off += len; });
+  $("sqd").innerHTML = sq;
+  $("sql").innerHTML = q.map(function (x) { return '<div><span><i style="background:' + x.c + '"></i>' + x.n + '</span><b>' + x.v + '%</b></div>'; }).join("");
+
+  /* ---------- scans over time ---------- */
+  var days = 30, all = [], rep = [];
+  for (var i = 0; i < days; i++) { var base = 340 + i * 6 + Math.round(70 * Math.sin(i / 2.3)) + (i % 7 === 6 ? 90 : 0); all.push(base); rep.push(Math.round(base * (0.06 + 0.03 * Math.cos(i / 3)))); }
+  var CW = 760, CH = 250, L = 44, Rt = 10, T = 10, B = 28, mxv = 700;
+  function X(i) { return L + i / (days - 1) * (CW - L - Rt); }
+  function Y(v) { return T + (1 - v / mxv) * (CH - T - B); }
+  function path(a) { return a.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); }).join(""); }
+  var sv = "";
+  [0, 175, 350, 525, 700].forEach(function (v) { sv += '<line class="gl" x1="' + L + '" x2="' + (CW - Rt) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="ax" x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '</text>'; });
+  ["10 Nov", "17 Nov", "24 Nov", "1 Dec", "9 Dec"].forEach(function (t, k) { sv += '<text class="ax" x="' + X(Math.round(k * (days - 1) / 4)) + '" y="' + (CH - 6) + '" text-anchor="middle">' + t + '</text>'; });
+  sv += '<path d="' + path(all) + "L" + X(days - 1) + " " + Y(0) + "L" + X(0) + " " + Y(0) + 'Z" fill="#056B69" fill-opacity=".07"/>';
+  sv += '<path d="' + path(all) + '" fill="none" stroke="#056B69" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+  sv += '<path d="' + path(rep) + '" fill="none" stroke="#F59E0B" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+  sv += '<line id="xh" y1="' + T + '" y2="' + (CH - B) + '" stroke="#071A38" stroke-opacity=".25" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="display:none"/>';
+  sv += '<circle id="d1" r="4.5" fill="#fff" stroke="#056B69" stroke-width="2.5" vector-effect="non-scaling-stroke" style="display:none"/><circle id="d2" r="4" fill="#fff" stroke="#F59E0B" stroke-width="2.5" vector-effect="non-scaling-stroke" style="display:none"/>';
+  sv += '<rect id="hit" x="' + L + '" y="' + T + '" width="' + (CW - L - Rt) + '" height="' + (CH - T - B) + '" fill="transparent"/>';
+  $("trend").innerHTML = sv;
+  var tw = $("trendw"), ct = $("ctip");
+  $("hit").addEventListener("pointermove", function (e) {
+    var r = tw.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * CW;
+    var i = Math.max(0, Math.min(days - 1, Math.round((sx - L) / (CW - L - Rt) * (days - 1))));
+    var xh = $("xh"); xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.style.display = "";
+    $("d1").setAttribute("cx", X(i)); $("d1").setAttribute("cy", Y(all[i])); $("d1").style.display = "";
+    $("d2").setAttribute("cx", X(i)); $("d2").setAttribute("cy", Y(rep[i])); $("d2").style.display = "";
+    var dt = new Date(2026, 10, 10 + i);
+    ct.innerHTML = "<b>" + dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + "</b><div><i style=\"background:#98F3E8\"></i>All scans " + IN.format(all[i]) + "</div><div><i style=\"background:#F59E0B\"></i>Repeat " + IN.format(rep[i]) + "</div>";
+    ct.style.display = "block";
+    var px = X(i) / CW * r.width; ct.style.left = (px > r.width - 150 ? px - 150 : px + 12) + "px"; ct.style.top = (Y(all[i]) / CH * r.height - 20) + "px";
+  });
+  $("hit").addEventListener("pointerleave", function () { ["xh", "d1", "d2"].forEach(function (k) { $(k).style.display = "none"; }); ct.style.display = "none"; });
+
+  /* ---------- heatmap ---------- */
+  var dn = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], hm = "<span></span>";
+  for (var h = 0; h < 24; h++) hm += '<span class="hx">' + (h % 3 === 0 ? h : "") + "</span>";
+  dn.forEach(function (d, di) {
+    hm += "<span>" + d + "</span>";
+    for (var h2 = 0; h2 < 24; h2++) {
+      var v = Math.max(0, Math.sin((h2 - 7) / 15 * Math.PI)) * (di >= 5 ? 1 : 0.75) + (h2 >= 18 && h2 <= 21 ? 0.25 : 0);
+      var o = v < 0.08 ? 0.06 : v < 0.3 ? 0.2 : v < 0.55 ? 0.42 : v < 0.8 ? 0.68 : 1;
+      hm += '<i title="' + d + " " + h2 + ':00" style="opacity:' + o + '"></i>';
+    }
+  });
+  $("hm").innerHTML = hm;
+
+  /* ---------- warehouses (sample, backend needed) ---------- */
+  var pc = ["#056B69", "#103158", "#F59E0B", "#079F9D"], pn = ["Herbal shampoo", "Aloe gel", "Neem soap", "Hair oil"];
+  var wh = [
+    { n: "Bhiwandi", c: "Mumbai", v: [12400, 8200, 15600, 6100] },
+    { n: "Gurugram", c: "Delhi NCR", v: [9800, 11200, 7400, 5200] },
+    { n: "Hosur", c: "Bengaluru", v: [6400, 3900, 9100, 4800] },
+    { n: "Dankuni", c: "Kolkata", v: [2100, 1400, 5600, 900], low: "Aloe gel and Hair oil are running low" }
+  ];
+  $("wh").innerHTML = wh.map(function (w) {
+    var t = w.v.reduce(function (a, b) { return a + b; }, 0);
+    return '<div class="whc"><div class="h"><span class="ic"><svg class="i"><use href="#i-wh"/></svg></span><div><b>' + w.n + '</b><small>' + w.c + '</small></div></div>' +
+      '<b class="v num">' + IN.format(t) + ' <small>units</small></b><div class="stk">' + w.v.map(function (v, k) { return '<i style="width:' + (v / t * 100).toFixed(1) + "%;background:" + pc[k] + '"></i>'; }).join("") + '</div>' +
+      '<ul>' + w.v.map(function (v, k) { return '<li><span><i style="background:' + pc[k] + '"></i>' + pn[k] + '</span><b class="num">' + IN.format(v) + '</b></li>'; }).join("") + '</ul>' +
+      (w.low ? '<div class="low">' + w.low + '</div>' : "") + '</div>';
+  }).join("");
+
+  /* ---------- customer voice (sample, backend needed) ---------- */
+  var msgs = [
+    { k: "cp", who: "Rohan S.", city: "Kolkata", p: "Herbal shampoo 200 ml", t: "Code already scanned many times, is this product original?", tm: "5 min ago", nw: 1, bg: "#FDEDEA", c: "#D92D20" },
+    { k: "qy", who: "Meera K.", city: "Pune", p: "Hair oil 100 ml", t: "Where can I buy the bigger pack near me?", tm: "22 min ago", nw: 1, bg: "#EAF0FA", c: "#103158" },
+    { k: "sg", who: "Arjun P.", city: "Bengaluru", p: "Aloe gel 150 ml", t: "Please add the expiry date in bigger font on the label.", tm: "1 h ago", nw: 0, bg: "#E6F4F3", c: "#056B69" },
+    { k: "qy", who: "Fatima A.", city: "Hyderabad", p: "Neem soap 75 g", t: "Is this soap safe for kids under 5?", tm: "3 h ago", nw: 0, bg: "#EAF0FA", c: "#103158" },
+    { k: "cp", who: "Vikram R.", city: "Delhi", p: "Sunscreen 50 ml", t: "The QR code was scratched and hard to scan.", tm: "Yesterday", nw: 0, bg: "#FDEDEA", c: "#D92D20" },
+    { k: "sg", who: "Neha G.", city: "Jaipur", p: "Herbal shampoo 200 ml", t: "A refill pouch would be great.", tm: "Yesterday", nw: 0, bg: "#E6F4F3", c: "#056B69" }
+  ];
+  var KN = { qy: "Query", sg: "Suggestion", cp: "Complaint" };
+  function drawQ(k) {
+    $("qlist").innerHTML = msgs.filter(function (m) { return k === "all" || m.k === k; }).map(function (m) {
+      var ini = m.who.split(" ").map(function (w) { return w[0]; }).join("");
+      return '<div class="q"><span class="qa" style="background:' + m.bg + ";color:" + m.c + '">' + ini + '</span><div class="qt"><div><b>' + m.who + '</b><span class="kind ' + m.k + '">' + KN[m.k] + '</span><small>' + m.city + " · " + m.p + '</small></div><p>' + m.t + '</p></div>' +
+        '<div class="qr"><span>' + m.tm + '</span>' + (m.nw ? '<span class="new" title="New"></span>' : '<span class="pill ok" style="height:20px;font-size:11px">Replied</span>') + '</div></div>';
+    }).join("");
+  }
+  document.querySelectorAll("#qtabs button").forEach(function (b) { b.onclick = function () { document.querySelectorAll("#qtabs button").forEach(function (x) { x.classList.toggle("on", x === b); }); drawQ(b.getAttribute("data-k")); }; });
+  drawQ("all");
+
+  /* ---------- small toggles ---------- */
+  document.querySelectorAll("#period button").forEach(function (b) { b.onclick = function () { document.querySelectorAll("#period button").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+  document.querySelectorAll("#mode button").forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll("#mode button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      var pre = b.getAttribute("data-m") === "pre";
+      document.body.classList.toggle("pre", pre);
+      document.querySelectorAll(".empty-v").forEach(function (el) { el.style.display = pre ? "" : "none"; });
+    };
+  });
+})();
+</script>
+</body>
+</html>
