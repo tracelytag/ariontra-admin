@@ -532,6 +532,7 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Insight says it once when the busiest city is also the most suspicious, with a Review link. Greeting shows the user name with a capital first letter (display only).
   - Heatmap: darker weekday labels, legend shows 0 and the highest count per hour; each square still shows its count on hover. Most scanned codes: no cut text, risk badge under the count.
   - Platform: the counts open their pages (Companies, Users, Locations, Products, Batches, when the user has that module). The separate "Users" button is commented out (the Users count opens the page).
+  - Auto refresh menu was cut off behind the Insight banner (header and body were on the same layer); the header now sits above the body.
   - Not changed: tablet / mobile (desktop only by project rule).
 
 ### Dashboard: decisions so far (code deferred to the end)

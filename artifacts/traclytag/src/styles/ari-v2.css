@@ -1712,3 +1712,4 @@
 .ari-pg.v4.dsh.v5 .v5-soonc-g span{min-width:0;line-height:1.35}
 .ari-pg.v4.dsh.v5 .v5-soonc-g b{display:block;font-size:13px;color:#17233C;font-weight:600}
 .ari-pg.v4.dsh.v5 .v5-soonc-g small{font-size:12px;color:#646E84}
+.ari-pg.v4.dsh.v5>.ph{z-index:6} /* QC: the Auto refresh menu opens over the insight and cards below the header */
