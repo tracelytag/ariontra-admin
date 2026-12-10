@@ -10,7 +10,7 @@ import { useGetCurrentUser, useListProducts, useListBatches, useListCompanies } 
 import { ComboBox, SelectMenu, DateField, toIso } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
 import { hasCityOnMap } from "@/components/ari/IndiaMap";
-import { ScanMap } from "@/components/ari/ScanMap";
+import { ScanMap, hasScanMapCity } from "@/components/ari/ScanMap";
 
 /*
  * UI redesign (see UI-REDESIGN.md, Dashboard). This page replaces pages/dashboard.tsx on the /dashboard route
@@ -431,16 +431,19 @@ function Heat({ grid }: { grid: number[][] }) {
   const max = Math.max(1, ...grid.flat());
   const lvl = (v: number) => (v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
   return (
-    <div className="v5-hm" role="img" aria-label="Customer scans by weekday and hour">
-      <span />
-      {Array.from({ length: 24 }, (_, h) => <span key={h} className="hx">{h % 3 === 0 ? h : ""}</span>)}
-      {grid.map((row, d) => (
-        <Fragment key={d}>
-          <span>{WEEKDAYS[d]}</span>
-          {row.map((v, h) => <i key={h} className={`l${lvl(v)}`} title={`${WEEKDAYS[d]} ${String(h).padStart(2, "0")}:00 · ${nfmt.format(v)} ${v === 1 ? "scan" : "scans"}`} />)}
-        </Fragment>
-      ))}
-    </div>
+    <>
+      <div className="v5-hm" role="img" aria-label="Customer scans by weekday and hour">
+        <span />
+        {Array.from({ length: 24 }, (_, h) => <span key={h} className="hx">{h % 3 === 0 ? h : ""}</span>)}
+        {grid.map((row, d) => (
+          <Fragment key={d}>
+            <span>{WEEKDAYS[d]}</span>
+            {row.map((v, h) => <i key={h} className={`l${lvl(v)}`} title={`${WEEKDAYS[d]} ${String(h).padStart(2, "0")}:00 · ${nfmt.format(v)} ${v === 1 ? "scan" : "scans"}`} />)}
+          </Fragment>
+        ))}
+      </div>
+      <div className="v5-hml" aria-hidden="true"><span>0</span><i className="l1" /><i className="l2" /><i className="l3" /><i className="l4" /><span>{nfmt.format(max)} {max === 1 ? "scan" : "scans"} an hour (most)</span></div>
+    </>
   );
 }
 
@@ -709,41 +712,51 @@ export default function DashboardV4() {
     const rate = pct(insights.suspiciousCodes, insights.codesScanned);
     parts.push(insights.suspiciousCodes > 0 ? `${rate}% of scanned codes were scanned 6 or more times (${nfmt.format(insights.suspiciousCodes)} ${insights.suspiciousCodes === 1 ? "code" : "codes"}).` : "No code has been scanned 6 or more times.");
     const worst = [...(cityStats || [])].filter((c) => c.suspiciousCodes > 0).sort((a, b) => b.suspiciousCodes - a.suspiciousCodes)[0];
-    if (worst) parts.push(`Most suspicious scans: ${titleCase(worst.city)}.`);
     const topC = [...(cityStats || [])].sort((a, b) => b.scans - a.scans)[0];
-    if (topC) parts.push(`Most scans: ${titleCase(topC.city)} (${nfmt.format(topC.scans)}).`);
+    /* v5 QC: one line when the busiest city is also the most suspicious one (was said twice) */
+    if (worst && topC && cityKey(worst.city) === cityKey(topC.city)) {
+      parts.push(`${titleCase(topC.city)} has the most scans (${nfmt.format(Number(topC.scans))}) and the most suspicious ones.`);
+    } else {
+      if (worst) parts.push(`Most suspicious scans: ${titleCase(worst.city)}.`);
+      if (topC) parts.push(`Most scans: ${titleCase(topC.city)} (${nfmt.format(Number(topC.scans))}).`);
+    }
     if (insights.multiCityCodes > 0) parts.push(`${nfmt.format(insights.multiCityCodes)} ${insights.multiCityCodes === 1 ? "code was" : "codes were"} scanned in more than one city.`);
     return parts.join(" ");
   })();
   const CO_PER = 6, BA_PER = 6;
   const coPages = Math.max(1, Math.ceil((companyRows?.length || 0) / CO_PER)), coCur = Math.min(coPage, coPages);
   const baPages = Math.max(1, Math.ceil((batchRows?.length || 0) / BA_PER)), baCur = Math.min(baPage, baPages);
-  const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((t, x) => t + f(x), 0);
+  /* Number(): the API sends some counts as strings ("12"); adding strings would join them ("0" + "12" = "012") */
+  const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
   const unmapped = cityStats ? cityStats.filter((c) => !hasCityOnMap(c.city)).length : 0;
 
   /* ===== design v5 (2026-12-09): same data as above, shown in the new layout ===== */
-  const totalCodes = summary?.totalCodes ?? 0, totalMapped = summary?.totalMapped ?? 0, totalUnmapped = summary?.totalUnmapped ?? 0;
-  /* printed codes only exist when the server sends batchStats (sample only in ?preview=1) */
+  /* the API sends these counts as strings, so they are turned into numbers before any maths (donut, sums) */
+  const totalCodes = Number(summary?.totalCodes ?? 0) || 0, totalMapped = Number(summary?.totalMapped ?? 0) || 0, totalUnmapped = Number(summary?.totalUnmapped ?? 0) || 0;
+  const scansTotal = Number(totalScans) || 0;
+  /* printed codes only exist when the server sends batchStats (sample only in ?preview=1); until then Printed is not shown */
   const printedTotal = batchRows ? sum(batchRows, (b) => b.printed) : null;
 
   type Kpi5 = { label: string; value: number | null; note: string; icon: ReactNode; tone: string; to?: string; spark?: number[]; tag?: ReactNode };
   const kpis5: Kpi5[] = [];
   if (showMapping) {
     kpis5.push({ label: "Codes generated", value: totalCodes, note: "All batches", icon: <QrCode />, tone: "nv", to: "/production/codes" });
-    kpis5.push({
-      label: "Printed", value: printedTotal, icon: <Printer />, tone: "am",
-      note: printedTotal != null ? `${pct(printedTotal, totalCodes)}% of generated` : "Shows once the server sends print data",
-      tag: printedTotal == null ? <Tag need>Backend needed</Tag> : batchSample ? <Tag need>Sample data</Tag> : undefined,
-    });
-    kpis5.push({ label: "Mapped", value: totalMapped, note: `${pct(totalMapped, totalCodes)}% of generated`, icon: <Link2 />, tone: "tl", to: has("mapping_code") ? "/mapping-code" : undefined });
+    if (printedTotal != null) {
+      kpis5.push({
+        label: "Printed", value: printedTotal, icon: <Printer />, tone: "am",
+        note: `${pct(printedTotal, totalCodes)}% of generated`,
+        tag: batchSample ? <Tag need>Sample data</Tag> : undefined,
+      });
+    }
+    kpis5.push({ label: "Mapped", value: totalMapped, note: `${pct(totalMapped, totalCodes)}% of generated`, icon: <Link2 />, tone: "te", to: has("mapping_code") ? "/mapping-code" : undefined });
     kpis5.push({ label: "Not mapped yet", value: totalUnmapped, note: `${pct(totalUnmapped, totalCodes)}% still to map`, icon: <Hourglass />, tone: "gy", to: has("mapping_code") ? "/mapping-code" : undefined });
   }
   if (has("customer_scan")) {
-    kpis5.push({ label: "Customer scans", value: totalScans, note: insights ? `${nfmt.format(insights.codesScanned)} codes scanned` : "Verifications by customers", icon: <ScanLine />, tone: "tq", to: "/customer-scan", spark: extras?.series.map((p) => p.scans ?? 0) });
+    kpis5.push({ label: "Customer scans", value: scansTotal, note: insights ? `Scans by customers · ${nfmt.format(insights.codesScanned)} ${insights.codesScanned === 1 ? "code" : "codes"}` : "Verifications by customers", icon: <ScanLine />, tone: "tq", to: "/customer-scan", spark: extras?.series.map((p) => p.scans ?? 0) });
   }
   if (kpis5.length === 0) {
     if (has("products")) kpis5.push({ label: "Products", value: summary?.totalProducts ?? 0, note: "In the catalogue", icon: <Package />, tone: "nv", to: "/products" });
-    if (has("batches")) kpis5.push({ label: "Batches", value: summary?.totalBatches ?? 0, note: "Production batches", icon: <Layers />, tone: "tl", to: "/production/batches" });
+    if (has("batches")) kpis5.push({ label: "Batches", value: summary?.totalBatches ?? 0, note: "Production batches", icon: <Layers />, tone: "te", to: "/production/batches" });
     if (kpis5.length === 0) kpis5.push({ label: "Codes", value: totalCodes, note: "Generated", icon: <QrCode />, tone: "nv" });
   }
 
@@ -774,7 +787,7 @@ export default function DashboardV4() {
   );
   const mapCities: CityStat[] = (allCityStats && allCityStats.length > 0 ? allCityStats : cityStats) || [];
   const mapPoints = useMemo(
-    () => mapCities.map((c) => ({ city: c.city, scans: c.scans, risk: cityRisk(c), codes: c.codesScanned, repeated: c.repeatedCodes, suspicious: c.suspiciousCodes })),
+    () => mapCities.map((c) => ({ city: c.city, scans: Number(c.scans) || 0, risk: cityRisk(c), codes: c.codesScanned, repeated: c.repeatedCodes, suspicious: c.suspiciousCodes })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [JSON.stringify(mapCities)],
   );
@@ -782,12 +795,35 @@ export default function DashboardV4() {
   const topMax = Math.max(1, ...topCities.map((c) => c.scans));
   const pickCity = (c: string) => { setCity(cityKey(c) === cityKey(city) ? "" : c); setPage(1); };
   const selStat = city ? mapCities.find((c) => cityKey(c.city) === cityKey(city)) || null : null;
-  const offMap = mapCities.filter((c) => !hasCityOnMap(c.city)).length;
+  const offMap = mapCities.filter((c) => !hasScanMapCity(c.city)).length;
   const once = insights ? Math.max(0, insights.codesScanned - insights.repeatedCodes - insights.suspiciousCodes) : 0;
   const scanSeries = trendScans || (extras && extras.series.length > 1 ? extras.series : null);
   const showScans = showScanMix && !scansLoading && !!extras && !!insights && insights.codesScanned > 0;
   const showProduction = showMapping || has("batches") || isMaster;
   const attSub: Record<string, string> = { "/customer-scan": "Review in Customer scan", "/production/batches": "Open Batches", "/system": "Open System settings" };
+
+  /* v5 QC: latest activity shows codes made together (same product, batch, level and minute) as one line */
+  const recentGroups = useMemo(() => {
+    const out: { key: string; product: string; batch: string; level: string; at?: string; n: number; mapped: number }[] = [];
+    for (const c of summary?.recentCodes || []) {
+      const at = c.createdAt ? c.createdAt.slice(0, 16) : "";
+      const key = `${c.productName}|${c.batchNumber || ""}|${c.level || "unit"}|${at}`;
+      const last = out[out.length - 1];
+      if (last && last.key === key) { last.n++; if (c.mapped) last.mapped++; continue; }
+      out.push({ key, product: c.productName || "-", batch: c.batchNumber || "", level: String(c.level || "unit").toUpperCase(), at: c.createdAt, n: 1, mapped: c.mapped ? 1 : 0 });
+    }
+    return out.slice(0, 6);
+  }, [summary?.recentCodes]);
+  /* display only: first letter in capitals ("supermaster" → "Supermaster") */
+  const shownName = user?.username ? user.username.charAt(0).toUpperCase() + user.username.slice(1) : "";
+  /* features that wait for server data: one compact "Coming soon" card instead of several empty cards */
+  const soon: { k: string; label: string; text: string; icon: ReactNode }[] = [
+    ...(showMapping && has("batches") ? [{ k: "bm", label: "Codes per batch", text: "Codes, mapped and left for each batch", icon: <Layers /> }] : []),
+    ...(showProduction && !locRows ? [{ k: "lo", label: "Codes by location", text: "Codes at each factory, warehouse and depot", icon: <Factory /> }] : []),
+    ...(showProduction && !batchRows ? [{ k: "pr", label: "QR printing", text: "Printed and machine-checked codes per batch", icon: <Printer /> }] : []),
+    ...(showProduction ? [{ k: "wh", label: "Warehouse stock", text: "Stock on hand per warehouse and product", icon: <Warehouse /> }] : []),
+    ...(has("customer_scan") || isMaster ? [{ k: "cq", label: "Customer messages", text: "Queries and suggestions from the scan page", icon: <MessageSquare /> }] : []),
+  ];
 
   const SortTh = ({ k, label, cls }: { k: typeof sortKey; label: string; cls?: string }) => (
     <th className={cn(cls, sortKey === k && "sorted")} aria-sort={sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : "none"}>
@@ -806,7 +842,7 @@ export default function DashboardV4() {
         <div className="ph-r">
           <div>
             <span className="v5-eb"><i aria-hidden="true" />{ROLE_NAME[role] || "Dashboard"}{user?.companyName ? ` · ${user.companyName}` : isMaster ? " · All companies" : ""}</span>
-            <h1>{greet}{user?.username ? `, ${user.username}` : ""}</h1>
+            <h1>{greet}{shownName ? `, ${shownName}` : ""}</h1>
             <p>{isMaster ? "Codes, batches, scans and companies across the platform." : "How your codes, batches and customer scans are doing."}</p>
           </div>
           <div className="ph-a dsh-ra">
@@ -826,9 +862,9 @@ export default function DashboardV4() {
           <div className="dbanner bad" role="alert"><AlertTriangle /> The dashboard could not be loaded. <button type="button" onClick={refreshNow}>Try again</button></div>
         )}
 
-        {/* filters (same filters as v4) */}
+        {/* filters (same filters as v4). "All time" shows as the grey default, like the other filters. */}
         <div className="tb dfl">
-          <div className="tbp dd"><SelectMenu options={PRESETS} value={preset} onChange={(v) => { setPreset(v as Preset); setPage(1); }} placeholder="Date" ariaLabel="Date range" /></div>
+          <div className="tbp dd"><SelectMenu options={PRESETS} value={preset === "all" ? "" : preset} onChange={(v) => { setPreset((v || "all") as Preset); setPage(1); }} placeholder="All time" ariaLabel="Date range" /></div>
           {preset === "custom" && (
             <>
               <div className="dpk"><DateField value={cFrom} onChange={setCFrom} ariaLabel="From date" /></div>
@@ -885,7 +921,11 @@ export default function DashboardV4() {
         ) : null}
 
         {insightText && (
-          <p className="v5-ins"><i aria-hidden="true"><Lightbulb /></i><span><b>Insight:</b> {insightText}</span></p>
+          <p className="v5-ins">
+            <i aria-hidden="true"><Lightbulb /></i>
+            <span><b>Insight:</b> {insightText}</span>
+            {insights && insights.suspiciousCodes > 0 && has("customer_scan") && <button type="button" className="dlink" onClick={() => go("/customer-scan")}>Review <ArrowRight /></button>}
+          </p>
         )}
 
         {/* KPIs */}
@@ -922,23 +962,23 @@ export default function DashboardV4() {
         {/* ===== production ===== */}
         {showMapping && (
           <>
-            <Sec title="Code journey" sub="From generation to the customer's phone. Click a step to open it." tag={<Tag>Live</Tag>} />
+            <Sec title="Code journey" sub="From generation to the customer's phone. Click a step to open it." />
             {loading ? <span className="sk" style={{ height: 118, borderRadius: 18, marginTop: 14 }} /> : (() => {
               const steps = [
-                { k: "g", label: "Generated", v: totalCodes as number | null, p: totalCodes > 0 ? 100 : 0, foot: "All codes", icon: <QrCode />, tone: "nv", to: "/production/codes" as string | undefined, need: false },
-                { k: "p", label: "Printed", v: printedTotal, p: printedTotal != null ? pct(printedTotal, totalCodes) : null, foot: "of generated", icon: <Printer />, tone: "am", to: undefined, need: printedTotal == null },
-                { k: "m", label: "Mapped", v: totalMapped, p: pct(totalMapped, totalCodes), foot: "of generated", icon: <Link2 />, tone: "tl", to: has("mapping_code") ? "/mapping-code" : undefined, need: false },
-                ...(has("customer_scan") && insights ? [{ k: "s", label: "Scanned by customers", v: insights.codesScanned as number | null, p: Math.min(100, pct(insights.codesScanned, totalMapped)), foot: "of mapped codes", icon: <ScanLine />, tone: "tq", to: "/customer-scan" as string | undefined, need: false }] : []),
+                { k: "g", label: "Generated", v: totalCodes, p: totalCodes > 0 ? 100 : 0, foot: "All codes", icon: <QrCode />, tone: "nv", to: "/production/codes" as string | undefined },
+                ...(printedTotal != null ? [{ k: "p", label: "Printed", v: printedTotal, p: pct(printedTotal, totalCodes), foot: "of generated", icon: <Printer />, tone: "am", to: undefined as string | undefined }] : []),
+                { k: "m", label: "Mapped", v: totalMapped, p: pct(totalMapped, totalCodes), foot: "of generated", icon: <Link2 />, tone: "te", to: has("mapping_code") ? "/mapping-code" : undefined },
+                ...(has("customer_scan") && insights ? [{ k: "s", label: "Codes scanned", v: insights.codesScanned, p: Math.min(100, pct(insights.codesScanned, totalMapped)), foot: "of mapped codes", icon: <ScanLine />, tone: "tq", to: "/customer-scan" as string | undefined }] : []),
               ];
               return (
                 <div className="v5-jr" style={{ ["--jc" as string]: steps.length } as CSSProperties}>
                   {steps.map((s) => {
                     const body = (
                       <>
-                        <span className="h"><i className={cn("ic", s.tone)} aria-hidden="true">{s.icon}</i>{s.label}{s.need && <Tag need>Backend needed</Tag>}</span>
-                        <b className={cn("v", s.v == null && "na")}>{s.v == null ? "—" : nfmt.format(s.v)}</b>
-                        <span className="bar"><i className={s.tone} style={{ width: `${Math.min(100, s.p ?? 0)}%` }} /></span>
-                        <span className="ft"><span>{s.need ? "Waits for print data" : s.foot}</span><b>{s.p == null ? "" : `${s.p}%`}</b></span>
+                        <span className="h"><i className={cn("ic", s.tone)} aria-hidden="true">{s.icon}</i>{s.label}</span>
+                        <b className="v">{nfmt.format(s.v)}</b>
+                        <span className="bar"><i className={s.k === "p" ? "am" : undefined} style={{ width: `${Math.min(100, s.p)}%` }} /></span>
+                        <span className="ft"><span>{s.foot}</span><b>{`${s.p}%`}</b></span>
                       </>
                     );
                     return s.to
@@ -956,17 +996,19 @@ export default function DashboardV4() {
             <Sec title="Batches and mapping" sub="Every batch with its product and expiry, and how many codes are mapped." />
             <div className={cn("v5-g", has("batches") && showMapping && "c21")}>
               {has("batches") && (
-                <Card title={<>Batches <Tag>Live</Tag></>}
+                <Card title="Batches"
                   sub={`${nfmt.format(batchList.length)} ${batchList.length === 1 ? "batch" : "batches"} · ${nfmt.format(productCount)} ${productCount === 1 ? "product" : "products"} · soonest expiry first`}
                   aside={<button type="button" className="dlink" onClick={() => go("/production/batches")}>All batches <ArrowRight /></button>}>
                   {batchList.length === 0 ? (
                     <div className="dempty"><Layers /><p>{productId || batchId ? "No batches match these filters" : "No batches yet"}</p><span>{productId || batchId ? "Try another product or batch." : "Batches you add will be listed here."}</span></div>
                   ) : (
                     <>
+                      {/* v5 QC: developer note "Backend needed" removed from the user's view; codes per batch is listed in the Coming soon card.
                       <p className="v5-note"><Tag need>Backend needed</Tag><span>Codes, mapped and left for each batch will show here once the server sends them.</span></p>
+                      */}
                       <div className="tw3">
                         <table className="tbl tbl3 dtbl v5-bt">
-                          <colgroup><col style={{ width: "44%" }} /><col style={{ width: "18%" }} /><col style={{ width: "22%" }} /><col style={{ width: "16%" }} /></colgroup>
+                          <colgroup><col style={{ width: "46%" }} /><col style={{ width: "18%" }} /><col style={{ width: "20%" }} /><col style={{ width: "16%" }} /></colgroup>
                           <thead><tr><th>Product and batch</th><th>Mfg date</th><th>Expiry</th><th>Status</th></tr></thead>
                           <tbody>
                             {batchList.slice((btCur - 1) * BT_PER, btCur * BT_PER).map((b) => {
@@ -989,7 +1031,7 @@ export default function DashboardV4() {
                 </Card>
               )}
               {showMapping && (
-                <Card title={<>Mapping overall <Tag>Live</Tag></>} sub="How many generated codes are linked to a product pack"
+                <Card title="Mapping overall" sub="How many generated codes are linked to a product pack"
                   aside={has("mapping_code") ? <button type="button" className="dlink" onClick={() => go("/mapping-code")}>Open <ArrowRight /></button> : undefined}>
                   {loading ? <span className="sk" style={{ height: 200 }} /> : totalCodes === 0 ? (
                     <div className="dempty"><QrCode /><p>No codes generated yet</p><span>Mapping progress appears here after your first batch of codes.</span></div>
@@ -1012,76 +1054,68 @@ export default function DashboardV4() {
           </>
         )}
 
-        {/* factories, printing and stock: real data only when the server sends it, empty state until then */}
-        {showProduction && (has("generate_codes") || has("batches") || isMaster) && (
+        {/* factories and printing: shown only when the server sends the data (or ?preview=1 sample). Until then they are in the Coming soon card. */}
+        {showProduction && (locRows || batchRows || companyRows) && (
           <>
-            <Sec title="Factories, printing and stock" sub="Codes at each factory and warehouse, QR printing by batch, and stock on hand." />
-            <Card title={<>Codes by location {locRows ? (locSample ? <Tag need>Sample data</Tag> : <Tag>Live</Tag>) : <Tag need>Backend needed</Tag>}</>} sub="Where the codes are right now: factories, warehouses and depots">
-              {locRows ? (
-                <>
-                  <div className="v5-loc">
-                    {locRows.slice((loCur - 1) * LO_PER, loCur * LO_PER).map((l) => {
-                      const t = (l.locationType || "").toLowerCase();
-                      return (
-                        <div className="v5-lcard" key={l.locationName}>
-                          <div className="h">
-                            <i aria-hidden="true">{t.includes("ware") ? <Warehouse /> : t.includes("factory") || t.includes("plant") ? <Factory /> : <Building />}</i>
-                            <div><b title={l.locationName}>{l.locationName}</b><small>{l.locationType || "Location"}</small></div>
-                          </div>
-                          <div className="nums">
-                            <div><small>Codes</small><b>{nfmt.format(l.codes)}</b></div>
-                            <div><small>Mapped</small><b>{nfmt.format(l.mapped)}</b></div>
-                            <div><small>Not mapped</small><b>{nfmt.format(l.unmapped)}</b></div>
-                          </div>
-                          <span className="v5-trk"><i style={{ width: `${pct(l.mapped, l.codes)}%` }} /></span>
-                          <div className="ft"><span>Mapped share</span><b>{pct(l.mapped, l.codes)}%</b></div>
+            <Sec title="Factories and printing" sub="Codes at each location and QR printing by batch." />
+            {locRows && (
+              <Card title={<>Codes by location {locSample && <Tag need>Sample data</Tag>}</>} sub="Where the codes are right now: factories, warehouses and depots">
+                <div className="v5-loc">
+                  {locRows.slice((loCur - 1) * LO_PER, loCur * LO_PER).map((l) => {
+                    const t = (l.locationType || "").toLowerCase();
+                    return (
+                      <div className="v5-lcard" key={l.locationName}>
+                        <div className="h">
+                          <i aria-hidden="true">{t.includes("ware") ? <Warehouse /> : t.includes("factory") || t.includes("plant") ? <Factory /> : <Building />}</i>
+                          <div><b title={l.locationName}>{l.locationName}</b><small>{l.locationType || "Location"}</small></div>
                         </div>
-                      );
-                    })}
-                  </div>
-                  <Pager page={loCur} pages={loPages} total={locRows.length} noun={locRows.length === 1 ? "location" : "locations"} per={LO_PER} onPage={setLoPage} />
-                </>
-              ) : (
-                <NeedBackend icon={<Factory />} title="Location data is not available yet" text="When the server sends codes per factory, warehouse and depot, each location gets a card here with codes, mapped and not mapped." />
-              )}
-            </Card>
+                        <div className="nums">
+                          <div><small>Codes</small><b>{nfmt.format(l.codes)}</b></div>
+                          <div><small>Mapped</small><b>{nfmt.format(l.mapped)}</b></div>
+                          <div><small>Not mapped</small><b>{nfmt.format(l.unmapped)}</b></div>
+                        </div>
+                        <span className="v5-trk"><i style={{ width: `${pct(l.mapped, l.codes)}%` }} /></span>
+                        <div className="ft"><span>Mapped share</span><b>{pct(l.mapped, l.codes)}%</b></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <Pager page={loCur} pages={loPages} total={locRows.length} noun={locRows.length === 1 ? "location" : "locations"} per={LO_PER} onPage={setLoPage} />
+              </Card>
+            )}
 
-            <Card className="dprod" title={<>QR printing by batch {batchRows ? (batchSample ? <Tag need>Sample data</Tag> : <Tag>Live</Tag>) : <Tag need>Backend needed</Tag>}</>} sub="For each product batch: codes printed, and how many the machine verified or rejected">
-              {batchRows ? (
-                <>
-                  <MiniTotals items={[
-                    { label: "Printed", value: nfmt.format(sum(batchRows, (b) => b.printed)) },
-                    { label: "Machine verified", value: nfmt.format(sum(batchRows, (b) => b.machineVerified)), tone: "ok" },
-                    { label: "Machine rejected", value: nfmt.format(sum(batchRows, (b) => b.machineRejected)), tone: "bad" },
-                    { label: "Reject rate", value: `${(sum(batchRows, (b) => b.printed) > 0 ? (sum(batchRows, (b) => b.machineRejected) / sum(batchRows, (b) => b.printed)) * 100 : 0).toFixed(1)}%` },
-                  ]} />
-                  <div className="tw3">
-                    <table className="tbl tbl3 dtbl">
-                      <colgroup><col style={{ width: "24%" }} /><col style={{ width: "12%" }} /><col style={{ width: "13%" }} /><col style={{ width: "15%" }} /><col style={{ width: "15%" }} /><col style={{ width: "21%" }} /></colgroup>
-                      <thead><tr><th>Product</th><th>Batch</th><th className="r">Printed</th><th className="r">Machine verified</th><th className="r">Machine rejected</th><th>Verified, rejected, waiting</th></tr></thead>
-                      <tbody>
-                        {batchRows.slice((baCur - 1) * BA_PER, baCur * BA_PER).map((b) => (
-                          <tr key={b.productName + b.batchNumber}>
-                            <td><b className="dcn" title={b.productName}>{b.productName}</b></td>
-                            <td className="mono-s">{b.batchNumber}</td>
-                            <td className="r dnum">{nfmt.format(b.printed)}</td>
-                            <td className="r dnum">{nfmt.format(b.machineVerified)}</td>
-                            <td className="r dnum">{b.machineRejected > 0 ? <span className="gchip bd">{nfmt.format(b.machineRejected)}</span> : <span className="muted">0</span>}</td>
-                            <td><div className="dbar"><Stack3 a={b.machineVerified} b={b.machineRejected} total={b.printed} /><em>{pct(b.machineVerified, b.printed)}%</em></div></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <Pager page={baCur} pages={baPages} total={batchRows.length} noun={batchRows.length === 1 ? "batch" : "batches"} per={BA_PER} onPage={setBaPage} />
-                </>
-              ) : (
-                <NeedBackend icon={<Printer />} title="Print data is not available yet" text="When the server records which batch was printed and what the machine checked, printed, verified and rejected codes appear here." />
-              )}
-            </Card>
+            {batchRows && (
+              <Card className="dprod" title={<>QR printing by batch {batchSample && <Tag need>Sample data</Tag>}</>} sub="For each product batch: codes printed, and how many the machine verified or rejected">
+                <MiniTotals items={[
+                  { label: "Printed", value: nfmt.format(sum(batchRows, (b) => b.printed)) },
+                  { label: "Machine verified", value: nfmt.format(sum(batchRows, (b) => b.machineVerified)), tone: "ok" },
+                  { label: "Machine rejected", value: nfmt.format(sum(batchRows, (b) => b.machineRejected)), tone: "bad" },
+                  { label: "Reject rate", value: `${(sum(batchRows, (b) => b.printed) > 0 ? (sum(batchRows, (b) => b.machineRejected) / sum(batchRows, (b) => b.printed)) * 100 : 0).toFixed(1)}%` },
+                ]} />
+                <div className="tw3">
+                  <table className="tbl tbl3 dtbl">
+                    <colgroup><col style={{ width: "24%" }} /><col style={{ width: "12%" }} /><col style={{ width: "13%" }} /><col style={{ width: "15%" }} /><col style={{ width: "15%" }} /><col style={{ width: "21%" }} /></colgroup>
+                    <thead><tr><th>Product</th><th>Batch</th><th className="r">Printed</th><th className="r">Machine verified</th><th className="r">Machine rejected</th><th>Verified, rejected, waiting</th></tr></thead>
+                    <tbody>
+                      {batchRows.slice((baCur - 1) * BA_PER, baCur * BA_PER).map((b) => (
+                        <tr key={b.productName + b.batchNumber}>
+                          <td><b className="dcn" title={b.productName}>{b.productName}</b></td>
+                          <td className="mono-s">{b.batchNumber}</td>
+                          <td className="r dnum">{nfmt.format(b.printed)}</td>
+                          <td className="r dnum">{nfmt.format(b.machineVerified)}</td>
+                          <td className="r dnum">{b.machineRejected > 0 ? <span className="gchip bd">{nfmt.format(b.machineRejected)}</span> : <span className="muted">0</span>}</td>
+                          <td><div className="dbar"><Stack3 a={b.machineVerified} b={b.machineRejected} total={b.printed} /><em>{pct(b.machineVerified, b.printed)}%</em></div></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Pager page={baCur} pages={baPages} total={batchRows.length} noun={batchRows.length === 1 ? "batch" : "batches"} per={BA_PER} onPage={setBaPage} />
+              </Card>
+            )}
 
             {companyRows && (
-              <Card className="dprod" title={<>Codes by company {companySample ? <Tag need>Sample data</Tag> : <Tag>Live</Tag>}</>} sub="Generated, verified and rejected codes for each company">
+              <Card className="dprod" title={<>Codes by company {companySample && <Tag need>Sample data</Tag>}</>} sub="Generated, verified and rejected codes for each company">
                 <MiniTotals items={[
                   { label: "Generated", value: nfmt.format(sum(companyRows, (c) => c.generated)) },
                   { label: "Verified", value: nfmt.format(sum(companyRows, (c) => c.verified)), tone: "ok" },
@@ -1108,24 +1142,20 @@ export default function DashboardV4() {
                 <Pager page={coCur} pages={coPages} total={companyRows.length} noun={companyRows.length === 1 ? "company" : "companies"} per={CO_PER} onPage={setCoPage} />
               </Card>
             )}
-
-            <Card title={<>Warehouse stock <Tag need>Backend needed</Tag></>} sub="Stock on hand at each warehouse, by product">
-              <NeedBackend icon={<Warehouse />} title="Stock data is not available yet" text="This needs stock records for each warehouse from the server. Until then this section shows no numbers." />
-            </Card>
           </>
         )}
 
         {/* ===== customer scans ===== */}
         {showScanMix && (
           <>
-            <Sec title="Customer scans" sub="Where and when customers scan your codes. Zoom the map and click a city to filter the page." tag={<Tag>Live</Tag>} />
+            <Sec title="Customer scans" sub="Where and when customers scan your codes. Zoom the map and click a city to filter the page." />
             {scansLoading && !insights ? (
               <div className="v5-g c21"><span className="sk" style={{ height: 460, borderRadius: 18 }} /><span className="sk" style={{ height: 460, borderRadius: 18 }} /></div>
             ) : !showScans || !extras || !insights ? (
               <div className="dcard"><div className="dempty"><ScanLine /><p>{filtersOn ? "No scans match these filters" : "No customer scans yet"}</p><span>{filtersOn ? "Try a wider date range or remove a filter." : "Scans show up here as soon as a customer verifies a product."}</span>{filtersOn && <button type="button" className="btn2" onClick={() => { resetAll(); setBtPage(1); }}><RotateCcw /> Reset filters</button>}</div></div>
             ) : (
               <>
-                <div className="v5-g c21">
+                <div className="v5-g c21 v5-scan">
                   <section className="dcard v5-mapc" aria-label="Scan map">
                     <ScanMap points={mapPoints} selected={city || undefined} onPick={pickCity} />
                     {offMap > 0 && <p className="v5-off"><Info /> {offMap} {offMap === 1 ? "city is" : "cities are"} not on the map yet (not in the map's city list). {offMap === 1 ? "It is" : "They are"} in Scan locations below.</p>}
@@ -1133,15 +1163,13 @@ export default function DashboardV4() {
                   <div className="v5-col">
                     {(() => {
                       const allScans = sum(mapCities, (c) => c.scans);
-                      const codes = selStat ? selStat.codesScanned : insights.codesScanned;
-                      const many = selStat ? selStat.repeatedCodes + selStat.suspiciousCodes : insights.repeatedCodes + insights.suspiciousCodes;
-                      const scans = selStat ? selStat.scans : insights.totalScans || totalScans;
+                      const codes = selStat ? Number(selStat.codesScanned) : insights.codesScanned;
+                      const many = selStat ? Number(selStat.repeatedCodes) + Number(selStat.suspiciousCodes) : insights.repeatedCodes + insights.suspiciousCodes;
+                      const scans = selStat ? Number(selStat.scans) || 0 : insights.totalScans || scansTotal;
                       const risk = selStat ? cityRisk(selStat) : undefined;
                       return (
-                        <Card title={selStat ? titleCase(selStat.city) : "All cities"} sub={selStat ? `${pct(selStat.scans, allScans)}% of all scans` : "Pick a city on the map or in the list"}
-                          aside={selStat
-                            ? <button type="button" className="dlink" onClick={() => pickCity(selStat.city)}>Show all <RotateCcw /></button>
-                            : <Tag>Live</Tag>}>
+                        <Card title={selStat ? titleCase(selStat.city) : "All cities"} sub={selStat ? `${pct(scans, allScans)}% of all scans` : "Pick a city on the map or in the list"}
+                          aside={selStat ? <button type="button" className="dlink" onClick={() => pickCity(selStat.city)}>Show all <RotateCcw /></button> : undefined}>
                           {risk != null && <span className={cn("v5-pill", risk === 2 ? "bad" : risk === 1 ? "warn" : "ok")}>{risk === 2 ? "High" : risk === 1 ? "Medium" : "Low"} risk</span>}
                           <div className="v5-cg">
                             <div><small>Scans</small><b>{nfmt.format(scans)}</b></div>
@@ -1178,8 +1206,8 @@ export default function DashboardV4() {
                       {topCities.map((c, i) => (
                         <button type="button" key={c.city} className={cn("v5-rk", cityKey(c.city) === cityKey(city) && "on")} onClick={() => pickCity(c.city)} aria-pressed={cityKey(c.city) === cityKey(city)}>
                           <em>{i + 1}</em>
-                          <span className="t"><span title={c.city}>{titleCase(c.city)}</span><span className="v5-trk"><i style={{ width: `${Math.max(3, (c.scans / topMax) * 100)}%`, background: RISK_C[cityRisk(c) ?? 0] }} /></span></span>
-                          <b>{nfmt.format(c.scans)}</b>
+                          <span className="t"><span title={c.city}>{titleCase(c.city)}</span><span className="v5-trk"><i style={{ width: `${Math.max(3, (Number(c.scans) / topMax) * 100)}%`, background: RISK_C[cityRisk(c) ?? 0] }} /></span></span>
+                          <b>{nfmt.format(Number(c.scans))}</b>
                         </button>
                       ))}
                     </div>
@@ -1189,9 +1217,8 @@ export default function DashboardV4() {
                 {(extras.heatN > 0 || extras.hot.length > 0) && (
                   <div className={cn("v5-g", extras.heatN > 0 && extras.hot.length > 0 && "c21")}>
                     {extras.heatN > 0 && (
-                      <Card title="When customers scan" sub="Scans by weekday and hour">
+                      <Card title="When customers scan" sub="Scans by weekday and hour. Point at a square to see its count.">
                         <Heat grid={extras.heat} />
-                        <div className="v5-hml" aria-hidden="true">Less <i className="l1" /><i className="l2" /><i className="l3" /><i className="l4" /> More</div>
                       </Card>
                     )}
                     {extras.hot.length > 0 && (
@@ -1204,8 +1231,7 @@ export default function DashboardV4() {
                                 <b className={cn(h.qr && "mono")} title={h.product}>{h.qr ? `Code ${h.qr}` : h.product}</b>
                                 <small>{h.qr ? h.product : ""}{h.batch && h.batch !== "N/A" ? `${h.qr ? " · " : ""}Batch ${h.batch}` : ""}{h.cities > 1 ? ` · ${h.cities} cities` : ""}</small>
                               </div>
-                              <span className="n">{nfmt.format(h.scans)}<small>scans</small></span>
-                              <span className={cn("v5-pill", h.scans > 5 ? "bad" : "warn")}>{h.scans > 5 ? "High" : "Medium"}</span>
+                              <span className="n">{nfmt.format(h.scans)}<small>scans</small><span className={cn("v5-pill", h.scans > 5 ? "bad" : "warn")}>{h.scans > 5 ? "High" : "Medium"}</span></span>
                             </li>
                           ))}
                         </ul>
@@ -1344,70 +1370,75 @@ export default function DashboardV4() {
           </Card>
         )}
 
-        {/* ===== customer voice and activity ===== */}
-        {(has("customer_scan") || isMaster || showRecent) && (
+        {/* ===== latest activity + platform / shortcuts ===== */}
+        {(showRecent || showSide) && (
           <>
-            {has("customer_scan") || isMaster
-              ? <Sec title="Customer voice and activity" sub="Messages from customers and the newest codes." />
-              : <Sec title="Latest activity" sub="The newest codes created." />}
-            <div className={cn("v5-g", showRecent && (has("customer_scan") || isMaster) && "c21")}>
-              {(has("customer_scan") || isMaster) && (
-                <Card title={<>Customer queries and suggestions <Tag need>Backend needed</Tag></>} sub="Questions, suggestions and complaints from the scan page, newest first">
-                  <NeedBackend icon={<MessageSquare />} title="No customer messages yet" text="The scan page cannot collect queries or suggestions yet. When the server can receive them, new messages will appear here straight away." />
-                </Card>
-              )}
+            <Sec title={showRecent ? "Latest activity" : isMaster ? "Platform" : "Shortcuts"} sub={showRecent ? "The newest codes, grouped when they were made together." : undefined} />
+            <div className={cn("v5-g", showRecent && showSide && "c11")}>
               {showRecent && (
-                <Card title="Latest code activity" sub="The newest codes created" aside={has("generate_codes") ? <button type="button" className="dlink" onClick={() => go("/production/codes")}>All codes <ArrowRight /></button> : undefined}>
-                  {loading ? <span className="sk" style={{ height: 150 }} /> : recent.length === 0 ? (
+                <Card title="Latest code activity" sub="Newest first" aside={has("generate_codes") ? <button type="button" className="dlink" onClick={() => go("/production/codes")}>All codes <ArrowRight /></button> : undefined}>
+                  {loading ? <span className="sk" style={{ height: 150 }} /> : recentGroups.length === 0 ? (
                     <div className="dempty"><QrCode /><p>No codes yet</p><span>Codes you generate will be listed here.</span></div>
                   ) : (
                     <ul className="v5-feed">
-                      {recent.map((c) => (
-                        <li key={c.id}>
-                          <i aria-hidden="true" className={c.mapped ? "tl" : "nv"}>{c.mapped ? <Link2 /> : <QrCode />}</i>
+                      {recentGroups.map((g) => (
+                        <li key={g.key + g.n}>
+                          <i aria-hidden="true" className={g.mapped === g.n ? "te" : "nv"}>{g.mapped === g.n ? <Link2 /> : <QrCode />}</i>
                           <div>
-                            <p>{String(c.level || "unit").toUpperCase()} code for <b title={c.productName}>{c.productName}</b></p>
-                            <small>{c.batchNumber ? `Batch ${c.batchNumber}` : "No batch"}{c.createdAt ? ` · ${new Date(c.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</small>
+                            <p>{nfmt.format(g.n)} {g.level} {g.n === 1 ? "code" : "codes"} for <b>{g.product}</b></p>
+                            <small>{g.batch ? `Batch ${g.batch}` : "No batch"}{g.at ? ` · ${new Date(g.at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</small>
                           </div>
-                          {c.mapped ? <span className="v5-pill ok">Mapped</span> : <span className="v5-pill gy">Not mapped</span>}
+                          {g.mapped === g.n ? <span className="v5-pill ok">Mapped</span> : g.mapped === 0 ? <span className="v5-pill gy">Not mapped</span> : <span className="v5-pill warn">{g.mapped} of {g.n} mapped</span>}
                         </li>
                       ))}
                     </ul>
                   )}
                 </Card>
               )}
+              {showSide && (isMaster ? (
+                <Card title="Platform" sub="Companies, people and catalogue on ARIONTRA">
+                  <div className="v5-pl">
+                    {[
+                      { k: "co", label: "Companies", n: summary?.totalCompanies, to: has("companies") ? "/companies" : undefined },
+                      { k: "us", label: "Users", n: summary?.totalUsers, to: has("users") ? "/users" : undefined },
+                      { k: "lo", label: "Locations", n: summary?.totalLocations, to: has("locations") ? "/locations" : undefined },
+                      { k: "pr", label: "Products", n: summary?.totalProducts, to: has("products") ? "/products" : undefined },
+                      { k: "ba", label: "Batches", n: summary?.totalBatches, to: has("batches") ? "/production/batches" : undefined },
+                      ...(summary?.platform?.newCompanies30d != null ? [{ k: "nw", label: "New companies, last 30 days", n: summary.platform.newCompanies30d, to: undefined }] : []),
+                      ...(summary?.platform?.inactiveCompanies != null ? [{ k: "in", label: "Inactive companies", n: summary.platform.inactiveCompanies, to: undefined }] : []),
+                      ...(summary?.platform?.companiesWithoutCodes != null ? [{ k: "nc", label: "Companies with no codes yet", n: summary.platform.companiesWithoutCodes, to: undefined }] : []),
+                    ].map((x) => x.to
+                      ? <button type="button" key={x.k} onClick={() => go(x.to!)}><span>{x.label}</span><b>{nfmt.format(Number(x.n ?? 0))}</b><ChevronRight aria-hidden="true" /></button>
+                      : <div key={x.k}><span>{x.label}</span><b>{nfmt.format(Number(x.n ?? 0))}</b></div>)}
+                  </div>
+                  <div className="dsc">
+                    {has("companies") && <button type="button" onClick={() => go("/companies/new")}><Plus /> Add company</button>}
+                    {/* v5 QC: "Users" button removed from view, the Users count above now opens the Users page.
+                    {has("users") && <button type="button" onClick={() => go("/users")}><UsersIcon /> Users</button>}
+                    */}
+                  </div>
+                </Card>
+              ) : (
+                <Card title="Shortcuts" sub="Jump to the usual jobs">
+                  <div className="dsc big">
+                    {shortcuts.map((s) => <button type="button" key={s.k} onClick={() => go(s.to)}>{s.icon} {s.label}</button>)}
+                  </div>
+                </Card>
+              ))}
             </div>
           </>
         )}
 
-        {/* platform (Master) or shortcuts */}
-        {showSide && (
-          <div className="v5-g">
-            {isMaster ? (
-              <Card title="Platform" sub="Companies, people and catalogue on ARIONTRA">
-                <div className="dplat">
-                  <div><span>Companies</span><b>{nfmt.format(summary?.totalCompanies ?? 0)}</b></div>
-                  <div><span>Users</span><b>{nfmt.format(summary?.totalUsers ?? 0)}</b></div>
-                  <div><span>Locations</span><b>{nfmt.format(summary?.totalLocations ?? 0)}</b></div>
-                  <div><span>Products</span><b>{nfmt.format(summary?.totalProducts ?? 0)}</b></div>
-                  <div><span>Batches</span><b>{nfmt.format(summary?.totalBatches ?? 0)}</b></div>
-                  {summary?.platform?.newCompanies30d != null && <div><span>New companies, last 30 days</span><b>{nfmt.format(summary.platform.newCompanies30d)}</b></div>}
-                  {summary?.platform?.inactiveCompanies != null && <div><span>Inactive companies</span><b>{nfmt.format(summary.platform.inactiveCompanies)}</b></div>}
-                  {summary?.platform?.companiesWithoutCodes != null && <div><span>Companies with no codes yet</span><b>{nfmt.format(summary.platform.companiesWithoutCodes)}</b></div>}
-                </div>
-                <div className="dsc">
-                  {has("companies") && <button type="button" onClick={() => go("/companies/new")}><Plus /> Add company</button>}
-                  {has("users") && <button type="button" onClick={() => go("/users")}><UsersIcon /> Users</button>}
-                </div>
-              </Card>
-            ) : (
-              <Card title="Shortcuts" sub="Jump to the usual jobs">
-                <div className="dsc big">
-                  {shortcuts.map((s) => <button type="button" key={s.k} onClick={() => go(s.to)}>{s.icon} {s.label}</button>)}
-                </div>
-              </Card>
-            )}
-          </div>
+        {/* coming soon: features that wait for server data, in one compact card (v5 QC; was several empty "Backend needed" cards) */}
+        {soon.length > 0 && (
+          <section className="v5-soonc" aria-label="Coming soon">
+            <div className="v5-soonc-h"><b>Coming soon</b><span>These appear here once the data is available.</span></div>
+            <div className="v5-soonc-g">
+              {soon.map((s) => (
+                <div key={s.k}><i aria-hidden="true">{s.icon}</i><span><b>{s.label}</b><small>{s.text}</small></span></div>
+              ))}
+            </div>
+          </section>
         )}
 
         <p className="srcn">
