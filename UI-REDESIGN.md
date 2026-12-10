@@ -41,7 +41,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Settings** (`/settings`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner, 2026-11-29: code it as per the preview; save errors and Super-Master-only access stay as they are) | ✅ `ded4fde` → `.f3` `c103c0b` | ⏳ not yet (typecheck only) |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
-| Dashboard | ✅ [preview](https://claude.ai/artifact/Tsg2ZJPmouJJ21zPy2rTfD) | 🔄 design agreed; **code deferred to the end** (owner) | ❌ | – |
+| Dashboard | ✅ v5: `design-previews/dashboard-v5.html` | ✅ owner, 2026-12-09 ("Approve, code banao") | ✅ v5 on branch `dashboard-ui-07-12-2026` (see "Dashboard v5") | ⏳ not yet (typecheck + production build only). ⚠️ Map tiles must change before going live (India boundary, §4) |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
 
@@ -507,6 +507,18 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Backend field (section 4): `locationStats: [{ locationName, locationType, codes, mapped, unmapped }]`, same company scope and filters as the rest of the summary.
 - **Ideas seen on a competitor marketing page, not built (need new data or a workflow):** alert status (Open / Investigating), supply chain stage flow, invalid code scans, consumer fake reports, field investigations. Add to section 4 if the owner wants them.
 
+### Dashboard v5 (2026-12-09/10, owner approved `design-previews/dashboard-v5.html`)
+- UI only. Same API calls and hooks as v4 (`/api/reports/dashboard`, `/api/codes/scans`, `/api/system/smtp-status`, products / batches / companies lists), same filters, routes, permissions and role / module rules. Files: `pages/dashboard-v4.tsx` (still the `/dashboard` route), new `components/ari/ScanMap.tsx`, `styles/ari-v2.css` (block "Dashboard design v5", scoped to `.dsh.v5`), one helper `cityLatLng` in `components/ari/IndiaMap.tsx`.
+- **Old v4 layout kept** (not deleted): `pages/dashboard-v4-legacy.tsx`, a copy of the v4 page, on no route. The v4 background glows are commented out (no glows in the palette).
+- **Layout:** header (role · company, greeting, auto refresh, Refresh) → filters → Needs attention cards → Insight → 5 KPIs (Codes generated, Printed, Mapped, Not mapped yet, Customer scans) → **Code journey** (Generated → Printed → Mapped → Scanned by customers) → **Batches and mapping** (batch list + mapping donut) → **Factories, printing and stock** → **Customer scans** (map, city card, scan quality, scans over time, top cities, weekday × hour heatmap, most scanned codes, product-wise risk, top products and batches) → Scan locations table → **Customer voice and activity** → Platform / Shortcuts.
+- **Real data, counted in the browser from the same responses (no backend change):** batch list with product, batch, Mfg date, expiry, status (only Activated / Expired; "Expires in N days" hint within 30 days), sorted by soonest expiry, paginated; scan time heatmap from the scan `time` already in `/api/codes/scans`; the short QR label (`qr`, last 6 characters) in Most scanned codes; city card (scans, codes scanned, share scanned 2+ times, scans per code, most scanned product).
+- **"Backend needed" sections** show a tag and an empty state, never numbers: Printed (KPI and journey step), Codes by location, QR printing by batch, Warehouse stock, Customer queries and suggestions, and the codes / mapped / left columns per batch. When the server sends `locationStats` / `batchStats` / `companyStats` they fill in as before (`/dashboard?preview=1` still shows sample data tagged "Sample data").
+- **Map (owner, 2026-12-09: "Leaflet + free map"):** Leaflet (`leaflet@1.9.4`, new frontend dependency) with CARTO "Voyager" tiles on OpenStreetMap data, no API key. Zoom like Google Maps (wheel, + / −, double click, drag) down to street level; circles keep their size; hover tooltip (scans, codes scanned, scanned 2+ times, risk); click a circle or a Top cities row to filter the page by that city (click again to clear); the picked city gets a ring and the map flies to it; reset button shows all of India. Same fixed city list as before; cities not in the list stay in the table with a note.
+  - ⚠️ **India boundary (legal, see §4):** CARTO / OpenStreetMap tiles draw the international "on the ground" border, not the Survey of India boundary. Owner decision 2026-12-10: keep it on this branch for testing and **switch the tiles to Google Maps (region India) or Mappls before going live**. Only `TILES` / `ATTR` in `ScanMap.tsx` change for a raster provider.
+  - Pincode-level points need backend data (§4).
+- **QC fixes before commit:** KPI tag wraps instead of overflowing; heatmap cells fixed height (no giant squares when it is full width); journey percent capped at 100; "Latest activity" heading for roles that do not see customer scans.
+- Not browser-checked yet. Typecheck and a production build pass.
+
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
 - **Comment out, don't delete** (owner): Active Locations card, Production Distribution, Serialization Velocity, Recent Serialized Code Activity, Live Master Data Stream, Live Database Statistics. Also the page's own search, bell, help and avatar, which are dead controls.
@@ -659,6 +671,14 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
   - Fix: replace the map data with an official-boundary file, for example `india-soi.geojson` (Survey of India via Datameet, CC-BY-SA 2.5 / ODbL, attribution needed) or `india-composite.geojson` (CC-0), both from https://github.com/datameet/maps/tree/master/Country.
   - The Dashboard redesign preview already uses `india-soi.geojson`.
   - The switch is done in the Dashboard code commit, because the current file also holds the state shapes used by the ECharts map.
+
+- [ ] **Dashboard v5 scan map: switch the map tiles before going live (legal, 2026-12-10).** The v5 map uses CARTO / OpenStreetMap tiles, which do not show the Survey of India boundary. Use Google Maps (region India) or Mappls, both need an account and an API key from the owner.
+- [ ] **Dashboard v5: data the new sections wait for (2026-12-10).**
+  - Per batch: codes, mapped, not mapped (e.g. add `codes`, `mapped` to the batch list or a `batchMapping` list on `/api/reports/dashboard`).
+  - Printing: printed count per batch and per factory, with time (`batchStats.printed` already planned; a factory per print is new).
+  - Warehouse stock per warehouse and product (no table today).
+  - Customer queries and suggestions from the scan page (no table or route today).
+  - Pincode-level map: send `zipCode` in `/api/codes/scans` events and a position (lat / lon) per pincode, e.g. from a pincode table. Precise customer locations are personal data (DPDP Act): show them only aggregated.
 
 - [ ] **Product edit locks (owner decision, updated 2026-11-22). Backend must enforce them.**
   - After a product is created, **only these can be edited:** SAP Description, Caution Logo, **Packing ratio (`l1Size`, `shipperSize`)**, Product Logo, Label PDF.
@@ -967,6 +987,13 @@ Found while redesigning. Reported here for the dev team.
    - Search, product filter, date filters, chips, sort, pagination and Export XLSX work as before; long batch numbers show in full on hover.
    - Add batch: product search, typed / calendar dates and their rules, facility picker, Save batch → back to the list; Discard asks about unsaved changes.
    - Click into any field: teal focus border (also on Add / Edit Product); a batch no. longer than 5 characters shows the green border and tick.
+8q. **Dashboard v5** (branch `dashboard-ui-07-12-2026`; 1024×768, 1366×768, 1920):
+   - Log in as Super Master, Admin, Manager and Operator: no empty column or empty card; sections a role cannot use are hidden.
+   - KPIs: Codes generated / Mapped / Not mapped yet match the Mapping code page; Printed shows "—" with "Backend needed".
+   - Batches: same batches as the Batches page, soonest expiry first, Activated / Expired only; product and batch filters narrow the list.
+   - Map: wheel, + / −, double click and drag zoom to street level; hover shows the tooltip; click a city filters the page and the city card, click again or "Show all" clears it; Top cities rows do the same; reset shows India. Filter dropdowns open above the map.
+   - Scans over time tooltip on hover; heatmap shows scans by weekday and hour; Most scanned codes show the short QR label.
+   - "Backend needed" cards show only the empty state, never numbers. `/dashboard?preview=1` still shows the sample sections tagged "Sample data".
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -1036,3 +1063,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-08 | (see git log) | Dashboard v4: Scans over time, Top cities, Top products and batches (browser-counted from real scans) |
 | 2026-12-09 | (see git log) | Dashboard v4: India scan map (official boundary, city circles), Codes by company and Batches printed / machine checks sections (hidden until backend data; ?preview=1 sample) |
 | 2026-12-09 | (see git log) | Dashboard v4 premium pass: insight line, KPI sparkline, risk-coloured map, product-wise risk, most scanned codes, Codes by location (backend data pending; ?preview=1 sample) |
+| 2026-12-10 | (see git log) | Dashboard v5: new layout (code journey, batches list, factories / printing / stock, customer scans with Leaflet street map, heatmap, customer voice), "Backend needed" empty states, old v4 page kept as `dashboard-v4-legacy.tsx`; map tiles to switch before going live (India boundary) |
