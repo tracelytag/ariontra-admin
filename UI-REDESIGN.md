@@ -41,7 +41,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Settings** (`/settings`) | ✅ same preview + `design-previews/admin-pages-v2.html` | ✅ (owner, 2026-11-29: code it as per the preview; save errors and Super-Master-only access stay as they are) | ✅ `ded4fde` → `.f3` `c103c0b` | ⏳ not yet (typecheck only) |
 | **Reports v2** (meaningful reports, new functionality) | – | ✅ owner approved the direction; plan in §4 | ❌ | – |
 | "Feature Locked" popup | ✅ (shell preview) | ⏸ not yet decided | ❌ | – |
-| Dashboard | ✅ v5: `design-previews/dashboard-v5.html` | ✅ owner, 2026-12-09 ("Approve, code banao") | ✅ v5 on branch `dashboard-ui-07-12-2026` (see "Dashboard v5") | ⏳ not yet (typecheck + production build only). ⚠️ Map tiles must change before going live (India boundary, §4) |
+| Dashboard | ✅ v5: `design-previews/dashboard-v5.html` | ✅ owner, 2026-12-09 ("Approve, code banao") | ✅ v5 on branch `dashboard-ui-07-12-2026` (see "Dashboard v5") | ⏳ not yet (typecheck + production build only). Map moved to Mappls on 2026-12-10 (India boundary, §4); not browser-checked with the key yet |
 | App Shell: Impersonation banner | ✅ (same preview) | ⏸ **on hold** (owner) | ❌ | – |
 | Dashboard and all inner screens | – | – | – | – |
 
@@ -516,6 +516,11 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
 - **Map (owner, 2026-12-09: "Leaflet + free map"):** Leaflet (`leaflet@1.9.4`, new frontend dependency) with CARTO "Voyager" tiles on OpenStreetMap data, no API key. Zoom like Google Maps (wheel, + / −, double click, drag) down to street level; circles keep their size; hover tooltip (scans, codes scanned, scanned 2+ times, risk); click a circle or a Top cities row to filter the page by that city (click again to clear); the picked city gets a ring and the map flies to it; reset button shows all of India. Same fixed city list as before; cities not in the list stay in the table with a note.
   - ⚠️ **India boundary (legal, see §4):** CARTO / OpenStreetMap tiles draw the international "on the ground" border, not the Survey of India boundary. Owner decision 2026-12-10: keep it on this branch for testing and **switch the tiles to Google Maps (region India) or Mappls before going live**. Only `TILES` / `ATTR` in `ScanMap.tsx` change for a raster provider.
   - Pincode-level points need backend data (§4).
+  - **Moved to Mappls (owner, 2026-12-10).** Leaflet draws raster tiles only and Mappls gives a JS SDK (no plain tile URL), so `ScanMap.tsx` now uses the Mappls Web SDK (`apis.mappls.com/advancedmaps/api/<key>/map_sdk?v=3.0&layer=vector`, loaded once at runtime, not an npm package). Same props, same city list (India + cities abroad), same risk colours, legend and reset button; click a circle to filter by that city as before; picking a city moves the map to it.
+    - Key: `VITE_MAPPLS_KEY` in `artifacts/traclytag/.env.local` (owner's free Mappls project, "REST / Map SDK Key"). `.env.local` is now in `.gitignore`; never commit it. Restrict the key to our domains in the Mappls console. Without the key the map card shows "Map is not available right now"; the rest of the Dashboard is unchanged.
+    - Changes from the Leaflet map: the Mappls SDK has no hover tooltip for circles, so the same rows (scans, codes scanned, scanned 2+ times, risk) now show in a card at the bottom left for the picked city. The city name labels next to the 6 biggest circles are gone (the SDK labels cities itself). Zoom buttons are the Mappls ones. Circle size is now in metres on the ground (15–100 km), so circles grow when you zoom in.
+    - `leaflet` stays in `package.json` (unused now) so the old map can come back without a package change; the Leaflet CSS rules in `ari-v2.css` are left in place.
+    - Free plan limits are not known yet; check the Mappls console usage after testing.
 - **QC fixes before commit:** KPI tag wraps instead of overflowing; heatmap cells fixed height (no giant squares when it is full width); journey percent capped at 100; "Latest activity" heading for roles that do not see customer scans.
 - Not browser-checked yet. Typecheck and a production build pass.
 - **QC round 2 (2026-12-10, owner's browser QC report), fixed and checked in the browser at 1024 and 1440:**
@@ -690,6 +695,7 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
   - The switch is done in the Dashboard code commit, because the current file also holds the state shapes used by the ECharts map.
 
 - [ ] **Dashboard v5 scan map: switch the map tiles before going live (legal, 2026-12-10).** The v5 map uses OpenStreetMap tiles (CARTO before QC round 2), which do not show the Survey of India boundary. The OpenStreetMap tile server is also for light use only. Use Google Maps (region India) or Mappls, both need an account and an API key from the owner.
+  - 2026-12-10: owner chose **Mappls**; the map code now uses the Mappls Web SDK with the key from `.env.local`. Still open: browser check with the key, the key's domain restriction, and the same key in the live server's environment (`VITE_MAPPLS_KEY` at build time).
 - [ ] **Dashboard v5: data the new sections wait for (2026-12-10).**
   - Per batch: codes, mapped, not mapped (e.g. add `codes`, `mapped` to the batch list or a `batchMapping` list on `/api/reports/dashboard`).
   - Printing: printed count per batch and per factory, with time (`batchStats.printed` already planned; a factory per print is new).
@@ -1012,6 +1018,7 @@ Found while redesigning. Reported here for the dev team.
    - Scans over time tooltip on hover; heatmap shows scans by weekday and hour; Most scanned codes show the short QR label.
    - No "Backend needed" or "Live" tags anywhere; features without data are listed once in the "Coming soon" card. `/dashboard?preview=1` still shows the sample sections tagged "Sample data".
    - Map shows OpenStreetMap tiles with no watermark; cities abroad such as Singapore and Dubai are on the map.
+   - **Mappls map (2026-12-10):** with `VITE_MAPPLS_KEY` in `artifacts/traclytag/.env.local` (restart the frontend after adding it): the Mappls map loads, India shows the official boundary (full Jammu & Kashmir and Ladakh), circles are in the risk colours; click a circle → page filters to that city, the map moves there and the bottom-left card shows its numbers; click again → all cities; reset button frames all cities. Remove the key and restart → the map card says "Map is not available right now" and the rest of the page works. Browser console has no Mappls errors.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -1083,3 +1090,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-09 | (see git log) | Dashboard v4 premium pass: insight line, KPI sparkline, risk-coloured map, product-wise risk, most scanned codes, Codes by location (backend data pending; ?preview=1 sample) |
 | 2026-12-10 | (see git log) | Dashboard v5: new layout (code journey, batches list, factories / printing / stock, customer scans with Leaflet street map, heatmap, customer voice), "Backend needed" empty states, old v4 page kept as `dashboard-v4-legacy.tsx`; map tiles to switch before going live (India boundary) |
 | 2026-12-10 | (see git log) | Dashboard v5 QC round 2: donut / totals number fix, `tl` class clash (icon, journey bar), chart height, OpenStreetMap tiles and cities abroad, "Coming soon" card instead of "Backend needed" cards, equal row heights, grouped activity, Platform links |
+| 2026-12-10 | (see git log) | Dashboard v5 scan map moved from Leaflet + OpenStreetMap to the Mappls Web SDK (India boundary); key from `.env.local` (now git-ignored); picked-city card replaces the hover tooltip |
