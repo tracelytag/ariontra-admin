@@ -15,7 +15,7 @@ export interface ScanPoint { city: string; scans: number; risk?: 0 | 1 | 2; code
 
 const KEY = import.meta.env.VITE_MAPPLS_KEY as string | undefined;
 const INDIA_CENTER = { lat: 22.6, lng: 79.6 };
-/* [lng, lat] pairs as the Mappls fitBounds call takes them */
+/* [lng, lat] pairs as the map's fitBounds takes them */
 const INDIA_BOUNDS: [number, number][] = [[68.5, 7.5], [97.0, 36.5]];
 
 /* Cities outside India that customers often scan from (approximate centres). Indian cities come from IndiaMap's list. */
@@ -61,13 +61,26 @@ function mergePoints(pts: ScanPoint[]): CityPoint[] {
 
 /* Mappls SDK is loaded once per page; the promise is kept so a remount does not add the script again */
 let sdk: Promise<any> | null = null;
+let mapSeq = 0;
 function loadMappls(): Promise<any> {
   if (sdk) return sdk;
   sdk = new Promise((resolve, reject) => {
+    /* the SDK finishes setting up after its script loads: use its callback (as in the Mappls docs), and because an error
+       inside the SDK sometimes stops that callback, also accept mappls.Map once it exists (checked for 10 s after load) */
+    const ready = () => resolve((window as any).mappls);
+    (window as any).__ariMapplsReady = ready;
     const s = document.createElement("script");
-    s.src = `https://apis.mappls.com/advancedmaps/api/${KEY}/map_sdk?v=3.0&layer=vector`;
+    s.src = `https://apis.mappls.com/advancedmaps/api/${KEY}/map_sdk?v=3.0&layer=vector&callback=__ariMapplsReady`;
     s.async = true;
-    s.onload = () => ((window as any).mappls ? resolve((window as any).mappls) : reject(new Error("Mappls SDK missing")));
+    s.onload = () => {
+      let n = 0;
+      const check = () => {
+        if (typeof (window as any).mappls?.Map === "function") return ready();
+        if (++n > 100) return reject(new Error("Mappls SDK did not start"));
+        setTimeout(check, 100);
+      };
+      check();
+    };
     s.onerror = () => { sdk = null; reject(new Error("Mappls SDK failed to load")); };
     document.head.appendChild(s);
   });
@@ -86,6 +99,7 @@ export function ScanMap({ points, selected, onPick, className }: { points: ScanP
   /* India plus every drawn city; the first draw and the reset button show this area */
   const home = useRef<[number, number][]>(INDIA_BOUNDS);
   const framed = useRef(false);
+  const boxId = useRef(`ari-scan-map-${++mapSeq}`);
   const [noMap, setNoMap] = useState(!KEY);
 
   /* draws the city circles from the latest points (called after the map loads and when the numbers change) */
@@ -99,14 +113,17 @@ export function ScanMap({ points, selected, onPick, className }: { points: ScanP
     const lngs = [INDIA_BOUNDS[0][0], INDIA_BOUNDS[1][0], ...list.map((p) => p.ll.lng)];
     const lats = [INDIA_BOUNDS[0][1], INDIA_BOUNDS[1][1], ...list.map((p) => p.ll.lat)];
     home.current = [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
-    if (!framed.current) { new sdkNs.fitBounds({ map: m, cType: 0, bounds: home.current, options: { padding: 24, duration: 0 } }); framed.current = true; }
+    if (!framed.current) { m.fitBounds(home.current, { padding: 24, duration: 0 }); framed.current = true; }
     const max = Math.max(1, ...list.map((c) => c.scans));
     const selKey = sel ? cityKeyForMap(sel) : "";
+    const zoom = m.getZoom?.() ?? 4;
     list.forEach((p) => {
       const on = cityKeyForMap(p.city) === selKey;
+      /* Mappls circles are sized in metres; turn the old 6–24 px size into metres at this zoom so circles keep their size on screen */
+      const metresPerPx = (78271.517 * Math.cos((p.ll.lat * Math.PI) / 180)) / 2 ** zoom;
       const c = new sdkNs.Circle({
         map: m, center: p.ll,
-        radius: 15000 + Math.sqrt(p.scans / max) * 85000,
+        radius: (6 + Math.sqrt(p.scans / max) * 18) * metresPerPx,
         strokeColor: on ? "#071A38" : "#FFFFFF", strokeOpacity: 1, strokeWeight: on ? 3 : 2,
         fillColor: RISK[p.risk ?? 0].c, fillOpacity: selKey && !on ? 0.35 : 0.85,
       });
@@ -119,14 +136,23 @@ export function ScanMap({ points, selected, onPick, className }: { points: ScanP
   useEffect(() => {
     if (!KEY) return;
     let alive = true;
+    let ro: ResizeObserver | null = null;
     loadMappls().then((ns) => {
       if (!alive || !box.current) return;
       mp.current = ns;
-      const m = new ns.Map(box.current, { center: INDIA_CENTER, zoom: 4 });
+      /* the SDK needs the container's id; given the element itself it returns a map with no methods */
+      box.current.id = boxId.current;
+      const m = new ns.Map(boxId.current, { center: INDIA_CENTER, zoom: 4 });
+      if (typeof m?.addListener !== "function") throw new Error("Mappls map did not start");
       map.current = m;
-      m.addListener("load", () => draw());
-    }).catch(() => { if (alive) setNoMap(true); });
-    return () => { alive = false; map.current = null; mp.current = null; circles.current = []; framed.current = false; };
+      /* draw now: with this SDK the map's "load" event often never comes, though circles can be drawn at once */
+      draw();
+      m.addListener("zoomend", () => draw());
+      /* keep the map sized to its card (the card grows with its row) */
+      ro = new ResizeObserver(() => m.resize?.());
+      ro.observe(box.current);
+    }).catch((e) => { console.warn("Scan map could not load", e); if (alive) setNoMap(true); });
+    return () => { alive = false; ro?.disconnect(); map.current = null; mp.current = null; circles.current = []; framed.current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -164,7 +190,7 @@ export function ScanMap({ points, selected, onPick, className }: { points: ScanP
           {onPick && <small>Click the circle again to show all cities</small>}
         </div>
       )}
-      <button type="button" className="smap-rs" onClick={() => { const m = map.current; if (m && mp.current) new mp.current.fitBounds({ map: m, cType: 0, bounds: home.current, options: { padding: 24, duration: 800 } }); }} title="Show all cities" aria-label="Show all cities"><RotateCcw /></button>
+      <button type="button" className="smap-rs" onClick={() => map.current?.fitBounds(home.current, { padding: 24, duration: 800 })} title="Show all cities" aria-label="Show all cities"><RotateCcw /></button>
     </div>
   );
 }
