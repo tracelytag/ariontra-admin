@@ -69,6 +69,9 @@ function loadMappls(): Promise<any> {
        inside the SDK sometimes stops that callback, also accept mappls.Map once it exists (checked for 10 s after load) */
     const ready = () => resolve((window as any).mappls);
     (window as any).__ariMapplsReady = ready;
+    /* dev only: the SDK's "visits" log reply ("a") is run as a script and throws "a is not defined", which opens the Vite
+       error overlay; the SDK skips that log when mapplsLogs is set. Live builds keep the SDK's normal behaviour. */
+    if (import.meta.env.DEV) (window as any).mapplsLogs = true;
     const s = document.createElement("script");
     s.src = `https://apis.mappls.com/advancedmaps/api/${KEY}/map_sdk?v=3.0&layer=vector&callback=__ariMapplsReady`;
     s.async = true;
