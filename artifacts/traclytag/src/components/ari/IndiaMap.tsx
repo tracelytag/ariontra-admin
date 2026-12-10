@@ -222,6 +222,8 @@ export function cityKeyForMap(raw: string): string {
   return CITY_ALIAS[base] || base;
 }
 export const hasCityOnMap = (raw: string) => !!CITY_XY[cityKeyForMap(raw)];
+/* [lat, lon] of a city from the same fixed list, or null. Used by the Leaflet scan map (components/ari/ScanMap.tsx). */
+export const cityLatLng = (raw: string): [number, number] | null => CITY_XY[cityKeyForMap(raw)] ?? null;
 
 /* risk: 0 normal, 1 medium (many repeated scans), 2 high (suspicious scans). Leave out when unknown. */
 export interface MapPoint { city: string; scans: number; risk?: 0 | 1 | 2 }
