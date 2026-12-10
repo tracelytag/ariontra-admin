@@ -898,7 +898,7 @@ export default function DashboardV4() {
           <p className="dnote"><Info /> Scan numbers follow your filters. Totals (codes, mapped, batches) still show everything until the server supports these filters.</p>
         )}
 
-        {/* needs attention */}
+        {/* Needs attention: removed from view (owner, 2026-12-10). Kept so it can come back.
         {has("customer_scan") || has("batches") || isSuper ? (
           <section className="v5-att" aria-label="Needs attention">
             <div className="v5-att-h"><h3>Needs attention</h3>{attentionReady && attention.length > 0 && <span className="chip-n">{attention.length}</span>}</div>
@@ -919,6 +919,7 @@ export default function DashboardV4() {
             )}
           </section>
         ) : null}
+        */}
 
         {insightText && (
           <p className="v5-ins">

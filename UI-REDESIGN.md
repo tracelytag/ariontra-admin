@@ -533,6 +533,7 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Heatmap: darker weekday labels, legend shows 0 and the highest count per hour; each square still shows its count on hover. Most scanned codes: no cut text, risk badge under the count.
   - Platform: the counts open their pages (Companies, Users, Locations, Products, Batches, when the user has that module). The separate "Users" button is commented out (the Users count opens the page).
   - Auto refresh menu was cut off behind the Insight banner (header and body were on the same layer); the header now sits above the body.
+  - **Needs attention removed from view (owner, 2026-12-10)**, commented out in `dashboard-v4.tsx` so it can come back. Its warnings (codes scanned many times or in several cities, expired / expiring batches, Email (SMTP) not set up) no longer show on the Dashboard; codes scanned 6+ times are still in the Insight line, the rest are on Customer scan, Batches and System.
   - Not changed: tablet / mobile (desktop only by project rule).
 
 ### Dashboard: decisions so far (code deferred to the end)
