@@ -518,6 +518,21 @@ One preview for all six pages ([preview](https://claude.ai/artifact/4hPN437in8pb
   - Pincode-level points need backend data (§4).
 - **QC fixes before commit:** KPI tag wraps instead of overflowing; heatmap cells fixed height (no giant squares when it is full width); journey percent capped at 100; "Latest activity" heading for roles that do not see customer scans.
 - Not browser-checked yet. Typecheck and a production build pass.
+- **QC round 2 (2026-12-10, owner's browser QC report), fixed and checked in the browser at 1024 and 1440:**
+  - Mapping donut showed about 1% for 21%: the API sends counts as strings, so adding them joined the text. Counts are now turned into numbers (also in the `sum` helper used by printed / company totals).
+  - Mapped icon looked broken and the journey bar was a blob: the class `tl` clashed with the shared timeline rule `.ari-pg .tl` (padding, scroll). Renamed to `te`.
+  - Scans over time line ran out of its card: the chart area now has a fixed 210px row and the SVG fills it.
+  - Map: CARTO showed an "API key required" watermark, so the tiles are now standard OpenStreetMap (free, no key, attribution shown, light use only). Cities abroad (Singapore, Dubai, Gulf, neighbours and a few more) are now drawn; the map first frames India plus every drawn city. The India boundary item in §4 still applies.
+  - "Backend needed" and "Live" tags removed from the user's view. Printed (KPI and journey step) shows only when the server sends print data. Empty sections (codes per batch, codes by location, QR printing, warehouse stock, customer messages) are now one compact "Coming soon" card at the bottom; the real cards come back by themselves when the data arrives.
+  - Journey step renamed "Codes scanned" (KPI stays "Customer scans" = scans). All journey bars teal (Printed amber).
+  - Batches table: no sideways scroll (shared table minimum width removed for this card). The count line under lists stays (project rule).
+  - Equal card heights in every two-column row; map card fills its row.
+  - Latest code activity groups codes made together ("3 UNIT codes for …"), full product names, date on one line; it now sits next to Platform.
+  - More space between the header and the filters; header controls centred. "All time" shows as the grey default like the other filters.
+  - Insight says it once when the busiest city is also the most suspicious, with a Review link. Greeting shows the user name with a capital first letter (display only).
+  - Heatmap: darker weekday labels, legend shows 0 and the highest count per hour; each square still shows its count on hover. Most scanned codes: no cut text, risk badge under the count.
+  - Platform: the counts open their pages (Companies, Users, Locations, Products, Batches, when the user has that module). The separate "Users" button is commented out (the Users count opens the page).
+  - Not changed: tablet / mobile (desktop only by project rule).
 
 ### Dashboard: decisions so far (code deferred to the end)
 - **Keep:** header and company row, 5 KPI cards (Total Products, Active Batches, QR Generated, Mapped Codes, Unmapped Codes), **Scan Locations** (the key section: city-wise customer scans of the company's products), and Mapping Status.
@@ -672,7 +687,7 @@ Rules: a role that cannot use a module does not see it; a plan that does not inc
   - The Dashboard redesign preview already uses `india-soi.geojson`.
   - The switch is done in the Dashboard code commit, because the current file also holds the state shapes used by the ECharts map.
 
-- [ ] **Dashboard v5 scan map: switch the map tiles before going live (legal, 2026-12-10).** The v5 map uses CARTO / OpenStreetMap tiles, which do not show the Survey of India boundary. Use Google Maps (region India) or Mappls, both need an account and an API key from the owner.
+- [ ] **Dashboard v5 scan map: switch the map tiles before going live (legal, 2026-12-10).** The v5 map uses OpenStreetMap tiles (CARTO before QC round 2), which do not show the Survey of India boundary. The OpenStreetMap tile server is also for light use only. Use Google Maps (region India) or Mappls, both need an account and an API key from the owner.
 - [ ] **Dashboard v5: data the new sections wait for (2026-12-10).**
   - Per batch: codes, mapped, not mapped (e.g. add `codes`, `mapped` to the batch list or a `batchMapping` list on `/api/reports/dashboard`).
   - Printing: printed count per batch and per factory, with time (`batchStats.printed` already planned; a factory per print is new).
@@ -989,11 +1004,12 @@ Found while redesigning. Reported here for the dev team.
    - Click into any field: teal focus border (also on Add / Edit Product); a batch no. longer than 5 characters shows the green border and tick.
 8q. **Dashboard v5** (branch `dashboard-ui-07-12-2026`; 1024×768, 1366×768, 1920):
    - Log in as Super Master, Admin, Manager and Operator: no empty column or empty card; sections a role cannot use are hidden.
-   - KPIs: Codes generated / Mapped / Not mapped yet match the Mapping code page; Printed shows "—" with "Backend needed".
+   - KPIs: Codes generated / Mapped / Not mapped yet match the Mapping code page; the Mapping overall donut matches its percent; Printed is not shown until the server sends print data.
    - Batches: same batches as the Batches page, soonest expiry first, Activated / Expired only; product and batch filters narrow the list.
    - Map: wheel, + / −, double click and drag zoom to street level; hover shows the tooltip; click a city filters the page and the city card, click again or "Show all" clears it; Top cities rows do the same; reset shows India. Filter dropdowns open above the map.
    - Scans over time tooltip on hover; heatmap shows scans by weekday and hour; Most scanned codes show the short QR label.
-   - "Backend needed" cards show only the empty state, never numbers. `/dashboard?preview=1` still shows the sample sections tagged "Sample data".
+   - No "Backend needed" or "Live" tags anywhere; features without data are listed once in the "Coming soon" card. `/dashboard?preview=1` still shows the sample sections tagged "Sample data".
+   - Map shows OpenStreetMap tiles with no watermark; cities abroad such as Singapore and Dubai are on the map.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
@@ -1064,3 +1080,4 @@ Found while redesigning. Reported here for the dev team.
 | 2026-12-09 | (see git log) | Dashboard v4: India scan map (official boundary, city circles), Codes by company and Batches printed / machine checks sections (hidden until backend data; ?preview=1 sample) |
 | 2026-12-09 | (see git log) | Dashboard v4 premium pass: insight line, KPI sparkline, risk-coloured map, product-wise risk, most scanned codes, Codes by location (backend data pending; ?preview=1 sample) |
 | 2026-12-10 | (see git log) | Dashboard v5: new layout (code journey, batches list, factories / printing / stock, customer scans with Leaflet street map, heatmap, customer voice), "Backend needed" empty states, old v4 page kept as `dashboard-v4-legacy.tsx`; map tiles to switch before going live (India boundary) |
+| 2026-12-10 | (see git log) | Dashboard v5 QC round 2: donut / totals number fix, `tl` class clash (icon, journey bar), chart height, OpenStreetMap tiles and cities abroad, "Coming soon" card instead of "Backend needed" cards, equal row heights, grouped activity, Platform links |
