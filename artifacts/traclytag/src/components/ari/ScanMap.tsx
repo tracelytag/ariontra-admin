@@ -1,25 +1,22 @@
-import { useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cityKeyForMap, cityLatLng } from "@/components/ari/IndiaMap";
 
 /*
- * Customer scan map for the Dashboard (design v5, owner chose Leaflet + free map on 2026-12-09).
- * Leaflet draws a real street map (OpenStreetMap tiles, free, no API key) that zooms like Google Maps.
+ * Customer scan map for the Dashboard (design v5).
+ * Map: Mappls (MapmyIndia) Web SDK, India boundary as the Survey of India draws it (UI-REDESIGN.md section 4).
+ * The SDK loads with the key from VITE_MAPPLS_KEY (.env.local, never committed). Without the key the map shows a short note.
  * Cities are placed from the same fixed city list as IndiaMap plus a short list of cities abroad (approximate centres); a city that is in neither is not drawn,
  * it is still in the scan locations table. Pincode-level points need the pincode and its position from the backend (UI-REDESIGN.md section 4).
- * Display only: nothing is sent to our server. The map tiles are loaded from CARTO's servers.
+ * Display only: nothing is sent to our server.
  */
 export interface ScanPoint { city: string; scans: number; risk?: 0 | 1 | 2; codes?: number; repeated?: number; suspicious?: number }
 
-/* v5 QC (2026-12-10): CARTO tiles showed an "API key required" watermark, so the standard OpenStreetMap tiles are used
- * (free, no key, attribution required, light use only). Still to change before going live: India boundary, UI-REDESIGN.md section 4. */
-const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
-// const TILES = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"; // CARTO, before the QC fix
-const INDIA: [[number, number], [number, number]] = [[7.5, 68.5], [36.5, 97.0]];
+const KEY = import.meta.env.VITE_MAPPLS_KEY as string | undefined;
+const INDIA_CENTER = { lat: 22.6, lng: 79.6 };
+/* [lng, lat] pairs as the Mappls fitBounds call takes them */
+const INDIA_BOUNDS: [number, number][] = [[68.5, 7.5], [97.0, 36.5]];
 
 /* Cities outside India that customers often scan from (approximate centres). Indian cities come from IndiaMap's list. */
 const ABROAD: Record<string, [number, number]> = {
@@ -30,114 +27,144 @@ const ABROAD: Record<string, [number, number]> = {
   "tokyo": [35.68, 139.69], "london": [51.51, -0.13], "new york": [40.71, -74.01], "toronto": [43.65, -79.38], "sydney": [-33.87, 151.21],
   "melbourne": [-37.81, 144.96], "nairobi": [-1.29, 36.82], "johannesburg": [-26.2, 28.05], "lagos": [6.52, 3.38],
 };
-const geo = (city: string): [number, number] | null => cityLatLng(city) ?? ABROAD[cityKeyForMap(city)] ?? null;
+const geo = (city: string): { lat: number; lng: number } | null => {
+  const ll = cityLatLng(city) ?? ABROAD[cityKeyForMap(city)];
+  return ll ? { lat: ll[0], lng: ll[1] } : null;
+};
 /* true when the city can be drawn on this map (India list or the cities abroad above) */
 export const hasScanMapCity = (city: string) => !!geo(city);
 const RISK = [{ c: "#056B69", l: "Low" }, { c: "#F59E0B", l: "Medium" }, { c: "#D92D20", l: "High" }] as const;
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
-function tipHtml(p: ScanPoint, on: boolean, canPick: boolean): string {
-  const rows = [`<div><span>Scans</span><span>${fmt(p.scans)}</span></div>`];
-  if (p.codes != null && p.codes >= 0) rows.push(`<div><span>Codes scanned</span><span>${fmt(p.codes)}</span></div>`);
-  if (p.codes != null && p.codes > 0 && p.repeated != null && p.suspicious != null) {
-    rows.push(`<div><span>Scanned 2+ times</span><span>${Math.round(((p.repeated + p.suspicious) / p.codes) * 100)}%</span></div>`);
+type CityPoint = ScanPoint & { ll: { lat: number; lng: number } };
+/* one entry per drawable city (same city written differently is merged), most scans first */
+function mergePoints(pts: ScanPoint[]): CityPoint[] {
+  const merged = new Map<string, CityPoint>();
+  for (const p of pts) {
+    const k = cityKeyForMap(p.city);
+    const ll = geo(p.city);
+    if (!ll) continue;
+    const ex = merged.get(k);
+    if (ex) {
+      ex.scans += p.scans;
+      if (p.risk != null) ex.risk = Math.max(ex.risk ?? 0, p.risk) as 0 | 1 | 2;
+      if (p.codes != null) ex.codes = (ex.codes ?? 0) + p.codes;
+      if (p.repeated != null) ex.repeated = (ex.repeated ?? 0) + p.repeated;
+      if (p.suspicious != null) ex.suspicious = (ex.suspicious ?? 0) + p.suspicious;
+      continue;
+    }
+    merged.set(k, { ...p, ll });
   }
-  if (p.risk != null) rows.push(`<div><span>Risk</span><span class="r${p.risk}">${RISK[p.risk].l}</span></div>`);
-  const hint = canPick ? `<small>${on ? "Click to show all cities" : "Click to filter by this city"}</small>` : "";
-  return `<b>${esc(p.city.split(",")[0])}</b>${rows.join("")}${hint}`;
+  return [...merged.values()].sort((a, b) => b.scans - a.scans);
+}
+
+/* Mappls SDK is loaded once per page; the promise is kept so a remount does not add the script again */
+let sdk: Promise<any> | null = null;
+function loadMappls(): Promise<any> {
+  if (sdk) return sdk;
+  sdk = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = `https://apis.mappls.com/advancedmaps/api/${KEY}/map_sdk?v=3.0&layer=vector`;
+    s.async = true;
+    s.onload = () => ((window as any).mappls ? resolve((window as any).mappls) : reject(new Error("Mappls SDK missing")));
+    s.onerror = () => { sdk = null; reject(new Error("Mappls SDK failed to load")); };
+    document.head.appendChild(s);
+  });
+  return sdk;
 }
 
 export function ScanMap({ points, selected, onPick, className }: { points: ScanPoint[]; selected?: string; onPick?: (city: string) => void; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
+  const map = useRef<any>(null);
+  const mp = useRef<any>(null);
+  const circles = useRef<any[]>([]);
   const pick = useRef(onPick);
   pick.current = onPick;
+  const data = useRef({ points, selected });
+  data.current = { points, selected };
   /* India plus every drawn city; the first draw and the reset button show this area */
-  const home = useRef<L.LatLngBounds>(L.latLngBounds(INDIA));
+  const home = useRef<[number, number][]>(INDIA_BOUNDS);
   const framed = useRef(false);
+  const [noMap, setNoMap] = useState(!KEY);
+
+  /* draws the city circles from the latest points (called after the map loads and when the numbers change) */
+  const draw = () => {
+    const m = map.current, sdkNs = mp.current;
+    if (!m || !sdkNs) return;
+    circles.current.forEach((c) => sdkNs.remove({ map: m, layer: c }));
+    circles.current = [];
+    const { points: pts, selected: sel } = data.current;
+    const list = mergePoints(pts);
+    const lngs = [INDIA_BOUNDS[0][0], INDIA_BOUNDS[1][0], ...list.map((p) => p.ll.lng)];
+    const lats = [INDIA_BOUNDS[0][1], INDIA_BOUNDS[1][1], ...list.map((p) => p.ll.lat)];
+    home.current = [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+    if (!framed.current) { new sdkNs.fitBounds({ map: m, cType: 0, bounds: home.current, options: { padding: 24, duration: 0 } }); framed.current = true; }
+    const max = Math.max(1, ...list.map((c) => c.scans));
+    const selKey = sel ? cityKeyForMap(sel) : "";
+    list.forEach((p) => {
+      const on = cityKeyForMap(p.city) === selKey;
+      const c = new sdkNs.Circle({
+        map: m, center: p.ll,
+        radius: 15000 + Math.sqrt(p.scans / max) * 85000,
+        strokeColor: on ? "#071A38" : "#FFFFFF", strokeOpacity: 1, strokeWeight: on ? 3 : 2,
+        fillColor: RISK[p.risk ?? 0].c, fillOpacity: selKey && !on ? 0.35 : 0.85,
+      });
+      c.addListener("click", () => pick.current?.(p.city));
+      circles.current.push(c);
+    });
+  };
 
   /* create the map once */
   useEffect(() => {
-    if (!box.current) return;
-    const m = L.map(box.current, { zoomControl: false, minZoom: 3, maxZoom: 18, zoomSnap: 0.5, wheelPxPerZoomLevel: 90 });
-    L.tileLayer(TILES, { maxZoom: 19, attribution: ATTR }).addTo(m);
-    L.control.zoom({ position: "topright" }).addTo(m);
-    m.attributionControl.setPrefix(false);
-    m.fitBounds(INDIA);
-    layer.current = L.layerGroup().addTo(m);
-    map.current = m;
-    const ro = new ResizeObserver(() => m.invalidateSize());
-    ro.observe(box.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; layer.current = null; framed.current = false; };
+    if (!KEY) return;
+    let alive = true;
+    loadMappls().then((ns) => {
+      if (!alive || !box.current) return;
+      mp.current = ns;
+      const m = new ns.Map(box.current, { center: INDIA_CENTER, zoom: 4 });
+      map.current = m;
+      m.addListener("load", () => draw());
+    }).catch(() => { if (alive) setNoMap(true); });
+    return () => { alive = false; map.current = null; mp.current = null; circles.current = []; framed.current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* draw the city circles (redrawn only when the numbers or the picked city change) */
+  /* redraw when the numbers or the picked city change */
   const sig = JSON.stringify(points) + "|" + (selected || "");
-  useEffect(() => {
-    const m = map.current, g = layer.current;
-    if (!m || !g) return;
-    g.clearLayers();
-    const merged = new Map<string, ScanPoint & { ll: [number, number] }>();
-    for (const p of points) {
-      const k = cityKeyForMap(p.city);
-      const ll = geo(p.city);
-      if (!ll) continue;
-      const ex = merged.get(k);
-      if (ex) {
-        ex.scans += p.scans;
-        if (p.risk != null) ex.risk = Math.max(ex.risk ?? 0, p.risk) as 0 | 1 | 2;
-        if (p.codes != null) ex.codes = (ex.codes ?? 0) + p.codes;
-        if (p.repeated != null) ex.repeated = (ex.repeated ?? 0) + p.repeated;
-        if (p.suspicious != null) ex.suspicious = (ex.suspicious ?? 0) + p.suspicious;
-        continue;
-      }
-      merged.set(k, { ...p, ll });
-    }
-    const list = [...merged.values()].sort((a, b) => b.scans - a.scans);
-    const area = L.latLngBounds(INDIA);
-    list.forEach((p) => area.extend(p.ll));
-    home.current = area;
-    if (!framed.current) { m.fitBounds(area, { padding: [24, 24] }); framed.current = true; }
-    const max = Math.max(1, ...list.map((c) => c.scans));
-    const selKey = selected ? cityKeyForMap(selected) : "";
-    list.forEach((p, i) => {
-      const key = cityKeyForMap(p.city);
-      const on = key === selKey;
-      const radius = 6 + Math.sqrt(p.scans / max) * 18;
-      const mk = L.circleMarker(p.ll, {
-        radius, color: on ? "#071A38" : "#FFFFFF", weight: on ? 3 : 2,
-        fillColor: RISK[p.risk ?? 0].c, fillOpacity: selKey && !on ? 0.35 : 0.85, bubblingMouseEvents: false,
-      });
-      mk.bindTooltip(tipHtml(p, on, !!pick.current), { direction: "top", offset: [0, -radius], className: "smap-tip", opacity: 1 });
-      mk.on("click", () => pick.current?.(p.city));
-      g.addLayer(mk);
-      if (i < 6 || on) {
-        g.addLayer(L.marker(p.ll, {
-          interactive: false, keyboard: false,
-          icon: L.divIcon({ className: "smap-lbl", html: `<span>${esc(p.city.split(",")[0])}</span>`, iconSize: [0, 0], iconAnchor: [-radius - 5, 9] }),
-        }));
-      }
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  useEffect(() => { draw(); }, [sig]);
 
-  /* picking a city (on the map or in the list) flies to it */
+  /* picking a city (on the map or in the list) moves to it */
   useEffect(() => {
     const m = map.current;
     const ll = selected ? geo(selected) : null;
-    if (m && ll) m.flyTo(ll, Math.max(m.getZoom(), 10), { duration: 0.8 });
+    if (m && ll) { m.setCenter(ll); m.setZoom(Math.max(m.getZoom?.() ?? 4, 10)); }
   }, [selected]);
+
+  /* the picked city's numbers (the Leaflet hover card showed the same rows; the Mappls SDK has no circle tooltip) */
+  const info = selected ? mergePoints(points).find((p) => cityKeyForMap(p.city) === cityKeyForMap(selected)) : undefined;
 
   return (
     <div className={cn("smap", className)}>
-      <div ref={box} className="smap-m" role="region" aria-label="Map of customer scans by city" />
+      {noMap
+        ? <div ref={box} className="smap-m smap-off" role="region" aria-label="Map of customer scans by city">Map is not available right now.</div>
+        : <div ref={box} className="smap-m" role="region" aria-label="Map of customer scans by city" />}
       <div className="smap-lg" aria-label="Circle colour shows scan risk">
         {RISK.map((r) => <span key={r.l}><i style={{ background: r.c }} />{r.l === "High" ? "High risk" : r.l}</span>)}
       </div>
-      <button type="button" className="smap-rs" onClick={() => map.current?.flyToBounds(home.current, { duration: 0.8, padding: [24, 24] })} title="Show all cities" aria-label="Show all cities"><RotateCcw /></button>
+      {info && (
+        <div className="smap-tip smap-info" aria-live="polite">
+          <b>{info.city.split(",")[0]}</b>
+          <div><span>Scans</span><span>{fmt(info.scans)}</span></div>
+          {info.codes != null && info.codes >= 0 && <div><span>Codes scanned</span><span>{fmt(info.codes)}</span></div>}
+          {info.codes != null && info.codes > 0 && info.repeated != null && info.suspicious != null && (
+            <div><span>Scanned 2+ times</span><span>{Math.round(((info.repeated + info.suspicious) / info.codes) * 100)}%</span></div>
+          )}
+          {info.risk != null && <div><span>Risk</span><span className={`r${info.risk}`}>{RISK[info.risk].l}</span></div>}
+          {onPick && <small>Click the circle again to show all cities</small>}
+        </div>
+      )}
+      <button type="button" className="smap-rs" onClick={() => { const m = map.current; if (m && mp.current) new mp.current.fitBounds({ map: m, cType: 0, bounds: home.current, options: { padding: 24, duration: 800 } }); }} title="Show all cities" aria-label="Show all cities"><RotateCcw /></button>
     </div>
   );
 }

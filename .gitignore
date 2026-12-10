@@ -69,3 +69,6 @@ new-task.md
 graphify-out/
 graphify.md
 .agents/
+
+# Mappls key file (never commit)
+.env.local
