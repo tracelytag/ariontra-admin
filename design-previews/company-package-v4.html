@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIONTRA admin — Company requests and package (preview v4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<!-- Static design preview. Demo data only, no API. Built on the app's own tokens (ari-v2.css: frame, .ph sticky header, v4 hero, f3 cards).
+     Open from design-previews/ so the logo resolves. Check at 1366x768 and on a wide monitor.
+     The dark bar at the top only switches screens in this preview; it is not part of the app. -->
+<style>
+:root{--bg:#EDF1F6;--navy:#071A38;--ink:#17233C;--body:#55607A;--muted:#646E84;--line:#E3E8EF;--line2:#EEF1F5;--fld:#DDE3EC;
+--int:#056B69;--int-h:#06807E;--teal:#079F9D;--tint:#E6F4F3;--soft:#F7F9FC;--soft2:#F5F7FB;
+--ok:#0B7A3E;--okb:#E7F7EE;--wa:#B45309;--wab:#FFF3DC;--wab2:#FFF8EC;--bad:#B42318;--badb:#FEF0EE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink);font-size:13.5px}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--int);text-decoration:none}a:hover{color:var(--int-h)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.s{width:15px;height:15px}
+
+/* preview switcher (not in the app) */
+.pv{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;padding:8px 14px;background:#17233C;color:#C9D2DD;font-size:12px;flex-wrap:wrap}
+.pv b{color:#fff;margin-right:8px}
+.pv button{border:1px solid #3E4A62;background:transparent;color:#C9D2DD;border-radius:8px;height:28px;padding:0 10px;cursor:pointer}
+.pv button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+
+/* app frame (as AppLayout .ari-v2) */
+.app{display:flex;min-height:calc(100vh - 44px)}
+.sb{flex:none;width:252px;padding:16px 12px 12px;display:flex;flex-direction:column;position:sticky;top:44px;height:calc(100vh - 44px)}
+.sb-top{height:44px;display:flex;align-items:center;padding:0 10px}.sb-top img{height:30px}
+.ws{margin:12px 4px 4px;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.55);border:1px solid rgba(7,26,56,.05)}
+.ws .wi{width:28px;height:28px;border-radius:8px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.ws small{display:block;font-size:10.5px;color:var(--muted);font-weight:500}.ws b{font-size:13px;color:var(--navy)}
+.nav{flex:1;overflow:auto;padding:8px 0;display:flex;flex-direction:column;gap:10px}
+.list{display:flex;flex-direction:column;gap:2px;position:relative}
+.list+.list{padding-top:10px}.list+.list::before{content:"";position:absolute;top:0;left:12px;right:12px;height:1px;background:rgba(7,26,56,.07)}
+.gl{padding:2px 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ni{position:relative;display:flex;align-items:center;gap:11px;height:36px;padding:0 12px;border-radius:10px;color:#4A5468;font-weight:500}
+.ni svg{color:#7D879A}.ni:hover{background:rgba(255,255,255,.65);color:var(--navy)}
+.ni.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.06),0 2px 8px -2px rgba(7,26,56,.08)}
+.ni.on svg{color:var(--teal)}.ni.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--teal)}
+.ni .cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--wab);color:var(--wa);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(7,26,56,.06)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.me b{display:block;font-size:13px;color:var(--navy)}.me span{font-size:11.5px;color:var(--body)}
+main{flex:1;padding:12px 12px 12px 0;display:flex}
+.sheet{flex:1;background:#fff;border-radius:18px;border:1px solid rgba(7,26,56,.06);box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14);position:relative}
+.pad{padding-left:max(40px,calc((100% - 1360px)/2 + 40px));padding-right:max(40px,calc((100% - 1360px)/2 + 40px))}
+
+/* page header (.ph sticky) */
+.ph{position:sticky;top:44px;z-index:20;background:#fff;border-radius:18px 18px 0 0;padding-top:26px;padding-bottom:18px;box-shadow:0 1px 0 var(--line2)}
+.bc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.bc>span:first-child{color:var(--int);font-weight:600}.bc svg{width:13px;height:13px}
+.ph-r{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.idn{display:flex;align-items:center;gap:16px}
+.lg{width:52px;height:52px;border-radius:14px;background:var(--tint);color:var(--int);display:grid;place-items:center;font-size:17px;font-weight:700;flex:none}
+h1{margin:0;font-size:24px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+.meta{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap;font-size:12.5px;color:var(--body)}
+.meta .sep{width:3px;height:3px;border-radius:50%;background:#A3ABB8}
+.ph-a{display:flex;gap:10px;align-items:center}
+.body{padding-top:24px;padding-bottom:40px}
+
+/* buttons, chips */
+.btn,.btn2,.btn3,.lnk{height:40px;border-radius:10px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn{border:0;background:var(--int);color:#fff}.btn:hover{background:var(--int-h)}
+.btn2{border:1px solid var(--line);background:#fff;color:var(--ink)}.btn2:hover{border-color:#BFC9DA;background:#FAFBFD}
+.btn3{border:1px solid #F4C7C2;background:#fff;color:var(--bad)}.btn3:hover{background:var(--badb)}
+.lnk{border:0;background:none;color:var(--int);padding:0;height:auto;font-weight:600}
+.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.wide{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-ok{background:var(--okb);color:var(--ok)}.c-wa{background:var(--wab);color:var(--wa)}.c-bad{background:var(--badb);color:var(--bad)}
+.c-ne{background:#EEF2F8;color:#3E4A62}.c-in{background:var(--tint);color:var(--int)}
+
+/* layout */
+.flay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.fcol{display:flex;flex-direction:column;gap:20px}
+.rail{position:sticky;top:190px;display:flex;flex-direction:column;gap:16px}
+@media (max-width:1400px){.flay{grid-template-columns:minmax(0,1fr) 280px;gap:20px}}
+
+/* section cards (f3) */
+.card{border:1px solid var(--line);border-radius:14px;background:#fff}
+.fs-h{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line2)}
+.fs-n{width:30px;height:30px;border-radius:10px;background:#EEF2F8;color:var(--navy);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.fs-n.ok{background:var(--okb);color:var(--ok)}
+.fs-t{flex:1}.fs-t h3{margin:0;font-size:15.5px;font-weight:650;color:var(--navy)}.fs-t p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.fs-b{padding:20px 22px 22px}
+.hlp{font-size:12.5px;color:var(--muted);margin:0;line-height:1.5}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45}
+.note svg{margin-top:1px}
+.n-in{background:var(--soft2);color:#3E4A62}.n-wa{background:var(--wab2);color:#7A3E06}.n-ok{background:#F0FAF4;color:#0B5E31}
+
+/* read-only facts */
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.fact small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.fact b{font-weight:600;color:var(--navy);word-break:break-word}
+.fact .no{color:#A3ABB8;font-weight:500}
+
+/* package picker */
+.pks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pk{position:relative;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:10px}
+.pk:hover{border-color:#BFC9DA}
+.pk.on{border-color:var(--int);box-shadow:0 0 0 3px var(--tint)}
+.pk .rd{position:absolute;top:16px;right:16px;width:18px;height:18px;border-radius:50%;border:1.5px solid #BFC9DA}
+.pk.on .rd{border:5px solid var(--int)}
+.pk h4{margin:0;font-size:15.5px;font-weight:650;color:var(--navy)}
+.pk p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45;padding-right:20px}
+.pk .lm{display:flex;gap:12px;font-size:12px;color:var(--body);flex-wrap:wrap}
+.pk .lm b{color:var(--navy)}
+.pk .tag{align-self:flex-start}
+
+/* module rows */
+.mods{display:flex;flex-direction:column}
+.mg{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 0 6px}
+.mg:first-child{padding-top:0}
+.mr{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line2)}
+.mg+.mr{border-top:0}
+.mr .t{flex:1}.mr .t b{display:block;font-weight:600;color:var(--navy)}.mr .t span{font-size:12.5px;color:var(--muted)}
+.mr.ch{background:linear-gradient(90deg,var(--wab2),#fff 60%);margin:0 -22px;padding-left:22px;padding-right:22px}
+.src{font-size:12px;color:var(--muted);white-space:nowrap}
+.src.ch{color:var(--wa);font-weight:600}
+.tg{width:38px;height:22px;border-radius:999px;background:#C9D2DD;position:relative;flex:none;border:0;cursor:pointer}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.tg.on{background:var(--int)}.tg.on::after{left:19px}
+.tg.lk{opacity:.45;cursor:not-allowed}
+
+/* limits */
+.lims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lim{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.lim.ch{border-color:#F2D29B;background:var(--wab2)}
+.lim .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lim .h b{font-weight:600;color:var(--navy)}
+.stp{display:flex;align-items:center;border:1px solid var(--fld);border-radius:10px;background:#fff;height:40px;overflow:hidden}
+.stp button{width:40px;height:100%;border:0;background:var(--soft2);cursor:pointer;color:var(--navy);font-size:16px}
+.stp input{flex:1;width:0;border:0;text-align:center;font-weight:650;font-size:15px;color:var(--navy);outline:0;background:transparent}
+.lim .f{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.lim .f a{font-size:12px}
+.bar{height:6px;border-radius:999px;background:var(--line2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:999px}
+.bar.w i{background:var(--wa)}.bar.b i{background:var(--bad)}
+
+/* fields */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.full{grid-column:1/-1}
+.ff{display:flex;flex-direction:column;gap:7px}
+.fl{font-size:13px;font-weight:600;color:#3E4A62;display:flex;gap:6px;align-items:baseline}
+.fl .opt{font-weight:500;color:#A3ABB8;font-size:12px}.rq{color:var(--bad);font-style:normal}
+.in{height:42px;border:1px solid var(--fld);border-radius:10px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px}
+.in:hover{border-color:#BFC9DA}
+.in input,.in textarea{flex:1;border:0;outline:0;background:transparent;font-size:13.5px}
+.in.ta{height:auto;padding:10px 12px}.in.ta textarea{min-height:64px;resize:vertical}
+.in.trg{justify-content:space-between;cursor:pointer}
+input::placeholder,textarea::placeholder{color:var(--muted);font-size:13px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fld);background:#fff;font-size:12.5px;font-weight:500;cursor:pointer;color:#3E4A62}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* rail summary */
+.rc{padding:18px}
+.rc h5{margin:0 0 12px;font-size:12.5px;font-weight:600;color:var(--body)}
+.sumr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
+.sumr:first-of-type{border-top:0}
+.sumr span{color:var(--body)}.sumr b{color:var(--navy);text-align:right}
+.chg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.chg li{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#3E4A62}
+.chg li i{width:6px;height:6px;border-radius:50%;background:var(--wa);flex:none}
+.chg s{color:#A3ABB8}
+.big{font-size:26px;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+
+/* tables + tabs (companies list) */
+.hero{border-radius:20px;background:var(--soft);border:1px solid var(--line);padding:22px 26px 20px}
+.eb{display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--int)}
+.eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.hero p{margin:5px 0 0;color:var(--body);max-width:72ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.kpi{position:relative;padding:14px 18px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+.kpi>span{font-size:12px;color:var(--body);font-weight:500;padding-right:40px}
+.kpi>b{font-size:24px;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+.kpi>small{font-size:11.5px;color:var(--muted)}
+.kpi .ki{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:10px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.kpi .ki.w{background:var(--wab);color:var(--wa)}
+.kpi .ki svg{width:16px;height:16px}
+.vt{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft2);width:max-content}
+.vt button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:13px;color:var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.vt button.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(7,26,56,.08)}
+.vt .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--wab);color:var(--wa);font-size:11.5px;display:grid;place-items:center}
+.tw{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:0 20px;height:44px;font-size:12px;font-weight:600;color:var(--body);background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:0 20px;height:68px;border-bottom:1px solid var(--line2)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--soft)}
+.r{text-align:right}
+.nm{display:flex;align-items:center;gap:14px}
+.ini{width:40px;height:40px;border-radius:11px;background:var(--tint);color:var(--int);display:grid;place-items:center;font-size:12.5px;font-weight:700;flex:none}
+.nm b{display:block;font-size:13.5px;color:var(--navy)}.nm span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:2px;margin-top:20px;margin-bottom:-18px}
+.tabs a{padding:10px 14px 12px;color:var(--body);font-weight:500;border-bottom:2px solid transparent}
+.tabs a.on{color:var(--navy);font-weight:600;border-color:var(--int)}
+
+/* sticky save bar */
+.savebar{position:sticky;bottom:12px;z-index:15;margin-top:20px;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;background:var(--navy);color:#fff;box-shadow:0 12px 30px -10px rgba(7,26,56,.45)}
+.savebar .msg{display:flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap}
+.savebar .msg i{width:8px;height:8px;border-radius:50%;background:#F5B544}
+.savebar .rsn{flex:1;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);display:flex;align-items:center;padding:0 12px}
+.savebar .rsn input{flex:1;border:0;outline:0;background:transparent;color:#fff}
+.savebar .rsn input::placeholder{color:#B8C2D3}
+.savebar .btn2{background:transparent;color:#fff;border-color:rgba(255,255,255,.25)}
+.savebar .btn{background:#fff;color:var(--navy)}
+
+/* details cards (view → edit) */
+.dc .fs-h .btn2{margin-left:auto}
+.more{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.chk li{display:flex;align-items:center;gap:10px;font-size:13px}
+.chk .b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none}
+.chk .y{background:var(--okb);color:var(--ok)}.chk .n{background:#EEF2F8;color:#A3ABB8}
+.chk svg{width:12px;height:12px;stroke-width:2.5}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 14px 18px;font-size:12.5px;color:var(--body);line-height:1.45}
+.tl li::before{content:"";position:absolute;left:0;top:5px;width:8px;height:8px;border-radius:50%;background:#C9D2DD}
+.tl li:first-child::before{background:var(--teal)}
+.tl li b{color:var(--navy);font-weight:600;display:block}
+
+.scr{display:none}.scr.on{display:block}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/></symbol>
+  <symbol id="i-bld" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+  <symbol id="i-brf" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></symbol>
+  <symbol id="i-usr" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-lay" viewBox="0 0 24 24"><path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z"/><path d="m22 17.6-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6M22 12.6l-9.2 4.2a2 2 0 0 1-1.6 0L2 12.6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M12 16v5M16 12h5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-chk" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+</svg>
+
+<div class="pv" role="toolbar" aria-label="Preview screens">
+  <b>Preview</b>
+  <button data-s="s1" aria-pressed="true">1. Companies → Requests</button>
+  <button data-s="s2" aria-pressed="false">2. Review request</button>
+  <button data-s="s3" aria-pressed="false">3. Company → Package &amp; limits</button>
+  <button data-s="s4" aria-pressed="false">4. Company → Details</button>
+</div>
+
+<div class="app">
+<aside class="sb">
+  <div class="sb-top"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
+  <div class="ws"><span class="wi">GA</span><span><small>Workspace</small><b>Global Admin</b></span></div>
+  <nav class="nav" aria-label="Main">
+    <div class="list"><a class="ni" href="#"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a></div>
+    <div class="list"><span class="gl">Master data</span>
+      <a class="ni" href="#"><svg class="i"><use href="#i-box"/></svg>Products</a>
+      <a class="ni on" href="#"><svg class="i"><use href="#i-bld"/></svg>Companies<span class="cnt">2</span></a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-brf"/></svg>Marketed by</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-usr"/></svg>Users</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-pin"/></svg>Locations</a>
+    </div>
+    <div class="list"><span class="gl">Production</span>
+      <a class="ni" href="#"><svg class="i"><use href="#i-lay"/></svg>Batches</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+    </div>
+    <div class="list"><span class="gl">Account</span>
+      <a class="ni" href="#"><svg class="i"><use href="#i-cog"/></svg>Settings</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-term"/></svg>System</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-help"/></svg>Support</a>
+    </div>
+  </nav>
+  <div class="me"><span class="av">SM</span><div><b>supermaster</b><span>Super Master</span></div></div>
+</aside>
+
+<main><div class="sheet">
+
+<!-- =====================================================================
+     1. COMPANIES → REQUESTS
+     ===================================================================== -->
+<section class="scr on" id="s1">
+  <header class="ph pad" style="position:static;box-shadow:none">
+    <div class="hero">
+      <div class="ph-r" style="align-items:flex-start">
+        <div><span class="eb">Master data</span><h1>Companies</h1><p>Client companies, their package and when it ends. New sign-ups wait in Requests until you approve them.</p></div>
+        <div class="ph-a"><button class="btn"><svg class="i s"><use href="#i-plus"/></svg>Add company</button></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Companies</span><b class="num">6</b><small>Approved clients</small><span class="ki"><svg class="i"><use href="#i-bld"/></svg></span></div>
+        <div class="kpi"><span>Requests</span><b class="num" style="color:var(--wa)">2</b><small>Waiting for your approval</small><span class="ki w"><svg class="i"><use href="#i-clock"/></svg></span></div>
+        <div class="kpi"><span>Ending in 30 days</span><b class="num">1</b><small>Renew to keep code generation on</small><span class="ki"><svg class="i"><use href="#i-cal"/></svg></span></div>
+        <div class="kpi"><span>No package yet</span><b class="num">2</b><small>Old companies (Legacy)</small><span class="ki"><svg class="i"><use href="#i-info"/></svg></span></div>
+      </div>
+    </div>
+  </header>
+  <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
+    <div class="ph-r" style="align-items:center">
+      <div class="vt" role="tablist"><button role="tab">All companies <span style="color:var(--muted)">6</span></button><button role="tab" class="on">Requests <span class="cnt">2</span></button></div>
+      <label class="in" style="width:320px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"/></svg><input placeholder="Search company, person or email" aria-label="Search requests"></label>
+    </div>
+    <div class="tw">
+      <table style="min-width:920px">
+        <thead><tr><th style="width:30%">Company</th><th>Signed up by</th><th>Asked for</th><th>Sent on</th><th>Waiting</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><div class="nm"><span class="ini">SP</span><div><b>Shivam Pharma Pvt Ltd</b><span>shivampharma.in</span></div></div></td>
+            <td><b style="font-weight:600;color:var(--navy)">Rakesh Kumar</b><div class="hlp">rakesh@shivampharma.in · 98250 12345</div></td>
+            <td><span class="chip c-in">Starter</span></td><td class="num">11/12/2026</td><td><span class="chip c-wa"><span class="d"></span>2 days</span></td>
+            <td class="r"><button class="btn sm" data-go="s2">Review <svg class="i s"><use href="#i-chev"/></svg></button></td></tr>
+          <tr><td><div class="nm"><span class="ini" style="background:#EEF2F8;color:var(--navy)">NA</span><div><b>Navkar Agro Foods</b><span>navkaragro.com</span></div></div></td>
+            <td><b style="font-weight:600;color:var(--navy)">Hetal Shah</b><div class="hlp">hetal@navkaragro.com · 99090 55667</div></td>
+            <td><span class="chip c-in">Growth</span></td><td class="num">13/12/2026</td><td><span class="chip c-ne">Today</span></td>
+            <td class="r"><button class="btn2 sm">Review <svg class="i s"><use href="#i-chev"/></svg></button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hlp">Requests are not companies yet: they cannot sign in until you approve. Rejected requests move to "Rejected" at the bottom of this list for 30 days.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     2. REVIEW REQUEST (pending company)
+     ===================================================================== -->
+<section class="scr" id="s2">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="s1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="s1">Requests</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn">
+        <span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-wa"><span class="d"></span>Waiting for approval</span><span>Sent 11/12/2026, 2 days ago</span><span class="sep"></span><span>Asked for <b style="color:var(--navy)">Starter</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="s1"><svg class="i s"><use href="#i-back"/></svg>Back to requests</button></div>
+    </div>
+  </header>
+
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n ok"><svg class="i s"><use href="#i-chk"/></svg></span><div class="fs-t"><h3>Who signed up</h3><p>From the sign-up form. The company fills tax and GS1 details after approval.</p></div></div>
+          <div class="fs-b">
+            <div class="facts">
+              <div class="fact"><small>Company name</small><b>Shivam Pharma Pvt Ltd</b></div>
+              <div class="fact"><small>Company email</small><b>info@shivampharma.in</b></div>
+              <div class="fact"><small>Website</small><b>shivampharma.in</b></div>
+              <div class="fact"><small>Person</small><b>Rakesh Kumar</b></div>
+              <div class="fact"><small>Login email</small><b>rakesh@shivampharma.in</b></div>
+              <div class="fact"><small>Phone</small><b class="num">98250 12345</b></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Package</h3><p>Starts with the package's modules and limits. You can change any of them below.</p></div></div>
+          <div class="fs-b">
+            <div class="pks" role="radiogroup" aria-label="Package">
+              <button class="pk on" role="radio" aria-checked="true"><span class="rd"></span><span class="chip c-wa tag">Asked for</span><h4>Starter</h4><p>Unit codes, customer scan, basic reports.</p><span class="lm"><span><b>5</b> products</span><span><b>10</b> SKUs</span><span><b>5</b> users</span><span><b>1</b> plant</span></span></button>
+              <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><span class="chip c-ne tag" style="visibility:hidden">.</span><h4>Growth</h4><p>Adds aggregation, duplicate and suspicious scan checks.</p><span class="lm"><span><b>10</b> products</span><span><b>50</b> SKUs</span><span><b>15</b> users</span><span><b>2</b> plants</span></span></button>
+              <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><span class="chip c-ne tag" style="visibility:hidden">.</span><h4>Enterprise</h4><p>Everything. Limits as per the contract.</p><span class="lm"><span>Set your own limits</span></span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Limits</h3><p>Stops new items only. Nothing that exists is ever locked or deleted.</p></div><button class="lnk" style="font-size:12.5px">Reset to Starter</button></div>
+          <div class="fs-b">
+            <div class="lims">
+              <div class="lim ch"><div class="h"><b>Products</b><span class="chip c-wa">Changed</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="15" aria-label="Products limit"><button aria-label="More">+</button></div>
+                <div class="f"><span>Starter gives 5</span><a href="#">Undo</a></div></div>
+              <div class="lim"><div class="h"><b>SKUs</b><span class="hlp">From package</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="SKUs limit"><button aria-label="More">+</button></div>
+                <div class="f"><span>Starter gives 10</span></div></div>
+              <div class="lim"><div class="h"><b>Users</b><span class="hlp">From package</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="5" aria-label="Users limit"><button aria-label="More">+</button></div>
+                <div class="f"><span>Starter gives 5</span></div></div>
+              <div class="lim"><div class="h"><b>Plants</b><span class="hlp">From package</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="1" aria-label="Plants limit"><button aria-label="More">+</button></div>
+                <div class="f"><span>Starter gives 1</span></div></div>
+            </div>
+            <p class="hlp" style="margin-top:14px">QR codes have no limit; they are billed per code.</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Modules</h3><p>What the company sees in its menu. Turned-off modules are hidden, not shown as locked.</p></div><button class="lnk" style="font-size:12.5px">Reset to Starter</button></div>
+          <div class="fs-b mods">
+            <div class="mg">Always on</div>
+            <div class="mr"><div class="t"><b>Products, batches, generate codes</b><span>Unit (L1) codes</span></div><span class="src">Every package</span><button class="tg on lk" aria-label="Products, batches, generate codes (always on)" disabled></button></div>
+            <div class="mr"><div class="t"><b>Customer scan and reports</b><span>Genuine result, product details, basic reports</span></div><span class="src">Every package</span><button class="tg on lk" aria-label="Customer scan and reports (always on)" disabled></button></div>
+            <div class="mg">Optional</div>
+            <div class="mr"><div class="t"><b>Marketed by</b><span>Brand partner names on products</span></div><span class="src">Starter: on</span><button class="tg on" aria-label="Marketed by"></button></div>
+            <div class="mr ch"><div class="t"><b>Duplicate and repeat scan check</b><span>Warns when a code is scanned again</span></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate and repeat scan check"></button></div>
+            <div class="mr"><div class="t"><b>Aggregation</b><span>Mapping code, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Aggregation"></button></div>
+            <div class="mr"><div class="t"><b>Suspicious scan flags</b><span>Flags codes scanned many times or in many cities</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Suspicious scan flags"></button></div>
+            <div class="mr"><div class="t"><b>Scan map</b><span>Where codes are scanned</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Scan map"></button></div>
+            <div class="mr"><div class="t"><b>Hindi / English scan page</b></div><span class="src">Starter: off</span><button class="tg" aria-label="Hindi / English scan page"></button></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">4</span><div class="fs-t"><h3>Validity</h3><p>After the end date the company can sign in and see its data, but cannot make new codes.</p></div></div>
+          <div class="fs-b">
+            <div class="grid2">
+              <div class="ff"><span class="fl">Start date <i class="rq">*</i></span><div class="in trg"><span class="num">13/12/2026</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div></div>
+              <div class="ff"><span class="fl">Length</span><div class="seg"><button>1 month</button><button>3 months</button><button>6 months</button><button class="on">1 year</button><button>Custom</button></div></div>
+              <div class="ff"><span class="fl">End date</span><div class="in trg" style="background:var(--soft2)"><span class="num"><b>12/12/2027</b></span><span class="hlp">365 days</span></div></div>
+              <div class="ff"><span class="fl">Payment note <span class="opt">Optional</span></span><div class="in"><input placeholder="e.g. UTR 4519 2231 0098, ₹48,000"></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="rail" aria-label="Approval summary">
+        <div class="card rc">
+          <h5>Summary</h5>
+          <div class="sumr"><span>Package</span><b>Starter</b></div>
+          <div class="sumr"><span>Valid</span><b class="num">13/12/2026 – 12/12/2027</b></div>
+          <div class="sumr" style="display:block"><span>2 changes from Starter</span>
+            <ul class="chg"><li><i></i>Products <s>5</s> → <b>15</b></li><li><i></i>Duplicate scan check <s>off</s> → <b>on</b></li></ul>
+          </div>
+          <div class="ff" style="margin-top:14px"><span class="fl">Why the changes? <i class="rq">*</i></span><div class="in ta"><textarea placeholder="e.g. 15 products agreed in the call on 12/12"></textarea></div></div>
+          <button class="btn wide" style="margin-top:14px"><svg class="i s"><use href="#i-chk"/></svg>Approve company</button>
+          <div class="note n-in" style="margin-top:12px"><svg class="i s"><use href="#i-mail"/></svg><span>Rakesh gets an email and can sign in right away.</span></div>
+        </div>
+        <div class="card rc">
+          <h5>Not this company?</h5>
+          <p class="hlp" style="margin-bottom:12px">Rejecting asks for a reason. Rakesh gets an email with it and cannot sign in.</p>
+          <button class="btn3 wide"><svg class="i s"><use href="#i-x"/></svg>Reject request</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     3. APPROVED COMPANY → PACKAGE & LIMITS
+     ===================================================================== -->
+<section class="scr" id="s3">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="s1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn">
+        <span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Client since 13/12/2026</span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="s1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" class="on">Package &amp; limits</a><a href="#" data-go="s4">Company details</a><a href="#">Devices</a><a href="#">History</a></nav>
+  </header>
+
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Package</h3><p>Changing the package resets modules and limits to that package. Your changes are listed before you save.</p></div></div>
+          <div class="fs-b">
+            <div class="pks" role="radiogroup" aria-label="Package">
+              <button class="pk on" role="radio" aria-checked="true"><span class="rd"></span><h4>Starter</h4><span class="lm"><span><b>5</b> products</span><span><b>10</b> SKUs</span><span><b>5</b> users</span><span><b>1</b> plant</span></span></button>
+              <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><h4>Growth</h4><span class="lm"><span><b>10</b> products</span><span><b>50</b> SKUs</span><span><b>15</b> users</span><span><b>2</b> plants</span></span></button>
+              <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><h4>Enterprise</h4><span class="lm"><span>Set your own limits</span></span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Limits and use</h3><p>How much the company uses today against its limit.</p></div></div>
+          <div class="fs-b">
+            <div class="lims">
+              <div class="lim"><div class="h"><b>Products</b><span class="chip c-wa">Changed</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="15" aria-label="Products limit"><button aria-label="More">+</button></div>
+                <div class="bar"><i style="width:47%"></i></div><div class="f"><span class="num">7 used of 15</span><span>Starter gives 5</span></div></div>
+              <div class="lim ch"><div class="h"><b>SKUs</b><span class="chip c-wa">Not saved</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="25" aria-label="SKUs limit"><button aria-label="More">+</button></div>
+                <div class="bar w"><i style="width:36%"></i></div><div class="f"><span class="num">9 used of 25</span><span>Starter gives 10 · <a href="#">Undo</a></span></div></div>
+              <div class="lim"><div class="h"><b>Users</b><span class="hlp">From package</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="5" aria-label="Users limit"><button aria-label="More">+</button></div>
+                <div class="bar w"><i style="width:80%"></i></div><div class="f"><span class="num">4 used of 5</span><span>Starter gives 5</span></div></div>
+              <div class="lim"><div class="h"><b>Plants</b><span class="hlp">From package</span></div>
+                <div class="stp"><button aria-label="Less">−</button><input value="1" aria-label="Plants limit"><button aria-label="More">+</button></div>
+                <div class="bar b"><i style="width:100%"></i></div><div class="f"><span class="num">1 used of 1 · full</span><span>Starter gives 1</span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Turned-off modules are hidden from the company. Old data stays and can be read.</p></div></div>
+          <div class="fs-b mods">
+            <div class="mr"><div class="t"><b>Marketed by</b></div><span class="src">Starter: on</span><button class="tg on" aria-label="Marketed by"></button></div>
+            <div class="mr"><div class="t"><b>Duplicate and repeat scan check</b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate and repeat scan check"></button></div>
+            <div class="mr"><div class="t"><b>Aggregation</b><span>Mapping code, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Aggregation"></button></div>
+            <div class="mr"><div class="t"><b>Suspicious scan flags</b></div><span class="src">Starter: off</span><button class="tg" aria-label="Suspicious scan flags"></button></div>
+            <div class="mr"><div class="t"><b>Scan map</b></div><span class="src">Starter: off</span><button class="tg" aria-label="Scan map"></button></div>
+            <div class="mr"><div class="t"><b>Hindi / English scan page</b></div><span class="src">Starter: off</span><button class="tg" aria-label="Hindi / English scan page"></button></div>
+          </div>
+        </section>
+
+        <div class="savebar" role="region" aria-label="Unsaved changes">
+          <span class="msg"><i></i>1 unsaved change</span>
+          <label class="rsn"><input placeholder="Reason (required), e.g. More SKUs for the new dosage range"></label>
+          <button class="btn2">Discard</button><button class="btn">Save changes</button>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <div class="card rc">
+          <h5>Validity</h5>
+          <div class="big num">12/12/2027</div>
+          <p class="hlp" style="margin:2px 0 14px">364 days left</p>
+          <div class="bar"><i style="width:2%"></i></div>
+          <div class="ff" style="margin-top:16px"><span class="fl">Renew till</span><div class="seg"><button>+3 months</button><button>+6 months</button><button class="on">+1 year</button><button>Custom</button></div></div>
+          <div class="ff" style="margin-top:12px"><span class="fl">Payment note <span class="opt">Optional</span></span><div class="in"><input placeholder="UTR or cheque no., amount"></div></div>
+          <button class="btn2 wide" style="margin-top:12px"><svg class="i s"><use href="#i-refresh"/></svg>Renew to 12/12/2028</button>
+        </div>
+        <div class="card rc">
+          <h5>History</h5>
+          <ul class="tl">
+            <li><b>Approved on Starter</b>supermaster · 13/12/2026<br>"15 products agreed in the call on 12/12"</li>
+            <li><b>Products 5 → 15, duplicate check on</b>supermaster · 13/12/2026</li>
+            <li><b>Sign-up request</b>Rakesh Kumar · 11/12/2026 · asked for Starter</li>
+          </ul>
+          <a href="#" style="font-size:12.5px;font-weight:600">See all history</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     4. APPROVED COMPANY → COMPANY DETAILS (view first, edit one card)
+     ===================================================================== -->
+<section class="scr" id="s4">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="s1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn">
+        <span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Client since 13/12/2026</span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="s1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" data-go="s3">Package &amp; limits</a><a href="#" class="on">Company details</a><a href="#">Devices</a><a href="#">History</a></nav>
+  </header>
+
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card dc">
+          <div class="fs-h"><div class="fs-t"><h3>Company</h3></div><button class="btn2 sm"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b"><div class="facts">
+            <div class="fact"><small>Company name</small><b>Shivam Pharma Pvt Ltd</b></div>
+            <div class="fact"><small>Email</small><b>info@shivampharma.in</b></div>
+            <div class="fact"><small>Address</small><b>Plot 214, GIDC Phase 2, Vapi, Gujarat 396195</b></div>
+          </div></div>
+        </section>
+
+        <!-- one card in edit mode at a time; Save / Cancel sit on the card -->
+        <section class="card dc" style="border-color:var(--int);box-shadow:0 0 0 3px var(--tint)">
+          <div class="fs-h"><div class="fs-t"><h3>Tax and licences</h3><p>GSTIN is required; add the others only if the company has them.</p></div><span class="chip c-wa" style="margin-left:auto">Editing</span></div>
+          <div class="fs-b">
+            <div class="grid2">
+              <div class="ff"><span class="fl">GSTIN <i class="rq">*</i></span><div class="in"><input class="mono" value="24AABCS1234F1Z5"></div></div>
+              <div class="ff"><span class="fl">PAN <span class="opt">Optional</span></span><div class="in"><input class="mono" value="AABCS1234F"></div></div>
+              <div class="ff"><span class="fl">Drug licence <span class="opt">Optional</span></span><div class="in"><input class="mono" placeholder="G-28/1234-A"></div></div>
+            </div>
+            <div class="more"><span>Add another:</span><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>CIN</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>MSME</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>FSSAI</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>IEC</button></div>
+            <div class="ph-a" style="justify-content:flex-end;margin-top:18px"><button class="btn2">Cancel</button><button class="btn"><svg class="i s"><use href="#i-chk"/></svg>Save</button></div>
+          </div>
+        </section>
+
+        <section class="card dc">
+          <div class="fs-h"><div class="fs-t"><h3>GS1 company prefix</h3></div><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>Add</button></div>
+          <div class="fs-b"><div class="note n-wa"><svg class="i s"><use href="#i-warn"/></svg><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div></div>
+        </section>
+
+        <section class="card dc">
+          <div class="fs-h"><div class="fs-t"><h3>Verify domain</h3><p>The web address customers open when they scan.</p></div><button class="btn2 sm"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b"><div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+            <div class="fact"><small>Domain</small><b class="mono" style="font-size:13px">https://verify.shivampharma.in</b></div>
+            <div class="fact"><small>DNS record to add</small><b class="mono" style="font-size:13px">CNAME verify → admin.ariontra.com</b></div>
+          </div></div>
+        </section>
+      </div>
+
+      <aside class="rail">
+        <div class="card rc">
+          <h5>Ready to make codes</h5>
+          <div class="big num">2 <span style="font-size:15px;color:var(--muted);font-weight:500">of 3 done</span></div>
+          <div class="bar" style="margin:10px 0 16px"><i style="width:66%"></i></div>
+          <ul class="chk">
+            <li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>GSTIN added</li>
+            <li><span class="b n"><svg class="i"><use href="#i-x"/></svg></span>GS1 company prefix <a href="#" style="margin-left:auto;font-size:12.5px;font-weight:600">Add</a></li>
+            <li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Verify domain added</li>
+          </ul>
+          <p class="hlp" style="margin-top:14px">Missing items do not stop saving.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+</div></main>
+</div>
+
+<script>
+// Preview-only screen switcher.
+const show = id => {
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.pv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === id));
+  window.scrollTo(0, 0);
+};
+document.querySelectorAll('.pv button').forEach(b => b.onclick = () => show(b.dataset.s));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); show(b.dataset.go); }));
+// Preview-only: toggles and package cards respond to clicks.
+document.querySelectorAll('.tg:not(.lk)').forEach(t => t.onclick = () => t.classList.toggle('on'));
+document.querySelectorAll('.pks').forEach(g => g.querySelectorAll('.pk').forEach(p => p.onclick = () => { g.querySelectorAll('.pk').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); p.classList.add('on'); p.setAttribute('aria-checked', 'true'); }));
+document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); }));
+</script>
+</body>
+</html>
