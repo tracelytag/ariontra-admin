@@ -238,6 +238,12 @@ tbody tr:hover{background:var(--soft)}
 .kpi>span.ki{padding:0}
 .sb .me{flex:none;margin-top:8px}
 td.nw{white-space:nowrap}
+
+.tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;border-radius:50%;background:#EEF2F8;color:var(--muted);font-size:10.5px;font-weight:700;font-style:normal;cursor:help;vertical-align:1px}
+.tip:hover,.tip:focus{background:var(--tint);color:var(--int)}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:260px;padding:9px 11px;border-radius:9px;background:var(--navy);color:#fff;font-size:12px;font-weight:500;line-height:1.45;text-align:left;box-shadow:0 8px 20px -6px rgba(7,26,56,.4);opacity:0;pointer-events:none;transition:opacity .12s;z-index:30}
+.tip:hover::after,.tip:focus::after{opacity:1}
+.mcount{font-variant-numeric:tabular-nums}
 /* ---- v5 additions (billing, machines, client screens) ---- */
 .money{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 td.money,th.money{text-align:right}
@@ -507,41 +513,41 @@ td.money,th.money{text-align:right}
         </section>
 
         <section class="card">
-          <div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Modules</h3><p>Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</p></div><button class="lnk" style="font-size:12.5px">Reset to Growth</button></div>
+          <div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Modules</h3><p>Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</p></div><span class="chip c-in mcount" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px">Reset to Growth</button></div>
           <div class="fs-b mods">
             <div class="mg">Always on · every package</div>
-            <div class="mr"><div class="t"><b>Products, codes, batches</b><span>Product identity, serialization, QR, GS1 DataMatrix, own codes, batch reconciliation</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: products, codes, batches"></button></div>
-            <div class="mr"><div class="t"><b>Consumer verification</b><span>Scan page, product verification, connected packaging</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: consumer verification"></button></div>
+            <div class="mr"><div class="t"><b>Products, codes, batches<span class="tip" tabindex="0" data-tip="Always on. Product identity, serialization, QR, GS1 DataMatrix, own codes, batches and reconciliation." aria-label="Always on. Product identity, serialization, QR, GS1 DataMatrix, own codes, batches and reconciliation.">i</span></b><span>Product identity, serialization, QR, GS1 DataMatrix, own codes, batch reconciliation</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: products, codes, batches"></button></div>
+            <div class="mr"><div class="t"><b>Consumer verification<span class="tip" tabindex="0" data-tip="Always on. Scan page with genuine result, product details and connected packaging." aria-label="Always on. Scan page with genuine result, product details and connected packaging.">i</span></b><span>Scan page, product verification, connected packaging</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: consumer verification"></button></div>
             <div class="mr"><div class="t"><b>Dashboard, basic reports, export · station and line data · users and rights · marketed by</b></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: dashboard and account"></button></div>
 
             <div class="mg">Verification</div>
-            <div class="mr"><div class="t"><b>Duplicate detection</b><span>Flags a code scanned before</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Duplicate detection"></button></div>
-            <div class="mr"><div class="t"><b>Suspicious-scan flags</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Suspicious-scan flags"></button></div>
-            <div class="mr"><div class="t"><b>Counterfeit cluster map</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Counterfeit cluster map"></button></div>
-            <div class="mr"><div class="t"><b>Hindi and English scan page</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Hindi and English scan page"></button></div>
-            <div class="mr off"><div class="t"><b>SMS verification</b></div><span class="src">Growth: off</span><button class="tg" aria-label="SMS verification"></button></div>
+            <div class="mr"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan.">i</span></b><span>Flags a code scanned before</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Suspicious-scan flags<span class="tip" tabindex="0" data-tip="Alerts on unusual scanning, e.g. one code scanned many times or in many cities." aria-label="Alerts on unusual scanning, e.g. one code scanned many times or in many cities.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Suspicious-scan flags"></button></div>
+            <div class="mr"><div class="t"><b>Counterfeit cluster map<span class="tip" tabindex="0" data-tip="Map of where suspected fakes are being scanned." aria-label="Map of where suspected fakes are being scanned.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Counterfeit cluster map"></button></div>
+            <div class="mr"><div class="t"><b>Hindi and English scan page<span class="tip" tabindex="0" data-tip="Consumer scan page and leaflet in Hindi and English. Off = English only." aria-label="Consumer scan page and leaflet in Hindi and English. Off = English only.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Hindi and English scan page"></button></div>
+            <div class="mr off"><div class="t"><b>SMS verification<span class="tip" tabindex="0" data-tip="Customers verify by SMS where mobile data is weak." aria-label="Customers verify by SMS where mobile data is weak.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="SMS verification"></button></div>
 
             <div class="mg">Traceability</div>
-            <div class="mr"><div class="t"><b>Aggregation</b><span>Mapping code, Summary, SSCC, pallet, shipper reports, aggregation station, mobile app</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Aggregation"></button></div>
-            <div class="mr"><div class="t"><b>Track &amp; trace</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Track and trace"></button></div>
+            <div class="mr"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b><span>Mapping code, Summary, SSCC, pallet, shipper reports, aggregation station, mobile app</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr"><div class="t"><b>Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch. Needs Aggregation." aria-label="Movement history of every code and batch. Needs Aggregation.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Track and trace"></button></div>
 
             <div class="mg">Warranty</div>
-            <div class="mr ch"><div class="t"><b>Warranty</b><span>Activation, period, expiry tracking, records</span></div><span class="src ch">Changed · Growth: on</span><button class="tg" aria-label="Warranty"></button></div>
-            <div class="mr off"><div class="t"><b>Consumer warranty registration</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Warranty · turned off with it</span></div><span class="src">Growth: on</span><button class="tg lk" disabled aria-label="Consumer warranty registration"></button></div>
+            <div class="mr ch"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b><span>Activation, period, expiry tracking, records</span></div><span class="src ch">Changed · Growth: on</span><button class="tg" aria-label="Warranty"></button></div>
+            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning. Needs Warranty." aria-label="Customers register their warranty by scanning. Needs Warranty.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Warranty · turned off with it</span></div><span class="src">Growth: on</span><button class="tg lk" disabled aria-label="Consumer warranty registration"></button></div>
 
             <div class="mg">Consumer engagement</div>
-            <div class="mr"><div class="t"><b>Loyalty and rewards</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Loyalty and rewards"></button></div>
-            <div class="mr"><div class="t"><b>Feedback and surveys</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Feedback and surveys"></button></div>
-            <div class="mr off"><div class="t"><b>Queries and campaigns</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
-            <div class="mr off"><div class="t"><b>Customer data platform</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Customer data platform"></button></div>
-            <div class="mr off"><div class="t"><b>Marketing automation</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Growth: off</span><button class="tg lk" disabled aria-label="Marketing automation"></button></div>
+            <div class="mr"><div class="t"><b>Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Loyalty and rewards"></button></div>
+            <div class="mr"><div class="t"><b>Feedback and surveys<span class="tip" tabindex="0" data-tip="Ask customers questions right after the scan." aria-label="Ask customers questions right after the scan.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Feedback and surveys"></button></div>
+            <div class="mr off"><div class="t"><b>Queries and campaigns<span class="tip" tabindex="0" data-tip="Answer customer questions and run campaigns from the scan page." aria-label="Answer customer questions and run campaigns from the scan page.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
+            <div class="mr off"><div class="t"><b>Customer data platform<span class="tip" tabindex="0" data-tip="Customer data from every scan in one place." aria-label="Customer data from every scan in one place.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Customer data platform"></button></div>
+            <div class="mr off"><div class="t"><b>Marketing automation<span class="tip" tabindex="0" data-tip="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform." aria-label="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Growth: off</span><button class="tg lk" disabled aria-label="Marketing automation"></button></div>
 
             <div class="mg">Analytics and platform</div>
-            <div class="mr"><div class="t"><b>Standard analytics</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Standard analytics"></button></div>
-            <div class="mr off"><div class="t"><b>Advanced analytics</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
-            <div class="mr off"><div class="t"><b>OEE analytics</b></div><span class="src">Growth: off</span><button class="tg" aria-label="OEE analytics"></button></div>
-            <div class="mr off"><div class="t"><b>Custom reports</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Custom reports"></button></div>
-            <div class="mr"><div class="t"><b>Audit trail</b><span>Who did what. Roles and user rights are in every package.</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Audit trail"></button></div>
+            <div class="mr"><div class="t"><b>Standard analytics<span class="tip" tabindex="0" data-tip="Trends by product, batch and time." aria-label="Trends by product, batch and time.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Standard analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Advanced analytics<span class="tip" tabindex="0" data-tip="Deeper analysis across plants and products." aria-label="Deeper analysis across plants and products.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
+            <div class="mr off"><div class="t"><b>OEE analytics<span class="tip" tabindex="0" data-tip="Output, rejects and changeovers by shift, from station data." aria-label="Output, rejects and changeovers by shift, from station data.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="OEE analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Custom reports<span class="tip" tabindex="0" data-tip="Reports built for this company." aria-label="Reports built for this company.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Custom reports"></button></div>
+            <div class="mr"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package." aria-label="Who did what and when. Roles and user rights stay in every package.">i</span></b><span>Who did what. Roles and user rights are in every package.</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Audit trail"></button></div>
           </div>
         </section>
 
@@ -619,12 +625,12 @@ td.money,th.money{text-align:right}
           </div></div>
         </section>
         <section class="card">
-          <div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Same list as on approval. Only the ones that differ from Starter are shown first.</p></div><button class="lnk" style="font-size:12.5px">Show all 20</button></div>
+          <div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Same list as on approval. Shown: what differs from Starter, plus Warranty.</p></div><span class="chip c-in mcount" data-total="19" data-extra-on="0" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px">Show all 19</button></div>
           <div class="fs-b mods">
-            <div class="mr ch"><div class="t"><b>Duplicate detection</b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate detection"></button></div>
-            <div class="mr"><div class="t"><b>Warranty</b><span>Activation, period, expiry tracking, records</span></div><span class="src">Starter: on</span><button class="tg on" aria-label="Warranty"></button></div>
-            <div class="mr ch"><div class="t"><b>Aggregation</b><span>Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src ch">Not saved · Starter: off</span><button class="tg on" aria-label="Aggregation"></button></div>
-            <div class="mr off"><div class="t"><b>Track &amp; trace</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Track and trace"></button></div>
+            <div class="mr ch"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan.">i</span></b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b><span>Activation, period, expiry tracking, records</span></div><span class="src">Starter: on</span><button class="tg on" aria-label="Warranty"></button></div>
+            <div class="mr ch"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b><span>Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src ch">Not saved · Starter: off</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr off"><div class="t"><b>Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch. Needs Aggregation." aria-label="Movement history of every code and batch. Needs Aggregation.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Track and trace"></button></div>
           </div>
         </section>
         <div class="savebar" role="region" aria-label="Unsaved changes">
@@ -939,9 +945,32 @@ const show = id => {
 };
 document.querySelectorAll('.pv button').forEach(b => b.onclick = () => show(b.dataset.s));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); show(b.dataset.go); }));
-document.querySelectorAll('.tg:not(.lk)').forEach(t => t.onclick = () => t.classList.toggle('on'));
+
 document.querySelectorAll('.pks').forEach(g => g.querySelectorAll('.pk').forEach(p => p.onclick = () => { g.querySelectorAll('.pk').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked','false'); }); p.classList.add('on'); p.setAttribute('aria-checked','true'); }));
 document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); }));
+
+// Steppers: − / + change the number; differs from the package = "Changed".
+document.querySelectorAll('.lim').forEach(l => {
+  const inp = l.querySelector('.stp input'); const f = l.querySelector('.f span'); if (!inp || !f) return;
+  const def = parseInt((f.textContent.match(/gives (\d+)/) || [])[1]); const tag = l.querySelector('.h > :last-child');
+  const sync = () => { const v = parseInt(inp.value) || 0; const ch = !isNaN(def) && v !== def; l.classList.toggle('ch', ch);
+    if (tag) { tag.className = ch ? 'chip c-wa' : 'hlp'; tag.textContent = ch ? 'Changed' : 'From package'; } };
+  const [minus, plus] = l.querySelectorAll('.stp button');
+  minus.onclick = () => { inp.value = Math.max(0, (parseInt(inp.value) || 0) - 1); sync(); };
+  plus.onclick = () => { inp.value = (parseInt(inp.value) || 0) + 1; sync(); };
+  inp.oninput = sync;
+});
+// Module totals + live "Changed" against the package default shown in .src.
+const count = card => { const rows = [...card.querySelectorAll('.mr')].filter(r => !r.querySelector('.tg.lk.on'));
+  const on = rows.filter(r => r.querySelector('.tg.on')).length; const ch = card.querySelectorAll('.mr.ch').length;
+  const c = card.querySelector('.mcount'); const tot = c && c.dataset.total ? +c.dataset.total : rows.length; const on2 = on + (c && c.dataset.extraOn ? +c.dataset.extraOn : 0); if (c) c.textContent = `${on2} of ${tot} on` + (ch ? ` · ${ch} changed` : ''); };
+document.querySelectorAll('.mods').forEach(m => { const card = m.closest('.card');
+  m.querySelectorAll('.mr').forEach(r => { const t = r.querySelector('.tg:not(.lk)'); const src = r.querySelector('.src'); if (!t || !src) return;
+    const pk = (src.textContent.match(/(Starter|Growth|Enterprise): (on|off)/) || []); const base = src.textContent;
+    t.onclick = () => { t.classList.toggle('on'); if (pk[2]) { const ch = t.classList.contains('on') !== (pk[2] === 'on');
+      r.classList.toggle('ch', ch); src.classList.toggle('ch', ch); src.textContent = ch ? `Changed · ${pk[1]}: ${pk[2]}` : `${pk[1]}: ${pk[2]}`; }
+      r.classList.toggle('off', !t.classList.contains('on')); count(card); }; });
+  count(card); });
 </script>
 </body>
 </html>
