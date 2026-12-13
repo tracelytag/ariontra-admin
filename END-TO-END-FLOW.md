@@ -78,6 +78,7 @@ Saari companies: is mahine ka bill, paid, baaki, AMC due, QR pack 80%+ wale, pac
 10. Statement mein "Adjustment" line (+ / −) reason ke saath.
 11. Statement email har mahine 1 tarikh ko client Admin ko.
 
-## Sawal baaki
-A. Machine wapas / band hui: station charge **agle mahine se band** (salah)?
-B. Package expire hua aur renew nahi hua: software + station charge band ho jaye (salah: haan, expiry ke agle mahine se band; statement mein "Expired" likha)?
+12. Package expire hua aur renew nahi hua: software + station charge **expiry ke agle mahine se band**; statement mein "Expired" likha.
+(Machine wapas / band hone ka rule: owner ne abhi zaroori nahi maana.)
+
+Flow poora — koi sawal baaki nahi.
