@@ -1,5 +1,18 @@
 # CLAUDE.md: ARIONTRA Admin Panel UI redesign
 
+## Packages, billing and security work (branch `packages-entitlements`, owner 13/12/2026)
+This branch is NOT the UI redesign. Its source of truth, read before any packages / billing / keys / security work:
+- `END-TO-END-FLOW.md`: the agreed flow from sign-up to billing, with every owner decision (no open questions as of 13/12/2026).
+- `MODULES-CATALOG.md`: every feature of the "Packages & Pricing" PDF (Dec 2026) mapped to a module: core (always on), toggle modules with Starter / Growth / Enterprise defaults, limits, contract / billing fields, and what each module hides when it is off.
+- `PACKAGES-PLAN.md`: code findings (security holes S1–S6, current plan gating) and the phases.
+- Design preview: `design-previews/company-package-v4.html` (Requests list, Review request, Package & limits, Company details). Not yet updated for Starter = 3 products, the full module list, Billing tab, Machines list, client Billing view, billing overview.
+Rules for this work:
+- **No backend / database code without the owner's explicit approval per phase.** As of 13/12/2026 there is no backend approval; only reading code, plans and HTML previews.
+- Ask the owner about the flow before designing a screen. Design from the app's real code and `ari-v2.css`, not from old static previews.
+- Prices are negotiated per company: never hard-code PDF prices; they are hints only.
+- Bill QR codes only from a record of each "Generate codes" press, never by counting the `codes` table (the public scan page inserts placeholder "INVALID_" rows on the first product).
+- Commit on `packages-entitlements`; push only when the owner says "push".
+
 Read this file and `UI-REDESIGN.md` before doing anything in this repo.
 
 ## The project
