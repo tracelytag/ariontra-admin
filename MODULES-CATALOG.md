@@ -27,6 +27,7 @@ Parent module off → uske child modules bhi apne aap off.
 | C5 | Dashboard and basic reports | Basic dashboard, basic reports, data export Excel / CSV | Dashboard, Reports (basic), export buttons | Bana hai |
 | C6 | Station and line data | Printed and rejected counts from your line | Station se counts, Reports mein | **Banana hai** |
 | C7 | Account | Users, locations, profile, settings, support, hosting | Wahi pages | Bana hai |
+| C9 | Users, roles and rights | User roles (PDF ka roles hissa) | Company Admin users / managers banata hai aur **har user ke rights** set karta hai (kaunse pages dikhein). Sirf woh pages de sakta hai jo company ke package mein on hain. Users limit mein **sab** gine jaate hain (Admin bhi) | Roles aur per-user modules bane hain |
 | C8 | Marketed by | PDF mein nahi | Marketed by page | Bana hai — sab packages mein on (owner confirm) |
 
 ---
@@ -49,7 +50,7 @@ Parent module off → uske child modules bhi apne aap off.
 
 | # | Module | PDF feature | Off karne par kya chhupega | S | G | E | Aaj |
 |---|---|---|---|---|---|---|---|
-| T1 | Aggregation | Aggregation unit → carton → pallet, SSCC | Mapping code page, Summary page (owner decide), SSCC level option in Generate codes, pallet packing, shipper / pallet reports, aggregation station key, mobile mapping app, scan page par shipper info | — | ✓ | ✓ | Bana hai |
+| T1 | Aggregation | Aggregation unit → carton → pallet, SSCC | Mapping code page, Summary page (shipper / pallet summary), SSCC level option in Generate codes, pallet packing, shipper / pallet reports, aggregation station key, mobile mapping app, scan page par shipper info | — | ✓ | ✓ | Bana hai |
 | T2 | Track & trace (**needs T1**) | Track & trace | Track & trace page (code / batch ki movement history), scan page par journey | — | ✓ | ✓ | **Banana hai** |
 
 ### Warranty
@@ -59,7 +60,7 @@ Parent module off → uske child modules bhi apne aap off.
 | W1 | Warranty | Warranty activation, period management, expiry tracking, product-wise records | Warranty page, product form mein "warranty period" field, scan page par warranty status | ✓ | ✓ | ✓ | **Banana hai** |
 | W2 | Consumer warranty registration (**needs W1**) | QR-based warranty registration by consumers | Scan page par "Register warranty" form, registrations list | — | ✓ | ✓ | **Banana hai** |
 
-W1 PDF mein sab packages mein hai, par **toggle rakha hai**: pharma jaisi companies ko warranty nahi chahiye, unke liye off kar sakte ho.
+W1 PDF mein sab packages mein hai, par **toggle hai**: Super Master company dekh ke decide karega (owner, 13/12/2026).
 
 ### Consumer engagement
 
@@ -84,7 +85,7 @@ W1 PDF mein sab packages mein hai, par **toggle rakha hai**: pharma jaisi compan
 
 | # | Module | PDF feature | Off karne par kya chhupega | S | G | E | Aaj |
 |---|---|---|---|---|---|---|---|
-| P1 | Roles and audit trail | User roles and audit trail | Users mein Manager / Operator roles aur per-user modules (sirf Admin rahega?), Audit trail page | — | ✓ | ✓ | Roles hain (sabko), **audit trail banana hai** — **owner decide** |
+| P1 | Audit trail | Audit trail (kisne kya kiya) | Audit trail page | — | ✓ | ✓ | **Banana hai**. Roles aur user rights core mein hain (C9) |
 
 ---
 
@@ -94,8 +95,8 @@ W1 PDF mein sab packages mein hai, par **toggle rakha hai**: pharma jaisi compan
 |---|---|---|---|---|
 | Products | 3 | 10 | Tailored | Naya product |
 | SKUs | 10 | 50 | Tailored | Naya SKU |
-| Users | 5 | 15 | Tailored | Naya user |
-| Plants (multi-plant) | 1 | 2 | Tailored | Naya plant |
+| Users | 5 | 15 | Tailored | Naya user (Admin + managers + operators, sab milake) |
+| Plants (= Locations) | 1 | 2 | Tailored | Nayi location |
 
 Limit sirf **naya** banana rokti hai. Purana kuch lock / delete nahi hota. QR codes par limit nahi (per code bill).
 
@@ -113,9 +114,11 @@ Limit sirf **naya** banana rokti hai. Purana kuch lock / delete nahi hota. QR co
 
 ---
 
-## Owner ke faisle (pending)
-1. **P1 Roles:** Starter mein sirf ek Admin login rahe (roles off), ya roles sabko aur sirf audit trail Growth mein?
-2. **Summary page:** T1 Aggregation ka hissa, ya core?
-3. **W1 Warranty** toggle rahe (pharma ke liye off), ya hamesha on?
-4. **V1 / V2 / V3** alag-alag toggle rahein (jaise abhi), ya ek "Anti-counterfeit" toggle?
-5. **Plant = Location?**
+## Owner ke faisle (13/12/2026)
+- Package mein jo module on hai, wahi company ko dikhega. Baaki chhupa.
+- Enterprise wale (Queries & campaigns, CDP, Marketing automation) **alag-alag toggle**, default sirf Enterprise mein.
+- Roles + user rights sab packages mein (C9). Users limit sab users milake (5 = Admin samet 5). Sirf audit trail Growth se (P1).
+- Summary page = shipper / pallet summary → Aggregation (T1) ka hissa.
+- Warranty (W1) toggle; Super Master company dekh ke on / off karega.
+- Duplicate, Suspicious, Map (V1–V3) alag toggle.
+- Plant = Location.
