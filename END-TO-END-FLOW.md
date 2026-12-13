@@ -69,7 +69,9 @@ Saari companies: is mahine ka bill, paid, baaki, AMC due, QR pack 80%+ wale, pac
 2. Approve sirf Super Master.
 3. Deal ke bina approve ho sakta hai; company par laal "Deal set nahi", statement nahi banega jab tak deal na ho.
 5. Package beech mein badla: modules turant, naya software rate agle mahine ki 1 tarikh se.
-6. **Har generate hua code gina jayega** (unit QR + carton / pallet SSCC). Generate dabaya = bill mein juda. Bache codes carry nahi.
+4. Station charge **machine lene wale mahine se poora mahina** lagta hai; din ka hisaab nahi.
+6. **Sirf "Generate codes" page se bane codes gine jayenge.** Generate dabaya = utne codes bill mein. Bache codes carry nahi.
+   Code mein mila: scan page par anjaan code scan ho to server `codes` table mein ek nakli "INVALID_…" row bana deta hai, database ke **pehle product** par (kisi bhi company ka). Isliye bill `codes` table ki ginti se **nahi** banega; har Generate dabane ka alag record rakhenge (company, product, level, quantity, date, user) aur bill usi se. Nakli row wali galti alag se theek karni hai.
 7. Mobile mapping app ka alag charge nahi; machine ke station software mein shamil.
 8. Baaki paise par apne aap kuch nahi rukta; Super Master ke paas "Code generation rok do" button, client ko banner.
 9. Billing company Admin ko hamesha dikhe; Admin ek setting se baaki users ke liye dikhaye / chhupaye.
@@ -77,4 +79,5 @@ Saari companies: is mahine ka bill, paid, baaki, AMC due, QR pack 80%+ wale, pac
 11. Statement email har mahine 1 tarikh ko client Admin ko.
 
 ## Sawal baaki
-4. **Station mahine ke beech mein laga / hata:** poore mahine ka charge (salah), ya din ke hisaab se?
+A. Machine wapas / band hui: station charge **agle mahine se band** (salah)?
+B. Package expire hua aur renew nahi hua: software + station charge band ho jaye (salah: haan, expiry ke agle mahine se band; statement mein "Expired" likha)?
