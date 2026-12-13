@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIONTRA admin — Packages preview (Design System v3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<!-- Static design preview only. No API, no real data. Open from design-previews/ so the logo path resolves.
+     Check at 1366x768 and on a wide monitor. Screens switch with the grey bar at the top (preview only, not part of the app). -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;background:#EEF2F8;color:#17233C;font-size:13.5px}
+a{color:#056B69;text-decoration:none}a:hover{color:#06807E}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.num{font-variant-numeric:tabular-nums}
+/* preview switcher (not part of the app) */
+.pv{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;padding:8px 14px;background:#17233C;color:#C9D2DD;font-size:12px;flex-wrap:wrap}
+.pv b{color:#fff;margin-right:8px}
+.pv button{border:1px solid #3E4A62;background:transparent;color:#C9D2DD;border-radius:8px;height:28px;padding:0 10px;font:inherit;cursor:pointer}
+.pv button[aria-pressed=true]{background:#fff;color:#071A38;border-color:#fff}
+/* shell */
+.app{display:flex;min-height:calc(100vh - 44px)}
+aside{flex:0 0 248px;padding:20px 14px 16px;display:flex;flex-direction:column;gap:18px}
+.logo{padding:4px 10px 0}
+.logo img{height:30px}
+.grp{display:flex;flex-direction:column;gap:2px}
+.gt{padding:0 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#646E84}
+.nv{display:flex;align-items:center;gap:11px;height:36px;padding:0 12px;border-radius:10px;color:#3E4A62;font-weight:500}
+.nv:hover{background:rgba(255,255,255,.7);color:#071A38}
+.nv.on{background:#fff;color:#071A38;font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.06),0 2px 8px -2px rgba(7,26,56,.08)}
+.nv i{width:8px;height:8px;border-radius:3px;background:#A3ABB8;flex:none}
+.nv.on i{background:#079F9D}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(7,26,56,.06)}
+.av{width:34px;height:34px;border-radius:50%;background:#071A38;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.me b{font-size:13px;color:#071A38;display:block}.me span{font-size:11.5px;color:#55607A}
+main{flex:1;min-width:0;padding:12px 12px 12px 0;display:flex}
+.sheet{flex:1;min-width:0;background:#fff;border-radius:18px;border:1px solid rgba(7,26,56,.06);box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14)}
+.wrap{max-width:1360px;margin:0 auto;padding:36px 40px 40px;display:flex;flex-direction:column;gap:28px}
+/* page parts */
+header.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.eb{font-size:12.5px;font-weight:600;color:#056B69}
+h1{margin:6px 0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:#071A38}
+.sub{margin:0;font-size:14px;color:#55607A;max-width:720px}
+h2{margin:0;font-size:16px;font-weight:650;color:#071A38}
+.hint{font-size:12.5px;color:#646E84}
+.bt1,.bt2,.bt3{height:40px;padding:0 16px;border-radius:10px;font:inherit;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.bt1{background:#056B69;color:#fff;border:0}.bt1:hover{background:#06807E}
+.bt2{background:#fff;color:#17233C;border:1px solid #DDE3EC;font-weight:500}.bt2:hover{border-color:#BFC9DA;background:#FAFBFD}
+.bt3{background:#fff;color:#B42318;border:1px solid #F4C7C2;font-weight:500}
+.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{padding:16px 18px;border-radius:14px;background:#F5F7FB;display:flex;flex-direction:column;gap:6px}
+.kpi span{font-size:12.5px;color:#55607A;font-weight:500}
+.kpi b{font-size:24px;font-weight:650;letter-spacing:-.02em;color:#071A38}
+.kpi small{font-size:12px;color:#646E84}
+.card{border:1px solid #E3E8EF;border-radius:14px;background:#fff}
+.cardh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #EEF1F5}
+.cardb{padding:18px 20px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:0 20px;height:42px;font-size:12px;font-weight:600;color:#55607A;background:#F7F9FC;border-bottom:1px solid #E3E8EF;white-space:nowrap}
+td{padding:0 20px;height:56px;border-bottom:1px solid #EEF1F5;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#F7F9FC}
+.r{text-align:right}.c{text-align:center}
+.tw{border:1px solid #E3E8EF;border-radius:14px;overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E7F7EE;color:#0B7A3E}.wa{background:#FFF3DC;color:#B45309}.da{background:#FEF0EE;color:#B42318}
+.ne{background:#EEF2F8;color:#3E4A62}.mi{background:#E6F4F3;color:#056B69}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E3E8EF}
+.tabs a{padding:10px 14px;color:#55607A;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:#071A38;font-weight:600;border-color:#056B69}
+.fc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fchip{height:32px;padding:0 12px;border-radius:999px;border:1px solid #DDE3EC;background:#fff;font:inherit;font-size:12.5px;font-weight:500;color:#3E4A62;cursor:pointer}
+.fchip.on{background:#071A38;color:#fff;border-color:#071A38}
+.fchip em{font-style:normal;color:#646E84;margin-left:4px}.fchip.on em{color:#C9D2DD}
+.srch{flex:0 1 340px;display:flex;align-items:center;gap:9px;height:40px;padding:0 12px;border:1px solid #DDE3EC;border-radius:10px;background:#fff}
+.srch input{flex:1;border:0;outline:0;font:inherit;background:transparent}
+input::placeholder,textarea::placeholder{color:#646E84}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:12.5px;font-weight:600;color:#3E4A62}
+.in{height:40px;border:1px solid #DDE3EC;border-radius:10px;padding:0 12px;font:inherit;color:#17233C;background:#fff;display:flex;align-items:center;justify-content:space-between}
+textarea.in{height:76px;padding:10px 12px;resize:vertical}
+.tg{width:36px;height:20px;border-radius:999px;background:#C9D2DD;position:relative;flex:none;border:0;cursor:pointer}
+.tg::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tg.on{background:#056B69}.tg.on::after{left:18px}
+.yes{color:#0B7A3E;font-weight:700}.no{color:#A3ABB8}
+.bar{height:6px;border-radius:999px;background:#EEF1F5;overflow:hidden;min-width:120px}
+.bar i{display:block;height:100%;background:#079F9D;border-radius:999px}
+.bar.w i{background:#B45309}.bar.d i{background:#B42318}
+.note{display:flex;gap:10px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45}
+.note.n{background:#F5F7FB;color:#3E4A62}.note.w{background:#FFF6E6;color:#7A3E06}.note.d{background:#FEF0EE;color:#8A1C12}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pk{border:1px solid #E3E8EF;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.pk.sel{border-color:#056B69;box-shadow:0 0 0 3px #E6F4F3}
+.pk h3{margin:0;font-size:18px;font-weight:650;color:#071A38}
+.lim{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lim div{background:#F5F7FB;border-radius:10px;padding:8px 10px}
+.lim b{display:block;font-size:16px;color:#071A38}.lim span{font-size:11.5px;color:#646E84}
+.row{display:flex;align-items:center;gap:12px}
+.sp{flex:1}
+.lst{list-style:none;margin:0;padding:0}
+.lst li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F5}.lst li:last-child{border:0}
+.sec td{background:#FBFCFD;height:36px;font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#646E84}
+.keybox{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;background:#F5F7FB;border:1px dashed #BFC9DA;font-family:'JetBrains Mono',monospace;font-size:13px;color:#071A38;word-break:break-all}
+.scr{display:none}.scr.on{display:block}
+.open{font-size:12px;color:#B45309;font-weight:600}
+@media (max-width:1400px){.wrap{padding:28px 28px 32px}.grid2{grid-template-columns:minmax(0,1fr) 300px}}
+</style>
+</head>
+<body>
+
+<div class="pv" role="toolbar" aria-label="Preview screens">
+  <b>Preview: packages</b>
+  <button data-s="s1" aria-pressed="true">1. Packages</button>
+  <button data-s="s2" aria-pressed="false">2. Companies list</button>
+  <button data-s="s3" aria-pressed="false">3. Company → Package &amp; limits</button>
+  <button data-s="s4" aria-pressed="false">4. Company → Stations &amp; devices</button>
+  <button data-s="s5" aria-pressed="false">5. New device key</button>
+  <button data-s="s6" aria-pressed="false">6. Client: Your package</button>
+</div>
+
+<div class="app">
+<aside>
+  <div class="logo"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
+  <nav class="grp" aria-label="Main">
+    <a class="nv" href="#"><i></i>Dashboard</a>
+  </nav>
+  <nav class="grp" id="nav-sm">
+    <span class="gt">Master data</span>
+    <a class="nv" href="#" data-for="s2 s3 s4 s5"><i></i>Companies</a>
+    <a class="nv" href="#"><i></i>Marketed by</a>
+    <a class="nv" href="#"><i></i>Users</a>
+    <a class="nv" href="#"><i></i>Locations</a>
+    <span class="gt" style="padding-top:14px">Super Master</span>
+    <a class="nv on" href="#" data-for="s1"><i></i>Packages</a>
+    <a class="nv" href="#"><i></i>System</a>
+  </nav>
+  <nav class="grp" id="nav-cl" hidden>
+    <span class="gt">Master data</span>
+    <a class="nv" href="#"><i></i>Products</a>
+    <a class="nv" href="#"><i></i>Users</a>
+    <a class="nv" href="#"><i></i>Locations</a>
+    <span class="gt" style="padding-top:14px">Production</span>
+    <a class="nv" href="#"><i></i>Batches</a>
+    <a class="nv" href="#"><i></i>Generate codes</a>
+    <a class="nv" href="#"><i></i>Customer scan</a>
+    <a class="nv" href="#"><i></i>Reports</a>
+    <span class="gt" style="padding-top:14px">Account</span>
+    <a class="nv on" href="#"><i></i>Settings</a>
+    <a class="nv" href="#"><i></i>Support</a>
+  </nav>
+  <div class="me" id="me-sm"><span class="av">SM</span><div><b>supermaster</b><span>Super Master</span></div></div>
+  <div class="me" id="me-cl" hidden><span class="av">RK</span><div><b>Rakesh K.</b><span>Admin · Shivam Pharma</span></div></div>
+</aside>
+
+<main><div class="sheet"><div class="wrap">
+
+<!-- ============ 1. PACKAGES (Super Master) ============ -->
+<section class="scr on" id="s1">
+<div style="display:flex;flex-direction:column;gap:28px">
+  <header class="ph">
+    <div>
+      <span class="eb">Super Master</span>
+      <h1>Packages</h1>
+      <p class="sub">Package templates. Choosing a package for a company sets its modules and limits. Changes for one company are made on that company's page, not here.</p>
+    </div>
+    <div class="row"><button class="bt2">View change log</button><button class="bt1">Save template changes</button></div>
+  </header>
+
+  <div class="note n"><span>ⓘ</span><span>Editing a template changes every company on that package, except where a company has its own exception. Each save asks for a reason and is logged.</span></div>
+
+  <div class="grid3">
+    <div class="pk">
+      <div class="row"><h3>Starter</h3><span class="sp"></span><span class="chip ne">0 companies</span></div>
+      <p class="hint" style="margin:0">Unit codes, scan and basic reports. No aggregation.</p>
+      <div class="lim"><div><b class="num">3</b><span>Products</span></div><div><b class="num">10</b><span>SKUs</span></div><div><b class="num">5</b><span>Users</span></div><div><b class="num">1</b><span>Plants</span></div></div>
+    </div>
+    <div class="pk sel">
+      <div class="row"><h3>Growth</h3><span class="sp"></span><span class="chip ne">0 companies</span></div>
+      <p class="hint" style="margin:0">Adds aggregation, duplicate and suspicious scan checks, scan map.</p>
+      <div class="lim"><div><b class="num">10</b><span>Products</span></div><div><b class="num">50</b><span>SKUs</span></div><div><b class="num">15</b><span>Users</span></div><div><b class="num">2</b><span>Plants</span></div></div>
+    </div>
+    <div class="pk">
+      <div class="row"><h3>Enterprise</h3><span class="sp"></span><span class="chip ne">0 companies</span></div>
+      <p class="hint" style="margin:0">Everything in Growth. Limits and extras come from the contract.</p>
+      <div class="lim"><div><b>—</b><span>Products</span></div><div><b>—</b><span>SKUs</span></div><div><b>—</b><span>Users</span></div><div><b>—</b><span>Plants</span></div></div>
+    </div>
+  </div>
+
+  <div class="tw">
+    <table style="min-width:760px">
+      <colgroup><col style="width:46%"><col style="width:18%"><col style="width:18%"><col style="width:18%"></colgroup>
+      <thead><tr><th>Module</th><th class="c">Starter</th><th class="c">Growth</th><th class="c">Enterprise</th></tr></thead>
+      <tbody>
+        <tr class="sec"><td colspan="4">In every package</td></tr>
+        <tr><td><b>Products, Batches, Generate codes</b><div class="hint">Unit (L1) codes</div></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td><b>Customer scan</b> (basic)<div class="hint">Genuine result and product details</div></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td><b>Reports</b> (basic) · Users · Locations</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td><b>Marketed by</b> <span class="open">· owner to confirm</span></td><td class="c"><button class="tg on" aria-label="Starter: Marketed by"></button></td><td class="c"><button class="tg on" aria-label="Growth: Marketed by"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Marketed by"></button></td></tr>
+        <tr class="sec"><td colspan="4">Growth and up</td></tr>
+        <tr><td><b>Aggregation</b><div class="hint">Mapping code, SSCC level, pallet packing, shipper / pallet reports, aggregation station, mobile mapping app</div></td><td class="c"><button class="tg" aria-label="Starter: Aggregation"></button></td><td class="c"><button class="tg on" aria-label="Growth: Aggregation"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Aggregation"></button></td></tr>
+        <tr><td><b>Summary page</b> <span class="open">· owner to decide: part of Aggregation or its own module</span></td><td class="c"><button class="tg" aria-label="Starter: Summary"></button></td><td class="c"><button class="tg on" aria-label="Growth: Summary"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Summary"></button></td></tr>
+        <tr><td><b>Duplicate / repeat scan detection</b></td><td class="c"><button class="tg" aria-label="Starter: Duplicate detection"></button></td><td class="c"><button class="tg on" aria-label="Growth: Duplicate detection"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Duplicate detection"></button></td></tr>
+        <tr><td><b>Suspicious scan flags</b></td><td class="c"><button class="tg" aria-label="Starter: Suspicious flags"></button></td><td class="c"><button class="tg on" aria-label="Growth: Suspicious flags"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Suspicious flags"></button></td></tr>
+        <tr><td><b>Scan cluster map</b></td><td class="c"><button class="tg" aria-label="Starter: Scan map"></button></td><td class="c"><button class="tg on" aria-label="Growth: Scan map"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Scan map"></button></td></tr>
+        <tr><td><b>Hindi / English scan page</b></td><td class="c"><button class="tg" aria-label="Starter: Hindi scan page"></button></td><td class="c"><button class="tg on" aria-label="Growth: Hindi scan page"></button></td><td class="c"><button class="tg on" aria-label="Enterprise: Hindi scan page"></button></td></tr>
+        <tr class="sec"><td colspan="4">Not built yet — appear here only when built</td></tr>
+        <tr><td colspan="4" class="hint">Warranty registration, loyalty, surveys, track &amp; trace, audit trail screen, SMS verification, campaigns, advanced analytics. These are not shown in any menu until they exist.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint" style="margin:0">QR codes have no package cap (billed per code). Limits only stop creating new items; nothing existing is locked or deleted.</p>
+</div>
+</section>
+
+<!-- ============ 2. COMPANIES LIST ============ -->
+<section class="scr" id="s2">
+<div style="display:flex;flex-direction:column;gap:28px">
+  <header class="ph">
+    <div><span class="eb">Master data</span><h1>Companies</h1><p class="sub">Every client company, its package and when it expires.</p></div>
+    <button class="bt1">+ Add company</button>
+  </header>
+  <div class="kpis">
+    <div class="kpi"><span>Companies</span><b class="num">6</b><small>All clients</small></div>
+    <div class="kpi"><span>Expiring in 30 days</span><b class="num" style="color:#B45309">1</b><small>Renew before code generation stops</small></div>
+    <div class="kpi"><span>Expired</span><b class="num" style="color:#B42318">1</b><small>Login works, new codes stopped</small></div>
+    <div class="kpi"><span>Legacy (no package yet)</span><b class="num">2</b><small>Old behaviour, assign a package</small></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="row" style="flex-wrap:wrap">
+      <label class="srch"><span aria-hidden="true">⌕</span><input placeholder="Search company or GSTIN" aria-label="Search companies"></label>
+      <div class="fc">
+        <button class="fchip on">All<em>6</em></button>
+        <button class="fchip">Starter<em>1</em></button>
+        <button class="fchip">Growth<em>2</em></button>
+        <button class="fchip">Enterprise<em>1</em></button>
+        <button class="fchip">Legacy<em>2</em></button>
+        <button class="fchip">Expiring in 30 days<em>1</em></button>
+        <button class="fchip">Expired<em>1</em></button>
+      </div>
+    </div>
+    <div class="tw">
+      <table style="min-width:900px">
+        <thead><tr><th>Company</th><th>Package</th><th>Exceptions</th><th>Expires on</th><th>Status</th><th class="r">Devices</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Shivam Pharma Pvt Ltd</b><div class="mono" style="color:#646E84">27AABCS1234F1Z5</div></td><td><span class="chip mi">Growth</span></td><td><span class="chip wa">1</span></td><td class="num">08/01/2027<div class="hint">in 26 days</div></td><td><span class="chip wa"><span class="dot"></span>Expiring soon</span></td><td class="r num">4</td><td class="r"><a href="#">Open ›</a></td></tr>
+          <tr><td><b>Navkar Agro Foods</b><div class="mono" style="color:#646E84">24AAFCN5678K1Z2</div></td><td><span class="chip mi">Starter</span></td><td class="hint">—</td><td class="num">31/03/2027<div class="hint">in 108 days</div></td><td><span class="chip ok"><span class="dot"></span>Active</span></td><td class="r num">1</td><td class="r"><a href="#">Open ›</a></td></tr>
+          <tr><td><b>Medilife Healthcare</b><div class="mono" style="color:#646E84">29AAGCM9012P1Z8</div></td><td><span class="chip mi">Enterprise</span></td><td><span class="chip wa">3</span></td><td class="num">30/06/2027<div class="hint">in 199 days</div></td><td><span class="chip ok"><span class="dot"></span>Active</span></td><td class="r num">12</td><td class="r"><a href="#">Open ›</a></td></tr>
+          <tr><td><b>Ganga Ayurveda</b><div class="mono" style="color:#646E84">09AAHCG3456L1Z1</div></td><td><span class="chip mi">Growth</span></td><td class="hint">—</td><td class="num">01/12/2026<div class="hint">12 days ago</div></td><td><span class="chip da"><span class="dot"></span>Expired</span></td><td class="r num">2</td><td class="r"><a href="#">Open ›</a></td></tr>
+          <tr><td><b>Pd's LTD</b><div class="mono" style="color:#646E84">—</div></td><td><span class="chip ne">Legacy</span></td><td class="hint">—</td><td class="hint">—</td><td><span class="chip ne">No package yet</span></td><td class="r num">0</td><td class="r"><a href="#">Assign ›</a></td></tr>
+          <tr><td><b>Demo Company</b><div class="mono" style="color:#646E84">—</div></td><td><span class="chip ne">Legacy</span></td><td class="hint">—</td><td class="hint">—</td><td><span class="chip ne">No package yet</span></td><td class="r num">0</td><td class="r"><a href="#">Assign ›</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="row hint"><span>Showing 1–6 of 6</span></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 3. COMPANY → PACKAGE & LIMITS ============ -->
+<section class="scr" id="s3">
+<div style="display:flex;flex-direction:column;gap:24px">
+  <header class="ph">
+    <div><span class="eb"><a href="#">Companies</a> / Shivam Pharma Pvt Ltd</span><h1>Shivam Pharma Pvt Ltd</h1><p class="sub">Package, exceptions and limits for this company only.</p></div>
+    <span class="chip wa"><span class="dot"></span>Expires in 26 days</span>
+  </header>
+  <nav class="tabs"><a href="#">Details</a><a href="#" class="on">Package &amp; limits</a><a href="#">Stations &amp; devices</a><a href="#">Change log</a></nav>
+
+  <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card">
+        <div class="cardh"><h2>Package</h2></div>
+        <div class="cardb" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+          <div class="fld"><label>Package</label><div class="in">Growth <span aria-hidden="true">▾</span></div></div>
+          <div class="fld"><label>Start date</label><div class="in num">08/12/2026 <span aria-hidden="true">▦</span></div></div>
+          <div class="fld"><label>Expiry date</label><div class="in num">08/01/2027 <span aria-hidden="true">▦</span></div></div>
+          <p class="hint" style="grid-column:1/-1;margin:0">Requested at sign-up: <b>Starter</b>. After expiry: login and data stay, new code generation stops, public scan still shows genuine result and product details.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardh"><div><h2>Modules</h2><div class="hint">Grey tag = from the Growth package. Amber tag = exception for this company.</div></div></div>
+        <div class="tw" style="border:0;border-radius:0">
+          <table>
+            <colgroup><col style="width:48%"><col style="width:22%"><col style="width:18%"><col style="width:12%"></colgroup>
+            <thead><tr><th>Module</th><th>Source</th><th>Package says</th><th class="c">On</th></tr></thead>
+            <tbody>
+              <tr><td><b>Aggregation</b><div class="hint">Mapping, SSCC, pallet, shipper reports, station, mobile app</div></td><td><span class="chip ne">Package</span></td><td>On</td><td class="c"><button class="tg on" aria-label="Aggregation"></button></td></tr>
+              <tr><td><b>Duplicate / repeat detection</b></td><td><span class="chip ne">Package</span></td><td>On</td><td class="c"><button class="tg on" aria-label="Duplicate detection"></button></td></tr>
+              <tr><td><b>Suspicious scan flags</b></td><td><span class="chip ne">Package</span></td><td>On</td><td class="c"><button class="tg on" aria-label="Suspicious flags"></button></td></tr>
+              <tr><td><b>Scan cluster map</b></td><td><span class="chip wa">Exception</span><div class="hint">Off · "Pilot, no map yet"</div></td><td>On</td><td class="c"><button class="tg" aria-label="Scan map"></button></td></tr>
+              <tr><td><b>Hindi / English scan page</b></td><td><span class="chip ne">Package</span></td><td>On</td><td class="c"><button class="tg on" aria-label="Hindi scan page"></button></td></tr>
+              <tr><td><b>Marketed by</b></td><td><span class="chip ne">Package</span></td><td>On</td><td class="c"><button class="tg on" aria-label="Marketed by"></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardh"><div><h2>Limits</h2><div class="hint">Limits stop creating new items only. Nothing existing is locked.</div></div></div>
+        <div class="tw" style="border:0;border-radius:0">
+          <table>
+            <thead><tr><th>Limit</th><th>Used</th><th style="width:30%"></th><th class="r">Package</th><th class="r">This company</th></tr></thead>
+            <tbody>
+              <tr><td><b>Products</b></td><td class="num">7 of 10</td><td><div class="bar"><i style="width:70%"></i></div></td><td class="r num">10</td><td class="r num">10</td></tr>
+              <tr><td><b>SKUs</b></td><td class="num">46 of 50</td><td><div class="bar w"><i style="width:92%"></i></div></td><td class="r num">50</td><td class="r num">50</td></tr>
+              <tr><td><b>Users</b></td><td class="num">9 of 20</td><td><div class="bar"><i style="width:45%"></i></div></td><td class="r num">15</td><td class="r num"><span class="chip wa">20</span></td></tr>
+              <tr><td><b>Plants</b></td><td class="num">2 of 2</td><td><div class="bar d"><i style="width:100%"></i></div></td><td class="r num">2</td><td class="r num">2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- right rail: save with reason -->
+    <div style="display:flex;flex-direction:column;gap:16px;position:sticky;top:60px">
+      <div class="card">
+        <div class="cardh"><h2>Save changes</h2></div>
+        <div class="cardb" style="display:flex;flex-direction:column;gap:14px">
+          <div class="note w"><span>!</span><span>1 change not saved: Scan cluster map Off.</span></div>
+          <div class="fld"><label for="rsn">Reason (required)</label><textarea id="rsn" class="in" placeholder="Why is this company different from its package?"></textarea></div>
+          <button class="bt1" style="justify-content:center">Save changes</button>
+          <button class="bt2" style="justify-content:center">Discard</button>
+          <p class="hint" style="margin:0">Only Super Master can change this. Every change is logged with who, when and why.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cardh"><h2>Recent changes</h2><a href="#" class="hint">All</a></div>
+        <div class="cardb" style="padding-top:4px;padding-bottom:4px">
+          <ul class="lst">
+            <li><div><b>Users limit 15 → 20</b><div class="hint">supermaster · 10/12/2026 · "Second shift operators"</div></div></li>
+            <li><div><b>Package set to Growth</b><div class="hint">supermaster · 08/12/2026 · "Signed Growth, 1 month trial"</div></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 4. COMPANY → STATIONS & DEVICES ============ -->
+<section class="scr" id="s4">
+<div style="display:flex;flex-direction:column;gap:24px">
+  <header class="ph">
+    <div><span class="eb"><a href="#">Companies</a> / Shivam Pharma Pvt Ltd</span><h1>Shivam Pharma Pvt Ltd</h1><p class="sub">Keys for print stations, aggregation stations and mobile devices.</p></div>
+    <button class="bt1" data-go="s5">+ New device key</button>
+  </header>
+  <nav class="tabs"><a href="#">Details</a><a href="#">Package &amp; limits</a><a href="#" class="on">Stations &amp; devices</a><a href="#">Change log</a></nav>
+
+  <div class="card">
+    <div class="cardb row" style="flex-wrap:wrap;gap:20px">
+      <div><div class="hint">Client key (public, identifies the company)</div><div class="mono" style="font-size:13px;color:#071A38;margin-top:4px">ck_shivam_7f3a91c2</div></div>
+      <button class="bt2 sm">Copy</button>
+      <span class="sp"></span>
+      <div class="note n" style="max-width:520px"><span>ⓘ</span><span>Each device has its own secret key. It is shown once when created. Revoke a key if a device is lost; other devices keep working.</span></div>
+    </div>
+  </div>
+
+  <div class="tw">
+    <table style="min-width:900px">
+      <thead><tr><th>Device</th><th>Type</th><th>Plant</th><th>Key</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>Line 1 printer PC</b></td><td><span class="chip ne">Print station</span></td><td>Vapi plant</td><td class="mono">ak_••••9c41</td><td class="num">Today, 11:42</td><td><span class="chip ok"><span class="dot"></span>Active</span></td><td class="r"><button class="bt3 sm">Revoke</button></td></tr>
+        <tr><td><b>Packing hall station</b></td><td><span class="chip ne">Aggregation station</span></td><td>Vapi plant</td><td class="mono">ak_••••2be0</td><td class="num">Today, 10:05</td><td><span class="chip ok"><span class="dot"></span>Active</span></td><td class="r"><button class="bt3 sm">Revoke</button></td></tr>
+        <tr><td><b>Mapping phone – Ravi</b></td><td><span class="chip ne">Mobile</span></td><td>Vapi plant</td><td class="mono">ak_••••a713</td><td class="num">Yesterday, 18:20</td><td><span class="chip ok"><span class="dot"></span>Active</span></td><td class="r"><button class="bt3 sm">Revoke</button></td></tr>
+        <tr><td><b>Line 2 printer PC</b></td><td><span class="chip ne">Print station</span></td><td>Daman plant</td><td class="mono">ak_••••55fd</td><td class="num">Never</td><td><span class="chip ok"><span class="dot"></span>Active</span></td><td class="r"><button class="bt3 sm">Revoke</button></td></tr>
+        <tr><td><b>Old mapping phone</b></td><td><span class="chip ne">Mobile</span></td><td>Vapi plant</td><td class="mono">ak_••••0e19</td><td class="num">02/11/2026</td><td><span class="chip da">Revoked 05/12/2026</span></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint" style="margin:0">If the company does not have Aggregation, the "Aggregation station" and "Mobile" types cannot be created and their keys stop working (data stays).</p>
+</div>
+</section>
+
+<!-- ============ 5. NEW DEVICE KEY (page, not popup) ============ -->
+<section class="scr" id="s5">
+<div style="display:flex;flex-direction:column;gap:24px;max-width:760px">
+  <header class="ph">
+    <div><span class="eb"><a href="#">Shivam Pharma Pvt Ltd</a> / Stations &amp; devices</span><h1>New device key</h1><p class="sub">The key is shown only once after you create it. Copy it into the station or app right away.</p></div>
+  </header>
+  <div class="card"><div class="cardb" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="fld" style="grid-column:1/-1"><label>Device name</label><div class="in"><span class="hint">e.g. Line 3 printer PC</span></div></div>
+    <div class="fld"><label>Type</label><div class="in">Print station <span aria-hidden="true">▾</span></div></div>
+    <div class="fld"><label>Plant</label><div class="in">Vapi plant <span aria-hidden="true">▾</span></div></div>
+    <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="bt2">Cancel</button><button class="bt1">Create key</button></div>
+  </div></div>
+
+  <span class="gt" style="padding:0">After "Create key":</span>
+  <div class="card" style="border-color:#056B69"><div class="cardb" style="display:flex;flex-direction:column;gap:14px">
+    <div class="row"><span class="chip ok">Key created</span><b style="color:#071A38">Line 3 printer PC</b></div>
+    <div class="keybox"><span style="flex:1">ak_live_4f9d2c7a1e8b6035d9c4a2f17e0b83c5</span><button class="bt1 sm">Copy key</button></div>
+    <div class="note d"><span>!</span><span>This key will not be shown again. If it is lost, revoke it and create a new one.</span></div>
+    <div class="row" style="justify-content:flex-end"><button class="bt2" data-go="s4">I have copied it, back to devices</button></div>
+  </div></div>
+</div>
+</section>
+
+<!-- ============ 6. CLIENT: SETTINGS → YOUR PACKAGE ============ -->
+<section class="scr" id="s6">
+<div style="display:flex;flex-direction:column;gap:24px">
+  <header class="ph">
+    <div><span class="eb">Account</span><h1>Settings</h1><p class="sub">Your company's settings.</p></div>
+  </header>
+  <nav class="tabs"><a href="#">General</a><a href="#" class="on">Your package</a></nav>
+
+  <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card"><div class="cardb row" style="flex-wrap:wrap;gap:24px">
+        <div><div class="hint">Your package</div><div style="font-size:24px;font-weight:650;color:#071A38;margin-top:2px">Growth</div></div>
+        <div><div class="hint">Valid till</div><div class="num" style="font-size:16px;font-weight:600;color:#071A38;margin-top:6px">08/01/2027</div></div>
+        <span class="sp"></span>
+        <span class="chip wa"><span class="dot"></span>Expires in 26 days</span>
+      </div>
+      <div class="cardb" style="padding-top:0"><div class="note w"><span>!</span><span>After 08/01/2027 you can still sign in and see all your data, but you cannot generate new codes until the package is renewed. Contact ARIONTRA to renew.</span></div></div>
+      </div>
+
+      <div class="card">
+        <div class="cardh"><h2>Usage</h2></div>
+        <div class="tw" style="border:0;border-radius:0"><table>
+          <tbody>
+            <tr><td><b>Products</b></td><td class="num">7 of 10</td><td style="width:40%"><div class="bar"><i style="width:70%"></i></div></td></tr>
+            <tr><td><b>SKUs</b></td><td class="num">46 of 50</td><td><div class="bar w"><i style="width:92%"></i></div></td></tr>
+            <tr><td><b>Users</b></td><td class="num">9 of 20</td><td><div class="bar"><i style="width:45%"></i></div></td></tr>
+            <tr><td><b>Plants</b></td><td class="num">2 of 2</td><td><div class="bar d"><i style="width:100%"></i></div></td></tr>
+            <tr><td><b>QR codes</b></td><td class="num">1,24,500 this month</td><td class="hint">No cap, billed per code</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="cardh"><h2>Included</h2></div>
+        <div class="cardb" style="padding-top:4px;padding-bottom:4px"><ul class="lst">
+          <li><span class="yes">✓</span>Products, batches, generate codes</li>
+          <li><span class="yes">✓</span>Customer scan and reports</li>
+          <li><span class="yes">✓</span>Aggregation (mapping, shipper, pallet)</li>
+          <li><span class="yes">✓</span>Duplicate and suspicious scan checks</li>
+          <li><span class="yes">✓</span>Hindi / English scan page</li>
+        </ul></div>
+      </div>
+      <div class="card">
+        <div class="cardh"><h2>Need more?</h2></div>
+        <div class="cardb" style="display:flex;flex-direction:column;gap:10px">
+          <p class="hint" style="margin:0">Enterprise adds higher limits and features agreed in your contract.</p>
+          <button class="bt2" style="justify-content:center">Contact ARIONTRA</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+</div></div></main>
+</div>
+
+<script>
+// Preview-only screen switcher.
+const show = id => {
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.pv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === id));
+  const client = id === 's6';
+  document.getElementById('nav-sm').hidden = client; document.getElementById('me-sm').hidden = client;
+  document.getElementById('nav-cl').hidden = !client; document.getElementById('me-cl').hidden = !client;
+  document.querySelectorAll('#nav-sm .nv').forEach(a => a.classList.toggle('on', (a.dataset.for || '').split(' ').includes(id)));
+  window.scrollTo(0, 0);
+};
+document.querySelectorAll('.pv button').forEach(b => b.onclick = () => show(b.dataset.s));
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+</script>
+</body>
+</html>
