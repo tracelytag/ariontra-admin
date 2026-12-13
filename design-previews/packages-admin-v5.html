@@ -334,6 +334,40 @@ td.money,th.money{text-align:right}
 .steps3 li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;flex:none}
 .steps3 .y{background:var(--okb);color:var(--ok)}.steps3 .w{background:var(--wab);color:var(--wa)}.steps3 .n{background:#EEF2F8;color:#A3ABB8}
 
+/* ---- v6: working prototype (modals, toast, edit cards, filters) ---- */
+.btn[disabled],.btn3[disabled],.btn2[disabled],.lg-btn[disabled]{opacity:.45;cursor:not-allowed}
+.hide,[hidden]{display:none!important}
+.mdl-bg{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(7,26,56,.42)}
+.mdl{width:460px;max-width:calc(100vw - 40px);background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 60px -20px rgba(7,26,56,.5)}
+.mdl h3{margin:0 0 6px;font-size:17px;color:var(--navy)}
+.mdl p{margin:0 0 12px;color:var(--body);font-size:13.5px;line-height:1.5}
+.mdl .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.toast{position:fixed;right:24px;bottom:24px;z-index:90;display:flex;gap:10px;align-items:center;max-width:420px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:500;line-height:1.4;box-shadow:0 12px 30px -10px rgba(7,26,56,.5)}
+.toast i{width:8px;height:8px;border-radius:50%;background:#3FD09A;flex:none}
+.keybox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;padding:12px 14px;border:1px dashed var(--fld);background:var(--soft2);border-radius:10px;word-break:break-all;color:var(--navy)}
+.card.editing{border-color:var(--int);box-shadow:0 0 0 3px var(--tint)}
+.card .ed{display:none}.card.editing .ed{display:block}.card.editing .vw,.card.editing [data-edit]{display:none}
+.card .edchip{display:none;margin-left:auto}.card.editing .edchip{display:inline-flex}
+.ed-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.empty-row td{height:120px;text-align:center;color:var(--muted)}
+.empty-row b{display:block;color:var(--navy);font-size:14px;margin-bottom:4px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:110px 28px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line2)}
+.tl li:first-child{border-top:0}
+.tl .dt{font-size:12.5px;color:var(--muted);padding-top:3px;font-variant-numeric:tabular-nums}
+.tl .ic2{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--int)}
+.tl .ic2.w{background:var(--wab);color:var(--wa)}.tl .ic2.n{background:#EEF2F8;color:#3E4A62}
+.tl b{color:var(--navy);font-weight:600;font-size:13.5px}
+.tl p{margin:3px 0 0;font-size:12.5px;color:var(--body);line-height:1.45}
+.mail{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.mail .mh{padding:14px 18px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--muted);display:grid;gap:4px}
+.mail .mh b{color:var(--navy);font-weight:600}
+.mail .mb{padding:22px 24px;font-size:14px;line-height:1.6;color:var(--ink)}
+.mail .mb p{margin:0 0 12px}
+.mail .mb .cta{display:inline-flex;height:40px;align-items:center;padding:0 18px;border-radius:10px;background:var(--int);color:#fff;font-weight:600;text-decoration:none}
+.mail .mf{padding:12px 24px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted)}
+td.num,td.r a{white-space:nowrap}
+.err{display:block;color:var(--bad);font-size:12.5px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -382,15 +416,22 @@ td.money,th.money{text-align:right}
 
 <div class="pv" role="toolbar" aria-label="Preview screens">
   <b>Super Master</b>
-  <button data-s="a1" aria-pressed="true">1. Requests</button>
-  <button data-s="a2" aria-pressed="false">2. Review request</button>
-  <button data-s="a3" aria-pressed="false">3. Package &amp; limits</button>
-  <button data-s="a4" aria-pressed="false">4. Billing</button>
-  <button data-s="a5" aria-pressed="false">5. Record payment</button>
-  <button data-s="a6" aria-pressed="false">6. Machines &amp; devices</button>
-  <button data-s="a7" aria-pressed="false">7. Add machine</button>
-  <button data-s="a8" aria-pressed="false">8. Billing, all companies</button>
-  <button data-s="a9" aria-pressed="false">9. Company details</button>
+  <button data-s="a0" aria-pressed="true">1. All companies</button>
+  <button data-s="a1" aria-pressed="false">2. Requests</button>
+  <button data-s="a2" aria-pressed="false">3. Review request</button>
+  <button data-s="a10" aria-pressed="false">4. Reject request</button>
+  <button data-s="a3" aria-pressed="false">5. Package &amp; limits</button>
+  <button data-s="a4" aria-pressed="false">6. Billing</button>
+  <button data-s="a5" aria-pressed="false">7. Record payment</button>
+  <button data-s="a12" aria-pressed="false">8. Add adjustment</button>
+  <button data-s="a13" aria-pressed="false">9. Change deal</button>
+  <button data-s="a6" aria-pressed="false">10. Machines &amp; devices</button>
+  <button data-s="a7" aria-pressed="false">11. Add machine</button>
+  <button data-s="a14" aria-pressed="false">12. Edit machine</button>
+  <button data-s="a9" aria-pressed="false">13. Company details</button>
+  <button data-s="a11" aria-pressed="false">14. History</button>
+  <button data-s="a8" aria-pressed="false">15. Billing, all companies</button>
+  <button data-s="a15" aria-pressed="false">16. Emails</button>
 </div>
 
 <div class="app">
@@ -398,24 +439,24 @@ td.money,th.money{text-align:right}
   <div class="sb-top"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
   <div class="ws"><span class="wi">GA</span><span><small>Workspace</small><b>Global Admin</b></span></div>
   <nav class="nav" aria-label="Main">
-    <div class="list"><a class="ni" href="#"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a></div>
+    <div class="list"><a class="ni" href="#" data-toast="Dashboard: not part of this preview."><svg class="i"><use href="#i-dash"/></svg>Dashboard</a></div>
     <div class="list"><span class="gl">Master data</span>
-      <a class="ni" href="#"><svg class="i"><use href="#i-box"/></svg>Products</a>
-      <a class="ni on" href="#"><svg class="i"><use href="#i-bld"/></svg>Companies<span class="cnt">2</span></a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-brf"/></svg>Marketed by</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-usr"/></svg>Users</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-pin"/></svg>Locations</a>
+      <a class="ni" href="#" data-toast="Products: not part of this preview."><svg class="i"><use href="#i-box"/></svg>Products</a>
+      <a class="ni on" href="#" data-go="a0"><svg class="i"><use href="#i-bld"/></svg>Companies<span class="cnt">2</span></a>
+      <a class="ni" href="#" data-toast="Marketed by: not part of this preview."><svg class="i"><use href="#i-brf"/></svg>Marketed by</a>
+      <a class="ni" href="#" data-toast="Users: not part of this preview."><svg class="i"><use href="#i-usr"/></svg>Users</a>
+      <a class="ni" href="#" data-toast="Locations: not part of this preview."><svg class="i"><use href="#i-pin"/></svg>Locations</a>
     </div>
     <div class="list"><span class="gl">Production</span>
-      <a class="ni" href="#"><svg class="i"><use href="#i-lay"/></svg>Batches</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+      <a class="ni" href="#" data-toast="Batches: not part of this preview."><svg class="i"><use href="#i-lay"/></svg>Batches</a>
+      <a class="ni" href="#" data-toast="Generate codes: not part of this preview."><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
+      <a class="ni" href="#" data-toast="Customer scan: not part of this preview."><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
+      <a class="ni" href="#" data-toast="Reports: not part of this preview."><svg class="i"><use href="#i-chart"/></svg>Reports</a>
     </div>
     <div class="list"><span class="gl">Account</span>
-      <a class="ni" href="#"><svg class="i"><use href="#i-cog"/></svg>Settings</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-term"/></svg>System</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-help"/></svg>Support</a>
+      <a class="ni" href="#" data-toast="Settings: not part of this preview."><svg class="i"><use href="#i-cog"/></svg>Settings</a>
+      <a class="ni" href="#" data-toast="System: not part of this preview."><svg class="i"><use href="#i-term"/></svg>System</a>
+      <a class="ni" href="#" data-toast="Support: not part of this preview."><svg class="i"><use href="#i-help"/></svg>Support</a>
     </div>
   </nav>
   <div class="me"><span class="av">SM</span><div><b>supermaster</b><span>Super Master</span></div></div>
@@ -425,13 +466,13 @@ td.money,th.money{text-align:right}
 
 <!-- ================= shared company header (copied per screen) ================= -->
 
-<!-- ================= A1. COMPANIES → REQUESTS ================= -->
-<section class="scr on" id="a1">
+<!-- ================= A0. ALL COMPANIES ================= -->
+<section class="scr on" id="a0">
   <header class="ph pad" style="position:static;box-shadow:none">
     <div class="hero">
       <div class="ph-r" style="align-items:flex-start">
         <div><span class="eb">Master data</span><h1>Companies</h1><p>Client companies, their package, billing and when it ends. New sign-ups wait in Requests until you approve them.</p></div>
-        <div class="ph-a"><button class="btn"><svg class="i s"><use href="#i-plus"/></svg>Add company</button></div>
+        <div class="ph-a"><button class="btn" data-toast="Opens the existing Add company page (unchanged)."><svg class="i s"><use href="#i-plus"/></svg>Add company</button></div>
       </div>
       <div class="kpis">
         <div class="kpi"><span>Companies</span><b class="num">6</b><small>Approved clients</small><span class="ki"><svg class="i"><use href="#i-bld"/></svg></span></div>
@@ -443,13 +484,54 @@ td.money,th.money{text-align:right}
   </header>
   <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
     <div class="ph-r" style="align-items:center">
-      <div class="vt" role="tablist"><button role="tab">All companies <span style="color:var(--muted)">6</span></button><button role="tab" class="on">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button></div>
-      <label class="in" style="width:320px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"/></svg><input placeholder="Search company, person or email" aria-label="Search requests"></label>
+      <div class="vt" role="tablist"><button role="tab" class="on">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button></div>
+      <label class="in" style="width:300px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"/></svg><input placeholder="Search company" aria-label="Search companies" data-search="#allco"></label>
+    </div>
+    <div class="ph-r" style="align-items:center">
+      <div class="seg" data-filter="#allco"><button class="on" data-f="">All</button><button data-f="ending">Ending in 30 days</button><button data-f="stopped">Codes stopped</button><button data-f="nodeal">Deal not set</button></div>
+      <span class="hlp"><b data-count="#allco" style="color:var(--navy)">6</b> companies</span>
+    </div>
+    <div class="tw"><table style="min-width:1000px">
+      <thead><tr><th style="width:28%">Company</th><th>Package</th><th>Valid till</th><th>Users</th><th class="money">Balance due</th><th>Status</th><th></th></tr></thead>
+      <tbody id="allco">
+        <tr data-k="active"><td><div class="nm"><span class="ini">SP</span><div><b>Shivam Pharma Pvt Ltd</b><span>Vapi · 2 machines</span></div></div></td><td><span class="chip c-in">Starter + 2 changes</span></td><td class="num">12/12/2027</td><td class="num">4 of 5</td><td class="money"><b style="color:var(--wa)">₹6,338</b></td><td><span class="chip c-ok"><span class="d"></span>Active</span></td><td class="r"><a href="#" data-go="a3">Open ›</a></td></tr>
+        <tr data-k="ending"><td><div class="nm"><span class="ini">MH</span><div><b>Medilife Healthcare</b><span>Baddi · 9 machines</span></div></div></td><td><span class="chip c-in">Enterprise</span></td><td class="num">15/03/2027</td><td class="num">38 of 60</td><td class="money"><b style="color:var(--wa)">₹38,500</b></td><td><span class="chip c-wa"><span class="d"></span>Ends in 23 days</span></td><td class="r"><a href="#" data-go="a3">Open ›</a></td></tr>
+        <tr data-k="active"><td><div class="nm"><span class="ini">NA</span><div><b>Navkar Agro Foods</b><span>Rajkot · 3 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="num">30/09/2027</td><td class="num">11 of 15</td><td class="money">₹4,082</td><td><span class="chip c-ok"><span class="d"></span>Active</span></td><td class="r"><a href="#" data-go="a3">Open ›</a></td></tr>
+        <tr data-k="active"><td><div class="nm"><span class="ini">VP</span><div><b>Vardhman Plastics</b><span>Ludhiana · 1 machine</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="num">31/05/2027</td><td class="num">3 of 5</td><td class="money">₹0</td><td><span class="chip c-ok"><span class="d"></span>Active</span></td><td class="r"><a href="#" data-go="a3">Open ›</a></td></tr>
+        <tr data-k="active"><td><div class="nm"><span class="ini">BS</span><div><b>Bharat Seeds Corporation</b><span>Hyderabad · 1 machine</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="num">31/08/2027</td><td class="num">5 of 5</td><td class="money">₹0</td><td><span class="chip c-ok"><span class="d"></span>Active</span></td><td class="r"><a href="#" data-go="a3">Open ›</a></td></tr>
+        <tr data-k="nodeal"><td><div class="nm"><span class="ini" style="background:#EEF2F8;color:var(--navy)">OS</span><div><b>Om Sai Chemicals</b><span>Ankleshwar · approved 18/02/2027</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="num">17/02/2028</td><td class="num">2 of 15</td><td class="money">—</td><td><span class="chip c-bad"><span class="d"></span>Deal not set</span></td><td class="r"><a href="#" data-go="a4">Set deal ›</a></td></tr>
+        <tr class="empty-row" hidden><td colspan="7"><b>No companies match</b>Try another filter or clear the search.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="hlp">Status is the most serious one: Codes stopped, then Ended, then Ends in 30 days, then Deal not set. In this demo all rows open Shivam Pharma.</p>
+  </div>
+</section>
+
+<!-- ================= A1. COMPANIES → REQUESTS ================= -->
+<section class="scr" id="a1">
+  <header class="ph pad" style="position:static;box-shadow:none">
+    <div class="hero">
+      <div class="ph-r" style="align-items:flex-start">
+        <div><span class="eb">Master data</span><h1>Companies</h1><p>Client companies, their package, billing and when it ends. New sign-ups wait in Requests until you approve them.</p></div>
+        <div class="ph-a"><button class="btn" data-toast="Opens the existing Add company page (unchanged)."><svg class="i s"><use href="#i-plus"/></svg>Add company</button></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Companies</span><b class="num">6</b><small>Approved clients</small><span class="ki"><svg class="i"><use href="#i-bld"/></svg></span></div>
+        <div class="kpi"><span>Requests</span><b class="num" style="color:var(--wa)">2</b><small>Waiting for your approval</small><span class="ki w"><svg class="i"><use href="#i-clock"/></svg></span></div>
+        <div class="kpi"><span>Due from clients</span><b class="num">₹48,920</b><small>Billed but not paid yet</small><span class="ki"><svg class="i"><use href="#i-wal"/></svg></span></div>
+        <div class="kpi"><span>Needs attention</span><b class="num">3</b><small>Ending soon, no deal, AMC due</small><span class="ki w"><svg class="i"><use href="#i-warn"/></svg></span></div>
+      </div>
+    </div>
+  </header>
+  <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
+    <div class="ph-r" style="align-items:center">
+      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" class="on">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button></div>
+      <label class="in" style="width:320px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"/></svg><input placeholder="Search company, person or email" aria-label="Search requests" data-search="#reqs"></label>
     </div>
     <div class="tw">
       <table style="min-width:920px">
         <thead><tr><th style="width:30%">Company</th><th>Signed up by</th><th>Asked for</th><th>Sent on</th><th>Waiting</th><th></th></tr></thead>
-        <tbody>
+        <tbody id="reqs">
           <tr><td><div class="nm"><span class="ini">GA</span><div><b>Ganga Ayurveda</b><span>gangaayurveda.in · Haridwar</span></div></div></td>
             <td><b style="font-weight:600;color:var(--navy)">Suresh Rawat</b><div class="hlp">suresh@gangaayurveda.in · 94120 33445</div></td>
             <td><span class="chip c-in">Growth</span></td><td class="num">17/02/2027</td><td><span class="chip c-wa"><span class="d"></span>3 days</span></td>
@@ -457,7 +539,11 @@ td.money,th.money{text-align:right}
           <tr><td><div class="nm"><span class="ini" style="background:#EEF2F8;color:var(--navy)">KF</span><div><b>Krishna Foods LLP</b><span>krishnafoods.co.in · Indore</span></div></div></td>
             <td><b style="font-weight:600;color:var(--navy)">Neha Jain</b><div class="hlp">neha@krishnafoods.co.in · 99260 11223</div></td>
             <td><span class="chip c-in">Starter</span></td><td class="num">20/02/2027</td><td><span class="chip c-ne">Today</span></td>
-            <td class="r"><button class="btn2 sm">Review <svg class="i s"><use href="#i-chev"/></svg></button></td></tr>
+            <td class="r"><button class="btn2 sm" data-go="a2">Review <svg class="i s"><use href="#i-chev"/></svg></button></td></tr>
+          <tr style="background:var(--soft)"><td><div class="nm"><span class="ini" style="background:#EEF2F8;color:#A3ABB8">PH</span><div><b style="color:var(--muted)">Patel Herbals</b><span>patelherbals.in · Anand</span></div></div></td>
+            <td><span class="hlp">Hitesh Patel · hitesh@patelherbals.in</span></td><td><span class="chip c-ne">Starter</span></td><td class="num">08/02/2027</td><td><span class="chip c-bad">Rejected 10/02</span></td>
+            <td class="r"><span class="hlp" title="We could not confirm the GSTIN.">Reason sent</span></td></tr>
+          <tr class="empty-row" hidden><td colspan="6"><b>No requests match</b>Try another name or email.</td></tr>
         </tbody>
       </table>
     </div>
@@ -466,9 +552,9 @@ td.money,th.money{text-align:right}
 </section>
 
 <!-- ================= A2. REVIEW REQUEST ================= -->
-<section class="scr" id="a2">
+<section class="scr" id="a2" data-pkform>
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Requests</a><svg class="i"><use href="#i-chev"/></svg><span>Ganga Ayurveda</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Requests</a><svg class="i"><use href="#i-chev"/></svg><span>Ganga Ayurveda</span></nav>
     <div class="ph-r">
       <div class="idn"><span class="lg">GA</span>
         <div><h1>Ganga Ayurveda</h1>
@@ -503,7 +589,7 @@ td.money,th.money{text-align:right}
         </section>
 
         <section class="card">
-          <div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Limits</h3><p>Stops new items only. Nothing that exists is locked or deleted. Users = everyone in the company, Admin included. Plants = locations.</p></div><button class="lnk" style="font-size:12.5px">Reset to Growth</button></div>
+          <div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Limits</h3><p>Stops new items only. Nothing that exists is locked or deleted. Users = everyone in the company, Admin included. Plants = locations.</p></div><button class="lnk" style="font-size:12.5px" data-reset>Reset to package</button></div>
           <div class="fs-b"><div class="lims">
             <div class="lim"><div class="h"><b>Products</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="Products"><button aria-label="More">+</button></div><div class="f"><span>Growth gives 10</span></div></div>
             <div class="lim"><div class="h"><b>SKUs</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="50" aria-label="SKUs"><button aria-label="More">+</button></div><div class="f"><span>Growth gives 50</span></div></div>
@@ -513,7 +599,7 @@ td.money,th.money{text-align:right}
         </section>
 
         <section class="card">
-          <div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Modules</h3><p>Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</p></div><span class="chip c-in mcount" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px">Reset to Growth</button></div>
+          <div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Modules</h3><p>Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</p></div><span class="chip c-in mcount" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px" data-reset>Reset to package</button></div>
           <div class="fs-b mods">
             <div class="mg">Always on · every package</div>
             <div class="mr"><div class="t"><b>Products, codes, batches<span class="tip" tabindex="0" data-tip="Always on. Product identity, serialization, QR, GS1 DataMatrix, own codes, batches and reconciliation." aria-label="Always on. Product identity, serialization, QR, GS1 DataMatrix, own codes, batches and reconciliation.">i</span></b><span>Product identity, serialization, QR, GS1 DataMatrix, own codes, batch reconciliation</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: products, codes, batches"></button></div>
@@ -533,14 +619,14 @@ td.money,th.money{text-align:right}
 
             <div class="mg">Warranty</div>
             <div class="mr ch"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b><span>Activation, period, expiry tracking, records</span></div><span class="src ch">Changed · Growth: on</span><button class="tg" aria-label="Warranty"></button></div>
-            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning. Needs Warranty." aria-label="Customers register their warranty by scanning. Needs Warranty.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Warranty · turned off with it</span></div><span class="src">Growth: on</span><button class="tg lk" disabled aria-label="Consumer warranty registration"></button></div>
+            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning. Needs Warranty." aria-label="Customers register their warranty by scanning. Needs Warranty.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Warranty</span></div><span class="src">Growth: on</span><button class="tg" aria-label="Consumer warranty registration"></button></div>
 
             <div class="mg">Consumer engagement</div>
             <div class="mr"><div class="t"><b>Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Loyalty and rewards"></button></div>
             <div class="mr"><div class="t"><b>Feedback and surveys<span class="tip" tabindex="0" data-tip="Ask customers questions right after the scan." aria-label="Ask customers questions right after the scan.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Feedback and surveys"></button></div>
             <div class="mr off"><div class="t"><b>Queries and campaigns<span class="tip" tabindex="0" data-tip="Answer customer questions and run campaigns from the scan page." aria-label="Answer customer questions and run campaigns from the scan page.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
             <div class="mr off"><div class="t"><b>Customer data platform<span class="tip" tabindex="0" data-tip="Customer data from every scan in one place." aria-label="Customer data from every scan in one place.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Customer data platform"></button></div>
-            <div class="mr off"><div class="t"><b>Marketing automation<span class="tip" tabindex="0" data-tip="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform." aria-label="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Growth: off</span><button class="tg lk" disabled aria-label="Marketing automation"></button></div>
+            <div class="mr off"><div class="t"><b>Marketing automation<span class="tip" tabindex="0" data-tip="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform." aria-label="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Growth: off</span><button class="tg" aria-label="Marketing automation"></button></div>
 
             <div class="mg">Analytics and platform</div>
             <div class="mr"><div class="t"><b>Standard analytics<span class="tip" tabindex="0" data-tip="Trends by product, batch and time." aria-label="Trends by product, batch and time.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Standard analytics"></button></div>
@@ -575,34 +661,34 @@ td.money,th.money{text-align:right}
       <aside class="rail">
         <div class="card rc">
           <h5>Summary</h5>
-          <div class="sumr"><span>Package</span><b>Growth</b></div>
+          <div class="sumr"><span>Package</span><b data-pkname>Growth</b></div>
           <div class="sumr"><span>Valid</span><b class="num">01/03/2027 – 29/02/2028</b></div>
           <div class="sumr"><span>Billing deal</span><b style="color:var(--wa)">Not set</b></div>
-          <div class="sumr" style="display:block"><span>2 changes from Growth</span>
-            <ul class="chg"><li><i></i>Users <s>15</s> → <b>25</b></li><li><i></i>Warranty <s>on</s> → <b>off</b> (and consumer registration)</li></ul></div>
-          <div class="ff" style="margin-top:14px"><span class="fl">Why the changes? <i class="rq">*</i></span><div class="in ta"><textarea placeholder="e.g. 3 shifts, no warranty for Ayurveda"></textarea></div></div>
-          <button class="btn wide" style="margin-top:14px"><svg class="i s"><use href="#i-chk"/></svg>Approve company</button>
+          <div class="sumr" style="display:block"><span data-changes-h>2 changes from Growth</span>
+            <ul class="chg" data-changes></ul></div>
+          <div class="ff" style="margin-top:14px"><span class="fl">Why the changes? <i class="rq">*</i></span><div class="in ta"><textarea data-why placeholder="e.g. 3 shifts, no warranty for Ayurveda"></textarea></div></div>
+          <button class="btn wide" style="margin-top:14px" data-approve><svg class="i s"><use href="#i-chk"/></svg>Approve company</button>
           <div class="note n-in" style="margin-top:12px"><svg class="i s"><use href="#i-mail"/></svg><span>Suresh gets an email and can sign in. Until the deal is set the company shows "Deal not set" and no statement is made.</span></div>
         </div>
-        <div class="card rc"><h5>Not this company?</h5><p class="hlp" style="margin-bottom:12px">Rejecting asks for a reason; Suresh gets it by email.</p><button class="btn3 wide"><svg class="i s"><use href="#i-x"/></svg>Reject request</button></div>
+        <div class="card rc"><h5>Not this company?</h5><p class="hlp" style="margin-bottom:12px">Rejecting asks for a reason; Suresh gets it by email.</p><button class="btn3 wide" data-go="a10"><svg class="i s"><use href="#i-x"/></svg>Reject request</button></div>
       </aside>
     </div>
   </div>
 </section>
 
 <!-- ================= A3. COMPANY → PACKAGE & LIMITS ================= -->
-<section class="scr" id="a3">
+<section class="scr" id="a3" data-pkform>
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
     <div class="ph-r">
       <div class="idn"><span class="lg">SP</span>
         <div><h1>Shivam Pharma Pvt Ltd</h1>
-          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-bad cstop" hidden><span class="d"></span>Codes stopped</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num vtill" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
         </div>
       </div>
-      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+      <div class="ph-a"><button class="btn2" data-go="a0"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
     </div>
-    <nav class="tabs"><a href="#" data-go="a3" class="on">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#">History</a></nav>
+    <nav class="tabs"><a href="#" data-go="a3" class="on">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#" data-go="a11">History</a></nav>
   </header>
   <div class="body pad">
     <div class="flay">
@@ -618,22 +704,39 @@ td.money,th.money{text-align:right}
         <section class="card">
           <div class="fs-h"><div class="fs-t"><h3>Limits and use</h3></div></div>
           <div class="fs-b"><div class="lims">
-            <div class="lim"><div class="h"><b>Products</b><span class="chip c-wa">Changed</span></div><div class="stp"><button aria-label="Less">−</button><input value="15" aria-label="Products"><button aria-label="More">+</button></div><div class="bar"><i style="width:47%"></i></div><div class="f"><span class="num">7 used of 15</span><span>Starter gives 3</span></div></div>
-            <div class="lim"><div class="h"><b>SKUs</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="SKUs"><button aria-label="More">+</button></div><div class="bar w"><i style="width:90%"></i></div><div class="f"><span class="num">9 used of 10</span><span>Starter gives 10</span></div></div>
-            <div class="lim"><div class="h"><b>Users</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="5" aria-label="Users"><button aria-label="More">+</button></div><div class="bar w"><i style="width:80%"></i></div><div class="f"><span class="num">4 used of 5</span><span>Admin + managers + operators</span></div></div>
-            <div class="lim"><div class="h"><b>Plants</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="1" aria-label="Plants"><button aria-label="More">+</button></div><div class="bar b"><i style="width:100%"></i></div><div class="f"><span class="num">1 used of 1 · full</span><span>Plants = locations</span></div></div>
+            <div class="lim" data-used="7"><div class="h"><b>Products</b><span class="chip c-wa">Changed</span></div><div class="stp"><button aria-label="Less">−</button><input value="15" aria-label="Products"><button aria-label="More">+</button></div><div class="bar"><i style="width:47%"></i></div><div class="f"><span class="num">7 used of 15</span><span>Starter gives 3</span></div></div>
+            <div class="lim" data-used="9"><div class="h"><b>SKUs</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="SKUs"><button aria-label="More">+</button></div><div class="bar w"><i style="width:90%"></i></div><div class="f"><span class="num">9 used of 10</span><span>Starter gives 10</span></div></div>
+            <div class="lim" data-used="4"><div class="h"><b>Users</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="5" aria-label="Users"><button aria-label="More">+</button></div><div class="bar w"><i style="width:80%"></i></div><div class="f"><span class="num">4 used of 5</span><span>Starter gives 5</span></div></div>
+            <div class="lim" data-used="1"><div class="h"><b>Plants</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="1" aria-label="Plants"><button aria-label="More">+</button></div><div class="bar b"><i style="width:100%"></i></div><div class="f"><span class="num">1 used of 1 · full</span><span>Starter gives 1</span></div></div>
           </div></div>
         </section>
         <section class="card">
-          <div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Same list as on approval. Shown: what differs from Starter, plus Warranty.</p></div><span class="chip c-in mcount" data-total="19" data-extra-on="0" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px">Show all 19</button></div>
+          <div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Same list as on approval. Shown: what differs from Starter, plus Warranty.</p></div><span class="chip c-in mcount" data-total="19" data-extra-on="0" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px" data-showall>Show all 19</button></div>
           <div class="fs-b mods">
             <div class="mr ch"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan.">i</span></b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate detection"></button></div>
             <div class="mr"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b><span>Activation, period, expiry tracking, records</span></div><span class="src">Starter: on</span><button class="tg on" aria-label="Warranty"></button></div>
-            <div class="mr ch"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b><span>Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src ch">Not saved · Starter: off</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr ch"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b><span>Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Aggregation"></button></div>
             <div class="mr off"><div class="t"><b>Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch. Needs Aggregation." aria-label="Movement history of every code and batch. Needs Aggregation.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Track and trace"></button></div>
+            <div class="mods-more" hidden>
+            <div class="mr off"><div class="t"><b>Suspicious-scan flags<span class="tip" tabindex="0" data-tip="Alerts on unusual scanning, e.g. one code scanned many times or in many cities." aria-label="Alerts on unusual scanning, e.g. one code scanned many times or in many cities.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Suspicious-scan flags"></button></div>
+            <div class="mr off"><div class="t"><b>Counterfeit cluster map<span class="tip" tabindex="0" data-tip="Map of where suspected fakes are being scanned." aria-label="Map of where suspected fakes are being scanned.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Counterfeit cluster map"></button></div>
+            <div class="mr off"><div class="t"><b>Hindi and English scan page<span class="tip" tabindex="0" data-tip="Consumer scan page and leaflet in Hindi and English. Off = English only." aria-label="Consumer scan page and leaflet in Hindi and English. Off = English only.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Hindi and English scan page"></button></div>
+            <div class="mr off"><div class="t"><b>SMS verification<span class="tip" tabindex="0" data-tip="Customers verify by SMS where mobile data is weak." aria-label="Customers verify by SMS where mobile data is weak.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="SMS verification"></button></div>
+            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning. Needs Warranty." aria-label="Customers register their warranty by scanning. Needs Warranty.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Warranty</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Consumer warranty registration"></button></div>
+            <div class="mr off"><div class="t"><b>Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Loyalty and rewards"></button></div>
+            <div class="mr off"><div class="t"><b>Feedback and surveys<span class="tip" tabindex="0" data-tip="Ask customers questions right after the scan." aria-label="Ask customers questions right after the scan.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Feedback and surveys"></button></div>
+            <div class="mr off"><div class="t"><b>Queries and campaigns<span class="tip" tabindex="0" data-tip="Answer customer questions and run campaigns from the scan page." aria-label="Answer customer questions and run campaigns from the scan page.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
+            <div class="mr off"><div class="t"><b>Customer data platform<span class="tip" tabindex="0" data-tip="Customer data from every scan in one place." aria-label="Customer data from every scan in one place.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Customer data platform"></button></div>
+            <div class="mr off"><div class="t"><b>Marketing automation<span class="tip" tabindex="0" data-tip="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform." aria-label="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Marketing automation"></button></div>
+            <div class="mr off"><div class="t"><b>Standard analytics<span class="tip" tabindex="0" data-tip="Trends by product, batch and time." aria-label="Trends by product, batch and time.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Standard analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Advanced analytics<span class="tip" tabindex="0" data-tip="Deeper analysis across plants and products." aria-label="Deeper analysis across plants and products.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
+            <div class="mr off"><div class="t"><b>OEE analytics<span class="tip" tabindex="0" data-tip="Output, rejects and changeovers by shift, from station data." aria-label="Output, rejects and changeovers by shift, from station data.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="OEE analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Custom reports<span class="tip" tabindex="0" data-tip="Reports built for this company." aria-label="Reports built for this company.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Custom reports"></button></div>
+            <div class="mr off"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package." aria-label="Who did what and when. Roles and user rights stay in every package.">i</span></b><span>Who did what. Roles and user rights are in every package.</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Audit trail"></button></div>
+            </div>
           </div>
         </section>
-        <div class="savebar" role="region" aria-label="Unsaved changes">
+        <div class="savebar" role="region" aria-label="Unsaved changes" hidden>
           <span class="msg"><i></i>1 unsaved change</span>
           <label class="rsn"><input placeholder="Reason (required), e.g. Trial of mapping for 1 month"></label>
           <button class="btn2">Discard</button><button class="btn">Save changes</button>
@@ -641,12 +744,13 @@ td.money,th.money{text-align:right}
       </div>
       <aside class="rail">
         <div class="card rc">
-          <h5>Validity</h5><div class="big num">12/12/2027</div><p class="hlp" style="margin:2px 0 14px">295 days left</p>
-          <div class="ff"><span class="fl">Renew</span><div class="seg"><button>+3 months</button><button>+6 months</button><button class="on">+1 year</button><button>Custom</button></div></div>
+          <h5>Validity</h5><div class="big num vtill">12/12/2027</div><p class="hlp" style="margin:2px 0 14px">295 days left</p>
+          <div class="ff"><span class="fl">Renew</span><div class="seg" id="renew-seg"><button>+3 months</button><button>+6 months</button><button class="on">+1 year</button><button>Custom</button></div></div>
+          <div class="ff" id="renew-custom" style="margin-top:12px" hidden><span class="fl">New end date</span><div class="in trg"><input class="num" placeholder="DD/MM/YYYY" aria-label="New end date"><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div></div>
           <div class="ff" style="margin-top:12px"><span class="fl">Payment note <span class="opt">Optional</span></span><div class="in"><input placeholder="UTR or cheque no."></div></div>
-          <button class="btn2 wide" style="margin-top:12px"><svg class="i s"><use href="#i-refresh"/></svg>Renew to 12/12/2028</button>
+          <button class="btn2 wide" style="margin-top:12px" id="renew-btn"><svg class="i s"><use href="#i-refresh"/></svg>Renew to 12/12/2028</button>
         </div>
-        <div class="card rc"><h5>Code generation</h5><p class="hlp" style="margin-bottom:12px">Stop new codes for this company (for example, payment overdue). Sign-in and data stay; the company sees a banner.</p><button class="btn3 wide"><svg class="i s"><use href="#i-lock"/></svg>Stop code generation</button></div>
+        <div class="card rc"><h5>Code generation</h5><p class="hlp" style="margin-bottom:12px">Stop new codes for this company (for example, payment overdue). Sign-in and data stay; the company sees a banner.</p><button class="btn3 wide" id="stop-btn"><svg class="i s"><use href="#i-lock"/></svg>Stop code generation</button></div>
       </aside>
     </div>
   </div>
@@ -655,16 +759,16 @@ td.money,th.money{text-align:right}
 <!-- ================= A4. COMPANY → BILLING ================= -->
 <section class="scr" id="a4">
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
     <div class="ph-r">
       <div class="idn"><span class="lg">SP</span>
         <div><h1>Shivam Pharma Pvt Ltd</h1>
-          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-bad cstop" hidden><span class="d"></span>Codes stopped</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num vtill" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
         </div>
       </div>
-      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+      <div class="ph-a"><button class="btn2" data-go="a0"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
     </div>
-    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4" class="on">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#">History</a></nav>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4" class="on">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#" data-go="a11">History</a></nav>
   </header>
   <div class="body pad">
     <div class="flay">
@@ -687,16 +791,16 @@ td.money,th.money{text-align:right}
         </section>
 
         <section class="card">
-          <div class="fs-h"><div class="fs-t"><h3>Statements</h3><p>One per calendar month. Unused pack codes do not carry over.</p></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-plus"/></svg>Add adjustment</button></div>
+          <div class="fs-h"><div class="fs-t"><h3>Statements</h3><p>One per calendar month. Unused pack codes do not carry over.</p></div><button class="btn2 sm" style="margin-left:auto" data-go="a12"><svg class="i s"><use href="#i-plus"/></svg>Add adjustment</button></div>
           <div class="tw" style="border:0;border-radius:0"><table>
             <thead><tr><th>Month</th><th class="money">QR made</th><th class="money">Before GST</th><th class="money">With GST (approx)</th><th>Note</th><th></th></tr></thead>
             <tbody>
-              <tr><td><b style="color:var(--navy)">January 2027</b></td><td class="money">58,200</td><td class="money">₹22,320</td><td class="money"><b style="color:var(--navy)">₹26,338</b></td><td class="hlp">8,200 extra codes</td><td class="r"><a href="#">Open</a></td></tr>
-              <tr><td class="nw"><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,01,500</td><td class="money"><b style="color:var(--navy)">₹2,37,770</b></td><td class="hlp">Machine ₹1,80,000 (one time)</td><td class="r"><a href="#">Open</a></td></tr>
+              <tr><td><b style="color:var(--navy)">January 2027</b></td><td class="money">58,200</td><td class="money">₹22,320</td><td class="money"><b style="color:var(--navy)">₹26,338</b></td><td class="hlp">8,200 extra codes</td><td class="r"><a href="#" data-st="jan">Showing</a></td></tr>
+              <tr><td class="nw"><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,01,500</td><td class="money"><b style="color:var(--navy)">₹2,37,770</b></td><td class="hlp">Machine ₹1,80,000 (one time)</td><td class="r"><a href="#" data-st="dec">Open</a></td></tr>
             </tbody>
           </table></div>
-          <div class="fs-b" style="border-top:1px solid var(--line2)">
-            <h3 style="margin:0 0 4px;font-size:14px;color:var(--navy)">January 2027</h3>
+          <div class="fs-b" style="border-top:1px solid var(--line2)" data-stp="jan">
+            <div class="ph-r" style="align-items:center"><h3 style="margin:0 0 4px;font-size:14px;color:var(--navy)">January 2027</h3><span class="hlp">Emailed 01/02/2027</span><span style="flex:1"></span><button class="btn2 sm" data-toast="Statement emailed again to rakesh@shivampharma.in."><svg class="i s"><use href="#i-mail"/></svg>Email again</button><button class="btn2 sm" data-toast="January 2027 statement PDF downloaded."><svg class="i s"><use href="#i-dl"/></svg>PDF</button></div>
             <table class="stl">
               <tr><td>QR pack (50,000 codes)</td><td class="money">₹4,000</td></tr>
               <tr><td>Extra codes<small>8,200 × ₹0.10</small></td><td class="money">₹820</td></tr>
@@ -707,6 +811,19 @@ td.money,th.money{text-align:right}
               <tr class="grand"><td>Total with GST (approx)</td><td class="money">₹26,338</td></tr>
             </table>
             <p class="hlp" style="margin-top:10px">Approx. The GST invoice is issued separately by Unique Techno Mech.</p>
+          </div>
+          <div class="fs-b" style="border-top:1px solid var(--line2)" data-stp="dec" hidden>
+            <div class="ph-r" style="align-items:center"><h3 style="margin:0 0 4px;font-size:14px;color:var(--navy)">December 2026</h3><span class="hlp">Emailed 01/01/2027</span><span style="flex:1"></span><button class="btn2 sm" data-toast="Statement emailed again to rakesh@shivampharma.in."><svg class="i s"><use href="#i-mail"/></svg>Email again</button><button class="btn2 sm" data-toast="December 2026 statement PDF downloaded."><svg class="i s"><use href="#i-dl"/></svg>PDF</button></div>
+            <table class="stl">
+              <tr><td>QR pack (50,000 codes)<small>21,000 made, no extra</small></td><td class="money">₹4,000</td></tr>
+              <tr><td>Software · Starter</td><td class="money">₹10,000</td></tr>
+              <tr><td>Station software · 2 machines<small>Installed 13/12/2026, full month</small></td><td class="money">₹7,500</td></tr>
+              <tr><td>Machine · Line 1 printer<small>One time</small></td><td class="money">₹1,80,000</td></tr>
+              <tr class="gr"><td>Total before GST</td><td class="money">₹2,01,500</td></tr>
+              <tr class="gst"><td>GST 18% (approx)</td><td class="money">₹36,270</td></tr>
+              <tr class="grand"><td>Total with GST (approx)</td><td class="money">₹2,37,770</td></tr>
+            </table>
+            <p class="hlp" style="margin-top:10px">Paid in full on 28/12/2026.</p>
           </div>
         </section>
 
@@ -737,7 +854,7 @@ td.money,th.money{text-align:right}
           <div class="sumr"><span>Extra code</span><b>₹0.10</b></div>
           <div class="sumr"><span>Stations</span><b>On Machines tab</b></div>
           <div class="sumr"><span>Since</span><b class="num">13/12/2026</b></div>
-          <button class="btn2 wide" style="margin-top:12px"><svg class="i s"><use href="#i-pen"/></svg>Change deal</button>
+          <button class="btn2 wide" style="margin-top:12px" data-go="a13"><svg class="i s"><use href="#i-pen"/></svg>Change deal</button>
           <p class="hlp" style="margin-top:10px">A changed rate asks "from which date". Past months never change.</p>
         </div>
         <div class="card rc"><h5>Company sees billing</h5><p class="hlp">The company Admin always sees Settings → Billing. Admin decides if other users see it.</p></div>
@@ -749,7 +866,7 @@ td.money,th.money{text-align:right}
 <!-- ================= A5. RECORD PAYMENT (page) ================= -->
 <section class="scr" id="a5">
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a4">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Record payment</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a4">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Record payment</span></nav>
     <div class="ph-r"><div><h1>Record payment</h1><p class="hlp" style="font-size:14px;margin-top:6px">Money received from Shivam Pharma Pvt Ltd outside the app.</p></div>
       <div class="ph-a"><button class="btn2" data-go="a4">Cancel</button><button class="btn" data-go="a4"><svg class="i s"><use href="#i-chk"/></svg>Save payment</button></div></div>
   </header>
@@ -778,16 +895,16 @@ td.money,th.money{text-align:right}
 <!-- ================= A6. COMPANY → MACHINES & DEVICES ================= -->
 <section class="scr" id="a6">
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
     <div class="ph-r">
       <div class="idn"><span class="lg">SP</span>
         <div><h1>Shivam Pharma Pvt Ltd</h1>
-          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-bad cstop" hidden><span class="d"></span>Codes stopped</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num vtill" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
         </div>
       </div>
-      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+      <div class="ph-a"><button class="btn2" data-go="a0"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
     </div>
-    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6" class="on">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#">History</a></nav>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6" class="on">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#" data-go="a11">History</a></nav>
   </header>
   <div class="body pad">
     <div class="flay">
@@ -798,13 +915,13 @@ td.money,th.money{text-align:right}
             <span class="ic"><svg class="i"><use href="#i-prn"/></svg></span>
             <div><h4>Line 1 printer · TIJ print station</h4><div class="sub">Serial ATM-24-0117 · Vapi plant · installed 13/12/2026</div>
               <div class="grid4"><div><small>Machine price</small><b>₹1,80,000</b></div><div><small>Station software</small><b>₹4,000 / month</b></div><div><small>AMC</small><b>₹15,000 / year</b></div><div><small>Next AMC due</small><b>13/12/2027</b></div></div></div>
-            <div style="display:grid;gap:8px;justify-items:end"><span class="chip c-ok"><span class="d"></span>Key active</span><span class="hlp">Last used today, 11:42</span><button class="btn2 sm"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+            <div style="display:grid;gap:8px;justify-items:end"><span class="chip c-ok"><span class="d"></span>Key active</span><span class="hlp">Last used today, 11:42</span><button class="btn2 sm" data-go="a14"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
           </div>
           <div class="mc">
             <span class="ic"><svg class="i"><use href="#i-prn"/></svg></span>
             <div><h4>Line 2 printer · TIJ print station</h4><div class="sub">Serial ATM-24-0121 · Vapi plant · installed 13/12/2026</div>
               <div class="grid4"><div><small>Machine price</small><b>₹0 <span class="pill">In deal</span></b></div><div><small>Station software</small><b>₹3,500 / month</b></div><div><small>AMC</small><b>Not taken</b></div><div><small>Next AMC due</small><b>—</b></div></div></div>
-            <div style="display:grid;gap:8px;justify-items:end"><span class="chip c-ok"><span class="d"></span>Key active</span><span class="hlp">Last used yesterday</span><button class="btn2 sm"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+            <div style="display:grid;gap:8px;justify-items:end"><span class="chip c-ok"><span class="d"></span>Key active</span><span class="hlp">Last used yesterday</span><button class="btn2 sm" data-go="a14"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
           </div>
         </section>
 
@@ -827,7 +944,7 @@ td.money,th.money{text-align:right}
 <!-- ================= A7. ADD MACHINE (page) ================= -->
 <section class="scr" id="a7">
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a6">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Add machine</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a6">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Add machine</span></nav>
     <div class="ph-r"><div><h1>Add machine</h1><p class="hlp" style="font-size:14px;margin-top:6px">So you never have to remember who has which machine at what price.</p></div>
       <div class="ph-a"><span class="rqn" style="font-size:12.5px;color:var(--muted)"><i class="rq">*</i> Required</span><button class="btn2" data-go="a6">Cancel</button><button class="btn" data-go="a6"><svg class="i s"><use href="#i-chk"/></svg>Save machine</button></div></div>
   </header>
@@ -864,9 +981,9 @@ td.money,th.money{text-align:right}
   <header class="ph pad" style="position:static;box-shadow:none">
     <div class="hero">
       <div class="ph-r" style="align-items:flex-start"><div><span class="eb">Master data</span><h1>Companies</h1><p>Billing for February 2027 across all companies.</p></div>
-        <div class="ph-a"><button class="btn2"><svg class="i s"><use href="#i-dl"/></svg>Export XLSX</button></div></div>
+        <div class="ph-a"><button class="btn2" data-toast="Billing_February_2027.xlsx downloaded."><svg class="i s"><use href="#i-dl"/></svg>Export XLSX</button></div></div>
       <div class="kpis">
-        <div class="kpi"><span>February so far</span><b class="num">₹1,12,840</b><small>Before GST, 5 companies with a deal</small><span class="ki"><svg class="i"><use href="#i-rs"/></svg></span></div>
+        <div class="kpi"><span>February so far</span><b class="num">₹1,31,340</b><small>Before GST, 5 companies with a deal</small><span class="ki"><svg class="i"><use href="#i-rs"/></svg></span></div>
         <div class="kpi"><span>Due from clients</span><b class="num">₹48,920</b><small>3 companies</small><span class="ki w"><svg class="i"><use href="#i-wal"/></svg></span></div>
         <div class="kpi"><span>QR made this month</span><b class="num">3,84,600</b><small>All companies</small><span class="ki"><svg class="i"><use href="#i-qr"/></svg></span></div>
         <div class="kpi"><span>AMC due in 30 days</span><b class="num">1</b><small>Navkar Agro, 08/03/2027</small><span class="ki w"><svg class="i"><use href="#i-cal"/></svg></span></div>
@@ -875,16 +992,19 @@ td.money,th.money{text-align:right}
   </header>
   <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
     <div class="ph-r" style="align-items:center">
-      <div class="vt" role="tablist"><button role="tab">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" class="on">Billing</button></div>
-      <div class="seg"><button class="on">All</button><button>Balance due</button><button>Pack 80%+</button><button>AMC due</button><button>No deal</button></div>
+      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" class="on">Billing</button></div>
+      <div class="seg" data-filter="#billco"><button class="on" data-f="">All</button><button data-f="due">Balance due</button><button data-f="pack">Pack 80%+</button><button data-f="amc">AMC due</button><button data-f="nodeal">No deal</button></div>
     </div>
     <div class="tw"><table style="min-width:1000px">
       <thead><tr><th>Company</th><th>Package</th><th class="money">QR this month</th><th class="money">Feb so far</th><th class="money">Balance due</th><th>Attention</th><th></th></tr></thead>
-      <tbody>
-        <tr><td><div class="nm"><span class="ini">SP</span><div><b>Shivam Pharma Pvt Ltd</b><span>2 machines</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="money">41,300 <div class="hlp">83% of pack</div></td><td class="money">₹21,500</td><td class="money"><b style="color:var(--wa)">₹6,338</b></td><td><span class="chip c-wa">Pack 83%</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
-        <tr><td><div class="nm"><span class="ini">MH</span><div><b>Medilife Healthcare</b><span>9 machines</span></div></div></td><td><span class="chip c-in">Enterprise</span></td><td class="money">2,12,000</td><td class="money">₹61,840</td><td class="money"><b style="color:var(--wa)">₹38,500</b></td><td><span class="chip c-ne">—</span></td><td class="r"><a href="#">Open ›</a></td></tr>
-        <tr><td><div class="nm"><span class="ini">NA</span><div><b>Navkar Agro Foods</b><span>3 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">96,000</td><td class="money">₹29,500</td><td class="money">₹4,082</td><td><span class="chip c-wa">AMC due 08/03</span></td><td class="r"><a href="#">Open ›</a></td></tr>
-        <tr><td><div class="nm"><span class="ini">OS</span><div><b>Om Sai Chemicals</b><span>0 machines · approved 18/02/2027</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">—</td><td class="money">—</td><td class="money">—</td><td><span class="chip c-bad">No deal</span></td><td class="r"><a href="#">Set deal ›</a></td></tr>
+      <tbody id="billco">
+        <tr data-k="due pack"><td><div class="nm"><span class="ini">SP</span><div><b>Shivam Pharma Pvt Ltd</b><span>2 machines</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="money">41,300 <div class="hlp">83% of pack</div></td><td class="money">₹21,500</td><td class="money"><b style="color:var(--wa)">₹6,338</b></td><td><span class="chip c-wa">Pack 83%</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
+        <tr data-k="due"><td><div class="nm"><span class="ini">MH</span><div><b>Medilife Healthcare</b><span>9 machines</span></div></div></td><td><span class="chip c-in">Enterprise</span></td><td class="money">2,12,000</td><td class="money">₹61,840</td><td class="money"><b style="color:var(--wa)">₹38,500</b></td><td><span class="chip c-wa">Ends 15/03/2027</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
+        <tr data-k="due amc"><td><div class="nm"><span class="ini">NA</span><div><b>Navkar Agro Foods</b><span>3 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">96,000</td><td class="money">₹29,500</td><td class="money">₹4,082</td><td><span class="chip c-wa">AMC due 08/03</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
+        <tr data-k="nodeal"><td><div class="nm"><span class="ini">OS</span><div><b>Om Sai Chemicals</b><span>0 machines · approved 18/02/2027</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">—</td><td class="money">—</td><td class="money">—</td><td><span class="chip c-bad">No deal</span></td><td class="r"><a href="#" data-go="a4">Set deal ›</a></td></tr>
+        <tr data-k=""><td><div class="nm"><span class="ini">VP</span><div><b>Vardhman Plastics</b><span>1 machine</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="money">21,000 <div class="hlp">70% of pack</div></td><td class="money">₹10,500</td><td class="money">₹0</td><td><span class="chip c-ne">—</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
+        <tr data-k=""><td><div class="nm"><span class="ini">BS</span><div><b>Bharat Seeds Corporation</b><span>1 machine</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="money">14,300 <div class="hlp">48% of pack</div></td><td class="money">₹8,000</td><td class="money">₹0</td><td><span class="chip c-ne">—</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
+        <tr class="empty-row" hidden><td colspan="7"><b>No companies in this filter</b>Nothing needs attention here.</td></tr>
       </tbody>
     </table></div>
     <p class="hlp">Amounts before GST unless marked. Balance due is approx, with GST.</p>
@@ -894,48 +1014,265 @@ td.money,th.money{text-align:right}
 <!-- ================= A9. COMPANY → DETAILS ================= -->
 <section class="scr" id="a9">
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
     <div class="ph-r">
       <div class="idn"><span class="lg">SP</span>
         <div><h1>Shivam Pharma Pvt Ltd</h1>
-          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-bad cstop" hidden><span class="d"></span>Codes stopped</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num vtill" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
         </div>
       </div>
-      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+      <div class="ph-a"><button class="btn2" data-go="a0"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
     </div>
-    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9" class="on">Company details</a><a href="#">History</a></nav>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9" class="on">Company details</a><a href="#" data-go="a11">History</a></nav>
   </header>
   <div class="body pad">
     <div class="flay">
       <div class="fcol">
-        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Company</h3></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
-          <div class="fs-b"><div class="facts"><div class="fact"><small>Company name</small><b>Shivam Pharma Pvt Ltd</b></div><div class="fact"><small>Email</small><b>info@shivampharma.in</b></div><div class="fact"><small>Address</small><b>Plot 214, GIDC Phase 2, Vapi, Gujarat 396195</b></div></div></div></section>
-        <section class="card" style="border-color:var(--int);box-shadow:0 0 0 3px var(--tint)">
-          <div class="fs-h"><div class="fs-t"><h3>Tax and licences</h3><p>GSTIN is required; add the others only if the company has them.</p></div><span class="chip c-wa" style="margin-left:auto">Editing</span></div>
-          <div class="fs-b"><div class="grid2">
-            <div class="ff"><span class="fl">GSTIN <i class="rq">*</i></span><div class="in"><input class="mono" value="24AABCS1234F1Z5"></div></div>
-            <div class="ff"><span class="fl">PAN <span class="opt">Optional</span></span><div class="in"><input class="mono" value="AABCS1234F"></div></div>
-            <div class="ff"><span class="fl">Drug licence <span class="opt">Optional</span></span><div class="in"><input class="mono" placeholder="G-28/1234-A"></div></div>
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Company</h3></div><span class="chip c-wa edchip">Editing</span><button class="btn2 sm" style="margin-left:auto" data-edit><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b vw"><div class="facts"><div class="fact"><small>Company name</small><b data-v="name">Shivam Pharma Pvt Ltd</b></div><div class="fact"><small>Email</small><b data-v="email">info@shivampharma.in</b></div><div class="fact"><small>Address</small><b data-v="addr">Plot 214, GIDC Phase 2, Vapi, Gujarat 396195</b></div></div></div>
+          <div class="fs-b ed"><div class="grid2">
+            <div class="ff"><span class="fl">Company name <i class="rq">*</i></span><div class="in"><input data-k="name" value="Shivam Pharma Pvt Ltd"></div></div>
+            <div class="ff"><span class="fl">Email <i class="rq">*</i></span><div class="in"><input data-k="email" value="info@shivampharma.in"></div></div>
+            <div class="ff full"><span class="fl">Address</span><div class="in"><input data-k="addr" value="Plot 214, GIDC Phase 2, Vapi, Gujarat 396195"></div></div></div>
+            <div class="ed-acts"><button class="btn2" data-cancel>Cancel</button><button class="btn" data-save="Company saved."><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
+        <section class="card editing"><div class="fs-h"><div class="fs-t"><h3>Tax and licences</h3><p>GSTIN is required; add the others only if the company has them.</p></div><span class="chip c-wa edchip">Editing</span><button class="btn2 sm" style="margin-left:auto" data-edit><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b vw"><div class="facts"><div class="fact"><small>GSTIN</small><b class="mono" data-v="gst">24AABCS1234F1Z5</b></div><div class="fact"><small>PAN</small><b class="mono" data-v="pan">AABCS1234F</b></div><div class="fact"><small>Drug licence</small><b class="no" data-v="dl">Not added</b></div></div></div>
+          <div class="fs-b ed"><div class="grid2">
+            <div class="ff"><span class="fl">GSTIN <i class="rq">*</i></span><div class="in"><input class="mono" data-k="gst" value="24AABCS1234F1Z5"></div></div>
+            <div class="ff"><span class="fl">PAN <span class="opt">Optional</span></span><div class="in"><input class="mono" data-k="pan" value="AABCS1234F"></div></div>
+            <div class="ff"><span class="fl">Drug licence <span class="opt">Optional</span></span><div class="in"><input class="mono" data-k="dl" placeholder="G-28/1234-A"></div></div>
           </div>
-          <div class="more"><span>Add another:</span><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>CIN</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>MSME</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>FSSAI</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>IEC</button></div>
-          <div class="ph-a" style="justify-content:flex-end;margin-top:18px"><button class="btn2">Cancel</button><button class="btn"><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
-        <section class="card"><div class="fs-h"><div class="fs-t"><h3>GS1 company prefix</h3></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-plus"/></svg>Add</button></div>
-          <div class="fs-b"><div class="note n-wa"><svg class="i s"><use href="#i-warn"/></svg><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div></div></section>
-        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Verify domain</h3><p>The web address customers open when they scan.</p></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
-          <div class="fs-b"><div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fact"><small>Domain</small><b class="mono" style="font-size:13px">https://verify.shivampharma.in</b></div><div class="fact"><small>DNS record to add</small><b class="mono" style="font-size:13px">CNAME verify → admin.ariontra.com</b></div></div></div></section>
-        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Contract</h3><p>From the PDF terms; shown to the company in Settings → Your package.</p></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
-          <div class="fs-b"><div class="facts"><div class="fact"><small>GS1 consulting</small><b>Basic</b></div><div class="fact"><small>Data retention</small><b>5 years</b></div><div class="fact"><small>Hosting</small><b>Shared cloud</b></div></div></div></section>
+          <div class="ed-acts"><button class="btn2" data-cancel>Cancel</button><button class="btn" data-save="Tax and licences saved."><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
+        <section class="card" id="gs1card"><div class="fs-h"><div class="fs-t"><h3>GS1 company prefix</h3></div><span class="chip c-wa edchip">Editing</span><button class="btn2 sm" style="margin-left:auto" data-edit><svg class="i s"><use href="#i-plus"/></svg>Add</button></div>
+          <div class="fs-b vw"><div class="note n-wa"><svg class="i s"><use href="#i-warn"/></svg><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div></div>
+          <div class="fs-b ed"><div class="grid2"><div class="ff"><span class="fl">GS1 company prefix <i class="rq">*</i></span><div class="in"><input class="mono" id="gs1-in" placeholder="e.g. 8901234"></div><span class="hlp" style="margin-top:6px">7 to 10 digits, from the GS1 India certificate.</span></div></div>
+            <div class="ed-acts"><button class="btn2" data-cancel>Cancel</button><button class="btn" data-need="#gs1-in" data-save="GS1 company prefix saved."><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Verify domain</h3><p>The web address customers open when they scan.</p></div><span class="chip c-wa edchip">Editing</span><button class="btn2 sm" style="margin-left:auto" data-edit><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b vw"><div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fact"><small>Domain</small><b class="mono" style="font-size:13px" data-v="dom">https://verify.shivampharma.in</b></div><div class="fact"><small>DNS record to add</small><b class="mono" style="font-size:13px">CNAME verify → admin.ariontra.com</b></div></div></div>
+          <div class="fs-b ed"><div class="grid2"><div class="ff full"><span class="fl">Domain <i class="rq">*</i></span><div class="in"><input class="mono" data-k="dom" value="https://verify.shivampharma.in"></div></div></div>
+            <div class="ed-acts"><button class="btn2" data-cancel>Cancel</button><button class="btn" data-save="Verify domain saved."><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Contract</h3><p>From the PDF terms; shown to the company in Settings → Your package.</p></div><span class="chip c-wa edchip">Editing</span><button class="btn2 sm" style="margin-left:auto" data-edit><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b vw"><div class="facts"><div class="fact"><small>GS1 consulting</small><b data-v="gs1c">Basic</b></div><div class="fact"><small>Data retention</small><b data-v="ret">5 years</b></div><div class="fact"><small>Hosting</small><b data-v="host">Shared cloud</b></div></div></div>
+          <div class="fs-b ed"><div class="grid2">
+            <div class="ff"><span class="fl">GS1 consulting</span><div class="seg" data-k="gs1c"><button>None</button><button class="on">Basic</button><button>Full</button></div></div>
+            <div class="ff"><span class="fl">Data retention</span><div class="seg" data-k="ret"><button>1 year</button><button>3 years</button><button class="on">5 years</button><button>10 years</button></div></div>
+            <div class="ff"><span class="fl">Hosting</span><div class="seg" data-k="host"><button class="on">Shared cloud</button><button>Dedicated</button></div><span class="hlp" style="margin-top:6px">A dedicated hosting charge goes in the deal.</span></div></div>
+            <div class="ed-acts"><button class="btn2" data-cancel>Cancel</button><button class="btn" data-save="Contract saved."><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
       </div>
       <aside class="rail"><div class="card rc"><h5>Ready to make codes</h5>
         <div class="big num">2 <span style="font-size:15px;color:var(--muted);font-weight:500">of 3 done</span></div><div class="bar" style="margin:10px 0 16px"><i style="width:66%"></i></div>
-        <ul class="chk"><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>GSTIN added</li><li><span class="b n"><svg class="i"><use href="#i-x"/></svg></span>GS1 company prefix <a href="#" style="margin-left:auto;font-size:12.5px;font-weight:600">Add</a></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Verify domain added</li></ul>
+        <ul class="chk"><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>GSTIN added</li><li><span class="b n"><svg class="i"><use href="#i-x"/></svg></span>GS1 company prefix <a href="#" style="margin-left:auto;font-size:12.5px;font-weight:600" data-editcard="gs1card">Add</a></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Verify domain added</li></ul>
         <p class="hlp" style="margin-top:14px">Missing items do not stop saving.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A10. REJECT REQUEST (page) ================= -->
+<section class="scr" id="a10">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Requests</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a2">Ganga Ayurveda</a><svg class="i"><use href="#i-chev"/></svg><span>Reject request</span></nav>
+    <div class="ph-r"><div><h1>Reject request</h1><p class="hlp" style="font-size:14px;margin-top:6px">Ganga Ayurveda will not be able to sign in. Suresh Rawat gets your reason by email.</p></div>
+      <div class="ph-a"><span class="rqn" style="font-size:12.5px;color:var(--muted)"><i class="rq">*</i> Required</span><button class="btn2" data-go="a2">Cancel</button><button class="btn3" data-need="#rj-reason" data-go="a1" data-toast="Request rejected. Email sent to suresh@gangaayurveda.in."><svg class="i s"><use href="#i-x"/></svg>Reject request</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Reason</h3><p>Shown in the email exactly as you write it. Keep it polite and short.</p></div></div>
+          <div class="fs-b">
+            <div class="ff"><span class="fl">Why are you rejecting? <i class="rq">*</i></span><div class="in ta"><textarea id="rj-reason" placeholder="e.g. We could not confirm the GSTIN. Please sign up again with the correct GSTIN."></textarea></div><span class="hlp" style="margin-top:6px">The Reject button turns on once a reason is written.</span></div>
+          </div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Email Suresh gets</h3></div></div>
+          <div class="fs-b"><div class="mail"><div class="mh"><span>To <b>suresh@gangaayurveda.in</b></span><span>Subject <b>Your ARIONTRA request was not approved</b></span></div>
+            <div class="mb"><p>Hello Suresh,</p><p>Thank you for signing up Ganga Ayurveda. We could not approve the request this time.</p><p><b>Reason:</b> <span class="hlp">your reason appears here</span></p><p>Questions? WhatsApp +91 83208 06645 or reply to this email.</p></div></div></div></section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>What happens</h5><ul class="chk">
+        <li><span class="b n"><svg class="i"><use href="#i-x"/></svg></span>Sign-in stays blocked</li>
+        <li><span class="b y"><svg class="i"><use href="#i-mail"/></svg></span>Email with your reason</li>
+        <li><span class="b y"><svg class="i"><use href="#i-clock"/></svg></span>Stays in Requests as Rejected for 30 days</li></ul>
+        <p class="hlp" style="margin-top:12px">Nothing is created for this company: no users, no codes, no bill.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A11. COMPANY → HISTORY ================= -->
+<section class="scr" id="a11">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn"><span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-bad cstop" hidden><span class="d"></span>Codes stopped</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num vtill" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="a0"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#" data-go="a11" class="on">History</a></nav>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>History</h3><p>Every change to this company: who, when and why. Nothing here can be edited.</p></div></div>
+          <div class="fs-b">
+            <div class="ph-r" style="align-items:center;margin-bottom:6px"><div class="seg" data-filter="#hist"><button class="on" data-f="">All</button><button data-f="pkg">Package</button><button data-f="bill">Billing</button><button data-f="mach">Machines</button></div><span class="hlp"><b data-count="#hist" style="color:var(--navy)">10</b> entries</span></div>
+            <ul class="tl" id="hist">
+              <li data-k="bill"><span class="dt">05/02/2027</span><span class="ic2"><svg class="i s"><use href="#i-wal"/></svg></span><div><b>Payment recorded · ₹20,000</b><p>UPI · UTR 4519 2231 0098 · by supermaster</p></div></li>
+              <li data-k="bill"><span class="dt">01/02/2027</span><span class="ic2 n"><svg class="i s"><use href="#i-mail"/></svg></span><div><b>Statement January 2027 emailed · ₹26,338</b><p>To rakesh@shivampharma.in · 58,200 QR, 8,200 extra</p></div></li>
+              <li data-k="pkg"><span class="dt">15/01/2027</span><span class="ic2 w"><svg class="i s"><use href="#i-pen"/></svg></span><div><b>Products limit 10 → 15</b><p>Reason: "New syrup range from February" · by supermaster</p></div></li>
+              <li data-k="bill"><span class="dt">01/01/2027</span><span class="ic2 n"><svg class="i s"><use href="#i-mail"/></svg></span><div><b>Statement December 2026 emailed · ₹2,37,770</b><p>Includes machine Line 1 printer ₹1,80,000 (one time)</p></div></li>
+              <li data-k="bill"><span class="dt">28/12/2026</span><span class="ic2"><svg class="i s"><use href="#i-wal"/></svg></span><div><b>Payment recorded · ₹2,37,770</b><p>NEFT · UTR 3301 8876 1123 · by supermaster</p></div></li>
+              <li data-k="pkg"><span class="dt">20/12/2026</span><span class="ic2 w"><svg class="i s"><use href="#i-pen"/></svg></span><div><b>Duplicate detection off → on</b><p>Reason: "Fake bottles reported in Surat" · by supermaster</p></div></li>
+              <li data-k="mach"><span class="dt">13/12/2026</span><span class="ic2"><svg class="i s"><use href="#i-prn"/></svg></span><div><b>2 machines added, station keys made</b><p>Line 1 printer ₹1,80,000 + ₹4,000 / month + AMC ₹15,000 · Line 2 printer ₹0 + ₹3,500 / month</p></div></li>
+              <li data-k="bill"><span class="dt">13/12/2026</span><span class="ic2"><svg class="i s"><use href="#i-rs"/></svg></span><div><b>Deal set</b><p>Software ₹10,000 / month · QR pack 50,000 = ₹4,000 / month · extra ₹0.10 · from 13/12/2026</p></div></li>
+              <li data-k="pkg"><span class="dt">13/12/2026</span><span class="ic2"><svg class="i s"><use href="#i-chk"/></svg></span><div><b>Approved on Starter · valid 13/12/2026 – 12/12/2027</b><p>Products 3 → 10. Reason: "7 products planned this year" · by supermaster · approval email sent</p></div></li>
+              <li data-k="pkg"><span class="dt">12/12/2026</span><span class="ic2 n"><svg class="i s"><use href="#i-clock"/></svg></span><div><b>Sign-up request</b><p>Rakesh Kumar asked for Growth</p></div></li>
+              <li class="empty-row" hidden style="display:block;text-align:center;color:var(--muted);padding:30px 0"><b>Nothing in this group yet</b></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>Kept</h5><p class="hlp">History is kept for as long as the company exists, even after the package ends.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A12. ADD ADJUSTMENT (page) ================= -->
+<section class="scr" id="a12">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a4">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Add adjustment</span></nav>
+    <div class="ph-r"><div><h1>Add adjustment</h1><p class="hlp" style="font-size:14px;margin-top:6px">A discount or an extra charge on this month's statement. Past statements never change.</p></div>
+      <div class="ph-a"><span class="rqn" style="font-size:12.5px;color:var(--muted)"><i class="rq">*</i> Required</span><button class="btn2" data-go="a4">Cancel</button><button class="btn" data-need="#adj-amt,#adj-why" data-go="a4" data-toast="Adjustment added to February 2027."><svg class="i s"><use href="#i-chk"/></svg>Save adjustment</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Adjustment</h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Statement</span><div class="in trg" style="background:var(--soft2)"><b>February 2027</b><span class="hlp">Open month</span></div></div>
+            <div class="ff"><span class="fl">Type <i class="rq">*</i></span><div class="seg"><button class="on">Discount (−)</button><button>Extra charge (+)</button></div></div>
+            <div class="ff"><span class="fl">Amount, before GST <i class="rq">*</i></span><div class="in"><span class="hlp">₹</span><input id="adj-amt" placeholder="e.g. 1,500"></div></div>
+            <div class="ff full"><span class="fl">Reason <i class="rq">*</i></span><div class="in"><input id="adj-why" placeholder="e.g. Line 2 down for 6 days in February"></div><span class="hlp" style="margin-top:6px">Printed on the statement the company sees.</span></div>
+          </div></div></section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>February 2027</h5>
+        <div class="sumr"><span>So far, before GST</span><b class="num">₹21,500</b></div>
+        <div class="sumr"><span>Adjustment</span><b class="num">—</b></div>
+        <p class="hlp" style="margin-top:10px">GST is worked out after the adjustment.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A13. CHANGE DEAL (page) ================= -->
+<section class="scr" id="a13">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a4">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Change deal</span></nav>
+    <div class="ph-r"><div><h1>Change deal</h1><p class="hlp" style="font-size:14px;margin-top:6px">New rates start on the date you pick. Months before it keep the old rates.</p></div>
+      <div class="ph-a"><span class="rqn" style="font-size:12.5px;color:var(--muted)"><i class="rq">*</i> Required</span><button class="btn2" data-go="a4">Cancel</button><button class="btn" data-need="#deal-why" data-go="a4" data-toast="Deal saved. New rates from 01/03/2027."><svg class="i s"><use href="#i-chk"/></svg>Save deal</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Rates</h3><p>Prices are agreed per company. PDF list prices are only hints.</p></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Software, per month <i class="rq">*</i></span><div class="in"><span class="hlp">₹</span><input value="10,000"></div><span class="hlp" style="margin-top:6px">Now ₹10,000</span></div>
+            <div class="ff"><span class="fl">QR codes <i class="rq">*</i></span><div class="seg" data-panels="qr"><button class="on" data-p="pack">Monthly pack + extra rate</button><button data-p="per">Per code only</button></div></div>
+            <div class="ff" data-panel="qr:pack"><span class="fl">Pack size (codes per month)</span><div class="in"><input value="50,000"></div></div>
+            <div class="ff" data-panel="qr:pack"><span class="fl">Pack price, per month</span><div class="in"><span class="hlp">₹</span><input value="4,000"></div></div>
+            <div class="ff" data-panel="qr:pack"><span class="fl">Extra code rate</span><div class="in"><span class="hlp">₹</span><input value="0.10"></div></div>
+            <div class="ff" data-panel="qr:per" hidden><span class="fl">Rate per code</span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 0.09"></div></div>
+          </div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>From when</h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">New rates start <i class="rq">*</i></span><div class="seg" data-panels="from"><button class="on" data-p="next">1st of next month</button><button data-p="date">Pick a date</button></div></div>
+            <div class="ff" data-panel="from:next"><span class="fl">Start date</span><div class="in trg" style="background:var(--soft2)"><b class="num">01/03/2027</b><span class="hlp">March statement</span></div></div>
+            <div class="ff" data-panel="from:date" hidden><span class="fl">Start date</span><div class="in trg"><input class="num" placeholder="DD/MM/YYYY" aria-label="Start date"><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div><span class="hlp" style="margin-top:6px">Today or later. Statements already made never change.</span></div>
+            <div class="ff full"><span class="fl">Reason <i class="rq">*</i></span><div class="in"><input id="deal-why" placeholder="e.g. Volume deal for 2027-28"></div></div>
+          </div></div></section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>What changes</h5>
+        <div class="sumr"><span>February 2027</span><b>Old rates</b></div>
+        <div class="sumr"><span>March 2027 on</span><b style="color:var(--int)">New rates</b></div>
+        <p class="hlp" style="margin-top:10px">The company sees the new rates in Settings → Billing. It is written to History.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A14. EDIT MACHINE (page) ================= -->
+<section class="scr" id="a14">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a6">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Line 1 printer</span></nav>
+    <div class="ph-r"><div><h1>Edit machine</h1><p class="hlp" style="font-size:14px;margin-top:6px">Line 1 printer · installed 13/12/2026. Price changes apply from the next statement.</p></div>
+      <div class="ph-a"><button class="btn2" data-go="a6">Cancel</button><button class="btn" data-go="a6" data-toast="Machine saved."><svg class="i s"><use href="#i-chk"/></svg>Save machine</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Machine</h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff full"><span class="fl">Name <i class="rq">*</i></span><div class="in"><input value="Line 1 printer"></div></div>
+            <div class="ff"><span class="fl">Type</span><div class="in trg" style="background:var(--soft2)"><b>Print station</b><span class="hlp">Locked</span></div></div>
+            <div class="ff"><span class="fl">Plant <i class="rq">*</i></span><div class="in trg"><span>Vapi plant</span><svg class="i s"><use href="#i-down"/></svg></div></div>
+            <div class="ff"><span class="fl">Serial no. <span class="opt">Optional</span></span><div class="in"><input class="mono" value="ATM-24-0117"></div></div>
+            <div class="ff"><span class="fl">Installed on</span><div class="in trg" style="background:var(--soft2)"><b class="num">13/12/2026</b><span class="hlp">Locked, already billed</span></div></div>
+          </div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Price and AMC</h3><p>Machine price was billed in December 2026 and cannot change here; use an adjustment if needed.</p></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Machine price, one time</span><div class="in trg" style="background:var(--soft2)"><b class="num">₹1,80,000</b><span class="hlp">Billed 12/2026</span></div></div>
+            <div class="ff"><span class="fl">Station software, per month</span><div class="in"><span class="hlp">₹</span><input value="4,000"></div></div>
+            <div class="ff"><span class="fl">AMC</span><div class="seg" data-panels="amc"><button class="on" data-p="y">Taken</button><button data-p="n">Not taken</button></div></div>
+            <div class="ff" data-panel="amc:y"><span class="fl">Amount, per year</span><div class="in"><span class="hlp">₹</span><input value="15,000"></div></div>
+            <div class="ff" data-panel="amc:y"><span class="fl">Next AMC due on</span><div class="in trg"><span class="num">13/12/2027</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div></div>
+          </div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Station key</h3><p>The station software signs in with this key. It is shown only once, when it is made.</p></div></div>
+          <div class="fs-b"><div class="mr" style="padding:0">
+            <div class="t"><b id="key-state">Key active</b><span id="key-sub">Made 13/12/2026 · ends …7Q2F · last used today, 11:42</span></div>
+            <button class="btn2 sm" data-modal="m-newkey"><svg class="i s"><use href="#i-refresh"/></svg>Make new key</button>
+            <button class="btn3 sm" id="btn-revoke" data-modal="m-revoke"><svg class="i s"><use href="#i-x"/></svg>Revoke key</button>
+          </div></div></section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>Station key</h5><p class="hlp">Make a new key when the PC is replaced. The old key stops at once; other machines keep working.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A15. EMAILS ================= -->
+<section class="scr" id="a15">
+  <header class="ph pad"><div class="ph-r"><div><span class="eb">Preview</span><h1>Emails the company gets</h1><p class="hlp" style="font-size:14px;margin-top:6px">Sent from info@ariontra.com to the company Admin.</p></div></div></header>
+  <div class="body pad">
+    <div class="seg" data-panels="mail" style="margin-bottom:16px"><button class="on" data-p="ok">Approved</button><button data-p="no">Not approved</button><button data-p="st">Monthly statement</button><button data-p="ex">Ending soon</button></div>
+    <div style="max-width:720px">
+      <div class="mail" data-panel="mail:ok"><div class="mh"><span>To <b>suresh@gangaayurveda.in</b></span><span>Subject <b>Your ARIONTRA account is ready</b></span></div>
+        <div class="mb"><p>Hello Suresh,</p><p>Ganga Ayurveda is approved on the <b>Growth</b> package, valid from 01/03/2027 to 29/02/2028.</p><p>Sign in with suresh@gangaayurveda.in. You can see your package any time in Settings → Your package.</p><p><a class="cta" href="#" data-toast="Opens the ARIONTRA sign-in page.">Sign in</a></p></div><div class="mf">ARIONTRA · WhatsApp +91 83208 06645</div></div>
+      <div class="mail" data-panel="mail:no" hidden><div class="mh"><span>To <b>suresh@gangaayurveda.in</b></span><span>Subject <b>Your ARIONTRA request was not approved</b></span></div>
+        <div class="mb"><p>Hello Suresh,</p><p>Thank you for signing up Ganga Ayurveda. We could not approve the request this time.</p><p><b>Reason:</b> We could not confirm the GSTIN. Please sign up again with the correct GSTIN.</p></div><div class="mf">ARIONTRA · WhatsApp +91 83208 06645</div></div>
+      <div class="mail" data-panel="mail:st" hidden><div class="mh"><span>To <b>rakesh@shivampharma.in</b></span><span>Subject <b>ARIONTRA statement · January 2027 · ₹26,338</b></span></div>
+        <div class="mb"><p>Hello Rakesh,</p><p>Your statement for January 2027 is ready.</p>
+          <table class="stl" style="max-width:420px"><tr><td>QR made</td><td class="money">58,200</td></tr><tr><td>Total before GST</td><td class="money">₹22,320</td></tr><tr><td>GST 18% (approx)</td><td class="money">₹4,018</td></tr><tr class="gr"><td>Total with GST (approx)</td><td class="money">₹26,338</td></tr><tr><td>Balance due today</td><td class="money">₹26,338</td></tr></table>
+          <p style="margin-top:12px">The PDF is attached. The GST invoice comes separately from Unique Techno Mech.</p></div><div class="mf">Sent on the 1st of every month. Only the company Admin gets it.</div></div>
+      <div class="mail" data-panel="mail:ex" hidden><div class="mh"><span>To <b>rakesh@shivampharma.in</b></span><span>Subject <b>Your ARIONTRA package ends on 12/12/2027</b></span></div>
+        <div class="mb"><p>Hello Rakesh,</p><p>Your Starter package ends on <b>12/12/2027</b>, in 30 days. After that you can still sign in and see your data, but new codes stop until it is renewed.</p><p>To renew, call or WhatsApp +91 83208 06645.</p></div><div class="mf">Sent 30, 7 and 1 day before the end date.</div></div>
     </div>
   </div>
 </section>
 
 </div></main>
 </div>
+
+<!-- ================= small confirms (allowed as popups) ================= -->
+<div class="mdl-bg" id="m-renew" hidden><div class="mdl" role="dialog" aria-modal="true" aria-labelledby="m-renew-t">
+  <h3 id="m-renew-t">Renew Shivam Pharma?</h3><p>Valid till changes from <b class="num">12/12/2027</b> to <b class="num" id="m-renew-to">12/12/2028</b>. Package, modules, limits and the deal stay the same. Written to History.</p>
+  <div class="acts"><button class="btn2" data-close>Cancel</button><button class="btn" data-close id="m-renew-ok"><svg class="i s"><use href="#i-chk"/></svg>Renew</button></div></div></div>
+<div class="mdl-bg" id="m-stop" hidden><div class="mdl" role="dialog" aria-modal="true" aria-labelledby="m-stop-t">
+  <h3 id="m-stop-t">Stop code generation?</h3><p>Shivam Pharma cannot make new codes until you resume. Sign-in, data and scans keep working; the company sees a red banner.</p>
+  <div class="ff"><span class="fl">Reason <i class="rq">*</i></span><div class="in"><input id="m-stop-why" placeholder="e.g. Payment overdue since January"></div></div>
+  <div class="acts"><button class="btn2" data-close>Cancel</button><button class="btn3" data-close data-need="#m-stop-why" id="m-stop-ok"><svg class="i s"><use href="#i-lock"/></svg>Stop codes</button></div></div></div>
+<div class="mdl-bg" id="m-newkey" hidden><div class="mdl" role="dialog" aria-modal="true" aria-labelledby="m-newkey-t">
+  <h3 id="m-newkey-t">New station key · Line 1 printer</h3><p>Copy it into the station software now. It is not shown again. The old key has stopped working.</p>
+  <div class="keybox">ATK-LIVE-7F3A-91C2-55DE-0B84-QM2X</div>
+  <div class="acts"><button class="btn2" data-toast="Key copied.">Copy key</button><button class="btn" data-close data-toast="New key saved. Old key stopped.">Done</button></div></div></div>
+<div class="mdl-bg" id="m-revoke" hidden><div class="mdl" role="dialog" aria-modal="true" aria-labelledby="m-revoke-t">
+  <h3 id="m-revoke-t">Revoke the key for Line 1 printer?</h3><p>This station stops working at once. Other machines keep working. You can make a new key later.</p>
+  <div class="acts"><button class="btn2" data-close>Cancel</button><button class="btn3" data-close id="m-revoke-ok">Revoke key</button></div></div></div>
 
 <script>
 const show = id => {
@@ -949,28 +1286,128 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('.pks').forEach(g => g.querySelectorAll('.pk').forEach(p => p.onclick = () => { g.querySelectorAll('.pk').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked','false'); }); p.classList.add('on'); p.setAttribute('aria-checked','true'); }));
 document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); }));
 
-// Steppers: − / + change the number; differs from the package = "Changed".
-document.querySelectorAll('.lim').forEach(l => {
-  const inp = l.querySelector('.stp input'); const f = l.querySelector('.f span'); if (!inp || !f) return;
-  const def = parseInt((f.textContent.match(/gives (\d+)/) || [])[1]); const tag = l.querySelector('.h > :last-child');
-  const sync = () => { const v = parseInt(inp.value) || 0; const ch = !isNaN(def) && v !== def; l.classList.toggle('ch', ch);
-    if (tag) { tag.className = ch ? 'chip c-wa' : 'hlp'; tag.textContent = ch ? 'Changed' : 'From package'; } };
-  const [minus, plus] = l.querySelectorAll('.stp button');
-  minus.onclick = () => { inp.value = Math.max(0, (parseInt(inp.value) || 0) - 1); sync(); };
-  plus.onclick = () => { inp.value = (parseInt(inp.value) || 0) + 1; sync(); };
-  inp.oninput = sync;
+// ---- v6 shared prototype behaviour ----
+const toast = m => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.innerHTML = '<i></i><span></span>'; t.lastChild.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 3200); };
+document.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); if (!b.disabled) toast(b.dataset.toast); }));
+const openM = id => { const m = document.getElementById(id); m.hidden = false; const f = m.querySelector('input,textarea,button.btn,button.btn3'); if (f) f.focus(); };
+document.querySelectorAll('[data-modal]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openM(b.dataset.modal); }));
+document.querySelectorAll('.mdl-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.mdl-bg').forEach(m => m.hidden = true); });
+// A button with data-need="css selector" stays disabled until every matching field has text.
+const needs = () => document.querySelectorAll('[data-need]').forEach(b => { b.disabled = ![...document.querySelectorAll(b.dataset.need)].every(i => i.value.trim()); });
+document.querySelectorAll('[data-need]').forEach(b => document.querySelectorAll(b.dataset.need).forEach(i => i.addEventListener('input', needs))); needs();
+// Edit cards: [data-edit] opens the card's .ed block; [data-cancel] / [data-save] close it. Save copies field values back into .vw facts.
+document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('.card').classList.add('editing'); }));
+document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('.card').classList.remove('editing'); }));
+document.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const c = b.closest('.card');
+  c.querySelectorAll('.ed [data-k]').forEach(i => { const v = c.querySelector(`.vw [data-v="${i.dataset.k}"]`); if (v) { const t = (i.matches('.seg') ? (i.querySelector('.on') || {}).textContent || '' : i.value || '').trim(); v.textContent = t || 'Not added'; v.classList.toggle('no', !t); } });
+  c.classList.remove('editing'); toast(b.dataset.save || 'Saved'); }));
+// Table filters: seg[data-filter="#tbody"] buttons with data-f; input[data-search="#tbody"].
+const runFilter = tb => { const body = document.querySelector(tb); const seg = document.querySelector(`[data-filter="${tb}"] button.on`); const f = seg ? seg.dataset.f || '' : '';
+  const s = document.querySelector(`[data-search="${tb}"]`); const q = s ? s.value.trim().toLowerCase() : ''; let n = 0;
+  body.querySelectorAll('tr:not(.empty-row), li[data-k]').forEach(r => { const ok = (!f || (r.dataset.k || '').split(' ').includes(f)) && (!q || r.textContent.toLowerCase().includes(q)); r.hidden = !ok; if (ok) n++; });
+  const em = body.querySelector('.empty-row'); if (em) em.hidden = n > 0;
+  const c = document.querySelector(`[data-count="${tb}"]`); if (c) c.textContent = n; };
+document.querySelectorAll('[data-filter]').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setTimeout(() => runFilter(g.dataset.filter)))));
+document.querySelectorAll('[data-search]').forEach(i => i.addEventListener('input', () => runFilter(i.dataset.search)));
+// Panels switched by a segmented control: seg[data-panels="name"] buttons with data-p; panels [data-panel="name:p"].
+document.querySelectorAll('[data-panels]').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll(`[data-panel^="${g.dataset.panels}:"]`).forEach(p => p.hidden = p.dataset.panel !== `${g.dataset.panels}:${b.dataset.p}`); })));
+
+// ---- v6 admin prototype: package, limits, modules, save bar ----
+const PK = { Starter: { Products: 3, SKUs: 10, Users: 5, Plants: 1 }, Growth: { Products: 10, SKUs: 50, Users: 15, Plants: 2 }, Enterprise: null };
+const MD = { // module: [Starter, Growth, Enterprise] defaults (MODULES-CATALOG.md)
+  'Duplicate detection': [0,1,1], 'Suspicious-scan flags': [0,1,1], 'Counterfeit cluster map': [0,1,1], 'Hindi and English scan page': [0,1,1], 'SMS verification': [0,0,1],
+  'Aggregation': [0,1,1], 'Track and trace': [0,1,1], 'Warranty': [1,1,1], 'Consumer warranty registration': [0,1,1],
+  'Loyalty and rewards': [0,1,1], 'Feedback and surveys': [0,1,1], 'Queries and campaigns': [0,0,1], 'Customer data platform': [0,0,1], 'Marketing automation': [0,0,1],
+  'Standard analytics': [0,1,1], 'Advanced analytics': [0,0,1], 'OEE analytics': [0,0,1], 'Custom reports': [0,0,1], 'Audit trail': [0,1,1] };
+const NEEDS = { 'Track and trace': ['Aggregation'], 'Consumer warranty registration': ['Warranty'], 'Marketing automation': ['Queries and campaigns', 'Customer data platform'], 'Advanced analytics': ['Standard analytics'] };
+const SHORT = { 'Track and trace': 'Track & trace', 'Hindi and English scan page': 'Hindi + English', 'Consumer warranty registration': 'Warranty registration' };
+const PI = { Starter: 0, Growth: 1, Enterprise: 2 };
+
+document.querySelectorAll('[data-pkform]').forEach(form => {
+  const pkName = () => (form.querySelector('.pks .pk.on h4') || {}).textContent || 'Starter';
+  const rows = () => [...form.querySelectorAll('.mods .mr')].filter(r => { const t = r.querySelector('.tg'); return t && MD[t.getAttribute('aria-label')] !== undefined; });
+  const row = name => rows().find(r => r.querySelector('.tg').getAttribute('aria-label') === name);
+  const isOn = r => r.querySelector('.tg').classList.contains('on');
+  const lims = () => [...form.querySelectorAll('.lim')];
+  const limName = l => l.querySelector('.h b').textContent.trim();
+  const limVal = l => parseInt((l.querySelector('.stp input').value || '').replace(/,/g, '')) || 0;
+  const defLim = l => { const p = PK[pkName()]; return p ? p[limName(l)] : NaN; };
+  const defMod = r => MD[r.querySelector('.tg').getAttribute('aria-label')][PI[pkName()]] === 1;
+  const snap = () => ({ pk: pkName(), lims: lims().map(limVal), mods: rows().map(isOn) });
+  let saved = snap();
+
+  const paintLim = l => { const v = limVal(l), d = defLim(l), ch = !isNaN(d) && v !== d; l.classList.toggle('ch', ch);
+    const tag = l.querySelector('.h > :last-child'); tag.className = ch ? 'chip c-wa' : 'hlp'; tag.textContent = ch ? 'Changed' : (isNaN(d) ? 'You set it' : 'From package');
+    const spans = l.querySelectorAll('.f span'); const g = [...spans].find(s => /gives|set by you/.test(s.textContent)) || (spans.length === 1 ? spans[0] : null);
+    if (g) g.textContent = isNaN(d) ? 'Enterprise: set by you' : `${pkName()} gives ${d}`;
+    const used = l.dataset.used; if (used !== undefined) { const u = +used; spans[0].textContent = `${u} used of ${v}` + (u >= v ? ' · full' : '');
+      const bar = l.querySelector('.bar'); if (bar) { const pc = v ? Math.min(100, Math.round(u / v * 100)) : 100; bar.querySelector('i').style.width = pc + '%'; bar.className = 'bar' + (pc >= 100 ? ' b' : pc >= 80 ? ' w' : ''); } } };
+  const paintMod = r => { const t = r.querySelector('.tg'), name = t.getAttribute('aria-label'), on = isOn(r), d = defMod(r), ch = on !== d, src = r.querySelector('.src');
+    r.classList.toggle('ch', ch); r.classList.toggle('off', !on); src.classList.toggle('ch', ch);
+    src.textContent = (ch ? 'Changed · ' : '') + `${pkName()}: ${d ? 'on' : 'off'}`;
+    const need = NEEDS[name]; if (need) { const ok = need.every(n => { const p = row(n); return p && isOn(p); }); t.disabled = !ok; t.classList.toggle('lk', !ok); } };
+  const setMod = (r, on) => { r.querySelector('.tg').classList.toggle('on', on); };
+  const changes = () => { const out = []; const pk = pkName(); const p = PK[pk];
+    lims().forEach(l => { const d = defLim(l), v = limVal(l); if (!isNaN(d) && v !== d) out.push(`${limName(l)} <s>${d}</s> → <b>${v}</b>`); });
+    const offBy = {}; rows().forEach(r => { const n = r.querySelector('.tg').getAttribute('aria-label'); if (isOn(r) !== defMod(r)) out.push(`${SHORT[n] || n} <s>${defMod(r) ? 'on' : 'off'}</s> → <b>${isOn(r) ? 'on' : 'off'}</b>`); });
+    return out; };
+  const unsaved = () => { const s = snap(); let n = s.pk !== saved.pk ? 1 : 0; s.lims.forEach((v, i) => n += v !== saved.lims[i]); s.mods.forEach((v, i) => n += v !== saved.mods[i]); return n; };
+  const count = () => { const c = form.querySelector('.mcount'); if (!c) return; const rs = rows(); const on = rs.filter(isOn).length; const ch = rs.filter(r => r.classList.contains('ch')).length; c.textContent = `${on} of ${rs.length} on` + (ch ? ` · ${ch} changed` : ''); };
+  const refresh = () => { lims().forEach(paintLim); rows().forEach(paintMod); count();
+    const ch = changes(); const list = form.querySelector('[data-changes]');
+    if (list) { list.innerHTML = ch.length ? ch.map(x => `<li><i></i>${x}</li>`).join('') : '<li style="color:var(--muted)">None. Same as the package.</li>';
+      const h = form.querySelector('[data-changes-h]'); if (h) h.textContent = ch.length ? `${ch.length} change${ch.length > 1 ? 's' : ''} from ${pkName()}` : `No changes from ${pkName()}`;
+      form.querySelectorAll('[data-pkname]').forEach(e => e.textContent = pkName());
+      const why = form.querySelector('[data-why]'), ap = form.querySelector('[data-approve]');
+      if (why) why.closest('.ff').hidden = !ch.length;
+      if (ap) ap.disabled = ch.length > 0 && !why.value.trim(); }
+    const bar = form.querySelector('.savebar'); if (bar) { const n = unsaved(); bar.hidden = !n; bar.querySelector('.msg').lastChild.textContent = `${n} unsaved change${n > 1 ? 's' : ''}`;
+      bar.querySelector('.btn').disabled = !bar.querySelector('input').value.trim(); } };
+
+  // package cards: reset limits and modules to the package
+  form.querySelectorAll('.pks .pk').forEach(p => p.addEventListener('click', () => setTimeout(() => { const d = PK[pkName()];
+    lims().forEach(l => { if (d) l.querySelector('.stp input').value = d[limName(l)]; }); rows().forEach(r => setMod(r, defMod(r))); refresh(); })));
+  lims().forEach(l => { const inp = l.querySelector('.stp input'); const [minus, plus] = l.querySelectorAll('.stp button');
+    minus.onclick = () => { inp.value = Math.max(0, limVal(l) - 1); refresh(); }; plus.onclick = () => { inp.value = limVal(l) + 1; refresh(); }; inp.oninput = refresh;
+    const undo = l.querySelector('.f a'); if (undo) undo.onclick = e => { e.preventDefault(); const d = defLim(l); if (!isNaN(d)) inp.value = d; refresh(); }; });
+  rows().forEach(r => { const t = r.querySelector('.tg'); t.onclick = () => { if (t.disabled) return; const name = t.getAttribute('aria-label'); const on = !isOn(r); setMod(r, on);
+    if (!on) Object.entries(NEEDS).forEach(([k, v]) => { if (v.includes(name)) { const c = row(k); if (c && isOn(c)) { setMod(c, false); toast(`${SHORT[k] || k} needs ${name}, so it was turned off too.`); } } });
+    refresh(); }; });
+  form.querySelectorAll('[data-reset]').forEach(reset => reset.onclick = e => { e.preventDefault(); const d = PK[pkName()]; lims().forEach(l => { if (d) l.querySelector('.stp input').value = d[limName(l)]; }); rows().forEach(r => setMod(r, defMod(r))); refresh(); });
+  const more = form.querySelector('[data-showall]'); if (more) more.onclick = e => { e.preventDefault(); const box = form.querySelector('.mods-more'); box.hidden = !box.hidden; more.textContent = box.hidden ? `Show all ${rows().length}` : 'Show fewer'; };
+  const why = form.querySelector('[data-why]'); if (why) why.oninput = refresh;
+  const bar = form.querySelector('.savebar');
+  if (bar) { bar.querySelector('input').oninput = refresh;
+    bar.querySelector('.btn2').onclick = () => { const pk = form.querySelector(`.pks .pk h4`); form.querySelectorAll('.pks .pk').forEach(p => { const on = p.querySelector('h4').textContent === saved.pk; p.classList.toggle('on', on); p.setAttribute('aria-checked', on); });
+      lims().forEach((l, i) => l.querySelector('.stp input').value = saved.lims[i]); rows().forEach((r, i) => setMod(r, saved.mods[i])); bar.querySelector('input').value = ''; refresh(); toast('Changes discarded.'); };
+    bar.querySelector('.btn').onclick = () => { saved = snap(); bar.querySelector('input').value = ''; refresh(); toast('Saved. Modules change now; a new software price starts on the 1st of next month.'); }; }
+  const ap = form.querySelector('[data-approve]'); if (ap) ap.addEventListener('click', () => { toast(`Ganga Ayurveda approved on ${pkName()}. Email sent to Suresh.`); show('a0'); });
+  refresh();
 });
-// Module totals + live "Changed" against the package default shown in .src.
-const count = card => { const rows = [...card.querySelectorAll('.mr')].filter(r => !r.querySelector('.tg.lk.on'));
-  const on = rows.filter(r => r.querySelector('.tg.on')).length; const ch = card.querySelectorAll('.mr.ch').length;
-  const c = card.querySelector('.mcount'); const tot = c && c.dataset.total ? +c.dataset.total : rows.length; const on2 = on + (c && c.dataset.extraOn ? +c.dataset.extraOn : 0); if (c) c.textContent = `${on2} of ${tot} on` + (ch ? ` · ${ch} changed` : ''); };
-document.querySelectorAll('.mods').forEach(m => { const card = m.closest('.card');
-  m.querySelectorAll('.mr').forEach(r => { const t = r.querySelector('.tg:not(.lk)'); const src = r.querySelector('.src'); if (!t || !src) return;
-    const pk = (src.textContent.match(/(Starter|Growth|Enterprise): (on|off)/) || []); const base = src.textContent;
-    t.onclick = () => { t.classList.toggle('on'); if (pk[2]) { const ch = t.classList.contains('on') !== (pk[2] === 'on');
-      r.classList.toggle('ch', ch); src.classList.toggle('ch', ch); src.textContent = ch ? `Changed · ${pk[1]}: ${pk[2]}` : `${pk[1]}: ${pk[2]}`; }
-      r.classList.toggle('off', !t.classList.contains('on')); count(card); }; });
-  count(card); });
+
+// Renew + stop codes (Package & limits rail)
+const RENEW = { '+3 months': '12/03/2028', '+6 months': '12/06/2028', '+1 year': '12/12/2028' };
+const rn = document.getElementById('renew-btn'), rseg = document.getElementById('renew-seg'), rcus = document.getElementById('renew-custom');
+const renewTo = () => { const b = rseg.querySelector('.on').textContent; return b === 'Custom' ? (rcus.querySelector('input').value.trim() || '') : RENEW[b]; };
+const paintRenew = () => { const c = rseg.querySelector('.on').textContent === 'Custom'; rcus.hidden = !c; const d = renewTo(); rn.disabled = !d; rn.lastChild.textContent = d ? `Renew to ${d}` : 'Renew'; };
+rseg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setTimeout(paintRenew))); rcus.querySelector('input').oninput = paintRenew; paintRenew();
+rn.onclick = () => { document.getElementById('m-renew-to').textContent = renewTo(); openM('m-renew'); };
+document.getElementById('m-renew-ok').addEventListener('click', () => { const d = renewTo(); document.querySelectorAll('.vtill').forEach(e => e.textContent = d); toast(`Renewed. Valid till ${d}. Written to History.`); });
+const stopBtn = document.getElementById('stop-btn');
+stopBtn.onclick = () => { if (stopBtn.dataset.stopped) { delete stopBtn.dataset.stopped; stopBtn.className = 'btn3 wide'; stopBtn.lastChild.textContent = 'Stop code generation'; document.querySelectorAll('.cstop').forEach(c => c.hidden = true); toast('Code generation resumed.'); } else openM('m-stop'); };
+document.getElementById('m-stop-ok').addEventListener('click', () => { stopBtn.dataset.stopped = 1; stopBtn.className = 'btn2 wide'; stopBtn.lastChild.textContent = 'Resume code generation'; document.querySelectorAll('.cstop').forEach(c => c.hidden = false); document.getElementById('m-stop-why').value = ''; needs(); toast('Code generation stopped. The company sees a red banner.'); });
+
+// Statements: Open shows that month
+document.querySelectorAll('[data-st]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.querySelectorAll('[data-stp]').forEach(p => p.hidden = p.dataset.stp !== a.dataset.st);
+  document.querySelectorAll('[data-st]').forEach(x => x.textContent = x === a ? 'Showing' : 'Open'); }));
+// Station key
+document.getElementById('m-revoke-ok').addEventListener('click', () => { document.getElementById('key-state').textContent = 'Key revoked'; document.getElementById('key-sub').textContent = 'Revoked today. This station cannot sign in until you make a new key.'; document.getElementById('btn-revoke').hidden = true; toast('Key revoked.'); });
+document.querySelector('#m-newkey .btn').addEventListener('click', () => { document.getElementById('key-state').textContent = 'Key active'; document.getElementById('key-sub').textContent = 'Made today · ends …QM2X · not used yet'; document.getElementById('btn-revoke').hidden = false; });
+// Open a card's edit state from elsewhere (rail "Add" link)
+document.querySelectorAll('[data-editcard]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const c = document.getElementById(a.dataset.editcard); c.classList.add('editing'); c.scrollIntoView({ block: 'center' }); }));
 </script>
 </body>
 </html>

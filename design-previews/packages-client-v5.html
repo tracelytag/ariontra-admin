@@ -307,7 +307,7 @@ td.money,th.money{text-align:right}
 .lg-steps span b{width:18px;height:18px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:11px}
 .lg-steps span.dn{color:var(--ok);background:var(--okb)}
 .lg-steps span.on{color:#fff;background:var(--navy)}.lg-steps span.on b{color:var(--navy)}
-.lg-art{border-radius:24px;background:linear-gradient(180deg,#F2F9F8,#E6F4F3);display:flex;flex-direction:column;justify-content:flex-end;padding:40px;color:var(--navy)}
+.lg-art{border-radius:24px;background:#EEF6F5;display:flex;flex-direction:column;justify-content:flex-end;padding:40px;color:var(--navy)}
 .lg-art h2{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:650;max-width:16ch}
 .lg-art p{margin:12px 0 0;color:var(--body);max-width:40ch;line-height:1.55}
 .lg-art ul{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
@@ -328,6 +328,44 @@ td.money,th.money{text-align:right}
 .steps3 li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;flex:none}
 .steps3 .y{background:var(--okb);color:var(--ok)}.steps3 .w{background:var(--wab);color:var(--wa)}.steps3 .n{background:#EEF2F8;color:#A3ABB8}
 
+.tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;border-radius:50%;background:#EEF2F8;color:var(--muted);font-size:10.5px;font-weight:700;font-style:normal;cursor:help;vertical-align:1px}
+.tip:hover,.tip:focus{background:var(--tint);color:var(--int)}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:260px;padding:9px 11px;border-radius:9px;background:var(--navy);color:#fff;font-size:12px;font-weight:500;line-height:1.45;text-align:left;box-shadow:0 8px 20px -6px rgba(7,26,56,.4);opacity:0;pointer-events:none;transition:opacity .12s;z-index:30}
+.tip:hover::after,.tip:focus::after{opacity:1}
+/* ---- v6: working prototype (modals, toast, edit cards, filters) ---- */
+.btn[disabled],.btn3[disabled],.btn2[disabled],.lg-btn[disabled]{opacity:.45;cursor:not-allowed}
+.hide,[hidden]{display:none!important}
+.mdl-bg{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(7,26,56,.42)}
+.mdl{width:460px;max-width:calc(100vw - 40px);background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 60px -20px rgba(7,26,56,.5)}
+.mdl h3{margin:0 0 6px;font-size:17px;color:var(--navy)}
+.mdl p{margin:0 0 12px;color:var(--body);font-size:13.5px;line-height:1.5}
+.mdl .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.toast{position:fixed;right:24px;bottom:24px;z-index:90;display:flex;gap:10px;align-items:center;max-width:420px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:500;line-height:1.4;box-shadow:0 12px 30px -10px rgba(7,26,56,.5)}
+.toast i{width:8px;height:8px;border-radius:50%;background:#3FD09A;flex:none}
+.keybox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;padding:12px 14px;border:1px dashed var(--fld);background:var(--soft2);border-radius:10px;word-break:break-all;color:var(--navy)}
+.card.editing{border-color:var(--int);box-shadow:0 0 0 3px var(--tint)}
+.card .ed{display:none}.card.editing .ed{display:block}.card.editing .vw,.card.editing [data-edit]{display:none}
+.card .edchip{display:none;margin-left:auto}.card.editing .edchip{display:inline-flex}
+.ed-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.empty-row td{height:120px;text-align:center;color:var(--muted)}
+.empty-row b{display:block;color:var(--navy);font-size:14px;margin-bottom:4px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:110px 28px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line2)}
+.tl li:first-child{border-top:0}
+.tl .dt{font-size:12.5px;color:var(--muted);padding-top:3px;font-variant-numeric:tabular-nums}
+.tl .ic2{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--int)}
+.tl .ic2.w{background:var(--wab);color:var(--wa)}.tl .ic2.n{background:#EEF2F8;color:#3E4A62}
+.tl b{color:var(--navy);font-weight:600;font-size:13.5px}
+.tl p{margin:3px 0 0;font-size:12.5px;color:var(--body);line-height:1.45}
+.mail{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.mail .mh{padding:14px 18px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--muted);display:grid;gap:4px}
+.mail .mh b{color:var(--navy);font-weight:600}
+.mail .mb{padding:22px 24px;font-size:14px;line-height:1.6;color:var(--ink)}
+.mail .mb p{margin:0 0 12px}
+.mail .mb .cta{display:inline-flex;height:40px;align-items:center;padding:0 18px;border-radius:10px;background:var(--int);color:#fff;font-weight:600;text-decoration:none}
+.mail .mf{padding:12px 24px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted)}
+td.num,td.r a{white-space:nowrap}
+.err{display:block;color:var(--bad);font-size:12.5px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -378,11 +416,15 @@ td.money,th.money{text-align:right}
   <b>Client</b>
   <button data-s="b1" aria-pressed="true">1. Sign-up: package</button>
   <button data-s="b2" aria-pressed="false">2. Request sent</button>
-  <button data-s="b3" aria-pressed="false">3. Dashboard + banners</button>
-  <button data-s="b4" aria-pressed="false">4. Limit full</button>
-  <button data-s="b5" aria-pressed="false">5. Add user: rights</button>
-  <button data-s="b6" aria-pressed="false">6. Your package</button>
-  <button data-s="b7" aria-pressed="false">7. Billing</button>
+  <button data-s="b11" aria-pressed="false">3. Sign-in blocked</button>
+  <button data-s="b3" aria-pressed="false">4. Dashboard + banners</button>
+  <button data-s="b9" aria-pressed="false">5. Users</button>
+  <button data-s="b5" aria-pressed="false">6. Add user: rights</button>
+  <button data-s="b4" aria-pressed="false">7. Limit full</button>
+  <button data-s="b10" aria-pressed="false">8. Generate codes</button>
+  <button data-s="b8" aria-pressed="false">9. Settings: General</button>
+  <button data-s="b6" aria-pressed="false">10. Your package</button>
+  <button data-s="b7" aria-pressed="false">11. Billing</button>
 </div>
 
 <!-- ================= B1. SIGN-UP: CHOOSE PACKAGE (login page look) ================= -->
@@ -400,7 +442,7 @@ td.money,th.money{text-align:right}
     </div>
     <p class="hlp" style="margin-top:12px;text-align:center">Not sure? Choose any. Our team calls you and helps you choose.</p>
     <button class="lg-btn" data-go="b2">Send request</button>
-    <p class="hlp" style="text-align:center;margin-top:14px"><a href="#">Back to company details</a></p>
+    <p class="hlp" style="text-align:center;margin-top:14px"><a href="#" data-toast="Goes back to step 2, Company details (unchanged).">Back to company details</a></p>
   </div></div>
   <div class="lg-art">
     <h2>From your packing line to your customer's phone.</h2>
@@ -430,30 +472,47 @@ td.money,th.money{text-align:right}
 </div></div>
 </section>
 
-<!-- ================= client app frame (B3–B7) ================= -->
+<!-- ================= B11. SIGN-IN BLOCKED ================= -->
+<section class="scr" id="b11">
+<div class="lg-wrap"><div class="lg-box">
+  <div class="lg-side"><div class="lg-col" style="max-width:440px">
+    <img class="logo" src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA">
+    <h1 class="lg-t">Sign in</h1>
+    <div class="seg" data-panels="blk" style="margin:18px auto 0;width:max-content"><button class="on" data-p="wait">Waiting for approval</button><button data-p="rej">Not approved</button></div>
+    <div class="note n-wa" data-panel="blk:wait" style="margin-top:18px"><svg class="i s"><use href="#i-clock"/></svg><span><b>Your company request is under review.</b> We will email you when it is approved. Usually within 1 working day.</span></div>
+    <div class="note n-bad" data-panel="blk:rej" hidden style="margin-top:18px;background:#FEF0EE;color:var(--bad)"><svg class="i s"><use href="#i-x"/></svg><span><b>Your company request was not approved.</b> The reason is in the email we sent you. Questions? WhatsApp +91 83208 06645.</span></div>
+    <div class="ff" style="margin-top:18px"><span class="fl">Username or email</span><div class="in"><input value="suresh@gangaayurveda.in"></div></div>
+    <div class="ff" style="margin-top:12px"><span class="fl">Password</span><div class="in"><input type="password" value="password"></div></div>
+    <button class="lg-btn" data-toast="Same message again. No OTP is sent until the company is approved.">Sign in</button>
+  </div></div>
+  <div class="lg-art"><h2>Almost there.</h2><p>ARIONTRA confirms your package and price, then your account opens.</p></div>
+</div></div>
+</section>
+
+<!-- ================= client app frame (B3–B11) ================= -->
 <div class="app" id="capp" hidden>
 <aside class="sb">
   <div class="sb-top"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
   <div class="ws"><span class="wi">SP</span><span><small>Company</small><b>Shivam Pharma</b></span></div>
   <nav class="nav" aria-label="Main">
-    <div class="list"><a class="ni" href="#" data-n="b3"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a></div>
+    <div class="list"><a class="ni" href="#" data-n="b3" data-go="b3"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a></div>
     <div class="list"><span class="gl">Master data</span>
-      <a class="ni" href="#"><svg class="i"><use href="#i-box"/></svg>Products</a>
-      <a class="ni" href="#" data-n="b5"><svg class="i"><use href="#i-usr"/></svg>Users</a>
-      <a class="ni" href="#" data-n="b4"><svg class="i"><use href="#i-pin"/></svg>Locations</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-brf"/></svg>Marketed by</a>
+      <a class="ni" href="#" data-toast="Products: not part of this preview."><svg class="i"><use href="#i-box"/></svg>Products</a>
+      <a class="ni" href="#" data-n="b5 b9" data-go="b9"><svg class="i"><use href="#i-usr"/></svg>Users</a>
+      <a class="ni" href="#" data-n="b4" data-go="b4"><svg class="i"><use href="#i-pin"/></svg>Locations</a>
+      <a class="ni" href="#" data-toast="Marketed by: not part of this preview."><svg class="i"><use href="#i-brf"/></svg>Marketed by</a>
     </div>
     <div class="list"><span class="gl">Production</span>
-      <a class="ni" href="#"><svg class="i"><use href="#i-lay"/></svg>Batches</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-shield"/></svg>Warranty</a>
+      <a class="ni" href="#" data-toast="Batches: not part of this preview."><svg class="i"><use href="#i-lay"/></svg>Batches</a>
+      <a class="ni" href="#" data-n="b10" data-go="b10"><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
+      <a class="ni" href="#" data-toast="Customer scan: not part of this preview."><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
+      <a class="ni" href="#" data-toast="Reports: not part of this preview."><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+      <a class="ni" href="#" data-toast="Warranty: not part of this preview."><svg class="i"><use href="#i-shield"/></svg>Warranty</a>
     </div>
     <div class="list"><span class="gl">Account</span>
-      <a class="ni" href="#"><svg class="i"><use href="#i-user"/></svg>Profile</a>
-      <a class="ni" href="#" data-n="b6 b7"><svg class="i"><use href="#i-cog"/></svg>Settings</a>
-      <a class="ni" href="#"><svg class="i"><use href="#i-help"/></svg>Support</a>
+      <a class="ni" href="#" data-toast="Profile: not part of this preview."><svg class="i"><use href="#i-user"/></svg>Profile</a>
+      <a class="ni" href="#" data-n="b6 b7 b8" data-go="b6"><svg class="i"><use href="#i-cog"/></svg>Settings</a>
+      <a class="ni" href="#" data-toast="Support: not part of this preview."><svg class="i"><use href="#i-help"/></svg>Support</a>
     </div>
   </nav>
   <div class="me"><span class="av">RK</span><div><b>Rakesh Kumar</b><span>Admin · Shivam Pharma</span></div></div>
@@ -476,8 +535,8 @@ td.money,th.money{text-align:right}
   </header>
   <div class="body pad" style="padding-top:8px;display:grid;gap:12px">
     <h3 style="margin:0;font-size:13px;color:var(--muted);font-weight:600">Other banners the company can see (one at a time, most serious first)</h3>
-    <div class="banner b-bad"><svg class="i"><use href="#i-lock"/></svg><span><b>New code generation is stopped.</b> Please contact ARIONTRA. You can still sign in and see all your data.</span><span class="sp"></span><a href="#">Contact</a></div>
-    <div class="banner b-bad"><svg class="i"><use href="#i-cal"/></svg><span><b>Your package ended on 12/12/2027.</b> You can sign in and see your data, but cannot make new codes until it is renewed.</span><span class="sp"></span><a href="#">Contact ARIONTRA</a></div>
+    <div class="banner b-bad"><svg class="i"><use href="#i-lock"/></svg><span><b>New code generation is stopped.</b> Please contact ARIONTRA. You can still sign in and see all your data.</span><span class="sp"></span><a href="#" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact</a></div>
+    <div class="banner b-bad"><svg class="i"><use href="#i-cal"/></svg><span><b>Your package ended on 12/12/2027.</b> You can sign in and see your data, but cannot make new codes until it is renewed.</span><span class="sp"></span><a href="#" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact ARIONTRA</a></div>
     <div class="banner b-wa"><svg class="i"><use href="#i-cal"/></svg><span><b>Your package ends on 12/12/2027 (in 26 days).</b> Renew to keep making codes.</span><span class="sp"></span><a href="#" data-go="b6">Your package</a></div>
     <p class="hlp">Ending-soon banner starts 30 days before; emails go at 30, 7 and 1 day. Only the company Admin can close a banner, and only for that day.</p>
   </div>
@@ -494,7 +553,7 @@ td.money,th.money{text-align:right}
   <div class="body pad" style="padding-top:8px">
     <div class="tw"><table>
       <thead><tr><th>Location</th><th>Address</th><th>Users</th><th></th></tr></thead>
-      <tbody><tr><td><div class="nm"><span class="ini">VP</span><div><b>Vapi plant</b><span>Plant</span></div></div></td><td>Plot 214, GIDC Phase 2, Vapi</td><td class="num">4</td><td class="r"><a href="#">Edit</a></td></tr></tbody>
+      <tbody><tr><td><div class="nm"><span class="ini">VP</span><div><b>Vapi plant</b><span>Plant</span></div></div></td><td>Plot 214, GIDC Phase 2, Vapi</td><td class="num">4</td><td class="r"><a href="#" data-toast="Opens the existing Edit location page.">Edit</a></td></tr></tbody>
     </table></div>
   </div>
 </section>
@@ -502,9 +561,9 @@ td.money,th.money{text-align:right}
 <!-- B5. ADD USER: RIGHTS -->
 <section class="scr" id="b5">
   <header class="ph pad">
-    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#">Users</a><svg class="i"><use href="#i-chev"/></svg><span>Add user</span></nav>
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="b9">Users</a><svg class="i"><use href="#i-chev"/></svg><span>Add user</span></nav>
     <div class="ph-r"><div><h1>Add user</h1><p class="hlp" style="font-size:14px;margin-top:6px">This will be user 5 of 5 allowed by your package.</p></div>
-      <div class="ph-a"><button class="btn2">Cancel</button><button class="btn"><svg class="i s"><use href="#i-chk"/></svg>Save user</button></div></div>
+      <div class="ph-a"><button class="btn2" data-go="b9">Cancel</button><button class="btn" data-go="b9" data-toast="Pooja Mehta added. 5 of 5 users used."><svg class="i s"><use href="#i-chk"/></svg>Save user</button></div></div>
   </header>
   <div class="body pad">
     <div class="flay">
@@ -516,7 +575,7 @@ td.money,th.money{text-align:right}
             <div class="ff"><span class="fl">Role <i class="rq">*</i></span><div class="seg"><button>Admin</button><button class="on">Manager</button><button>Operator</button></div></div>
             <div class="ff"><span class="fl">Location</span><div class="in trg"><span>Vapi plant</span><svg class="i s"><use href="#i-down"/></svg></div></div>
           </div></div></section>
-        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>What Pooja can see</h3><p>Only modules in your package are listed. Started from the Manager preset.</p></div><button class="lnk" style="font-size:12.5px">Select all</button></div>
+        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>What Pooja can see</h3><p>Only modules in your package are listed. Started from the Manager preset.</p></div><button class="lnk" style="font-size:12.5px" id="selall">Select all</button></div>
           <div class="fs-b"><div class="cbx">
             <span class="cb on"><i></i>Dashboard</span><span class="cb on"><i></i>Products</span>
             <span class="cb on"><i></i>Batches</span><span class="cb on"><i></i>Generate codes</span>
@@ -536,7 +595,7 @@ td.money,th.money{text-align:right}
 <section class="scr" id="b6">
   <header class="ph pad"><nav class="bc"><span>Account</span><svg class="i"><use href="#i-chev"/></svg><span>Settings</span></nav>
     <div class="ph-r"><div><h1>Settings</h1></div></div>
-    <nav class="tabs"><a href="#">General</a><a href="#" class="on">Your package</a><a href="#" data-go="b7">Billing</a></nav></header>
+    <nav class="tabs"><a href="#" data-go="b8">General</a><a href="#" class="on">Your package</a><a href="#" data-go="b7">Billing</a></nav></header>
   <div class="body pad">
     <div class="flay">
       <div class="fcol">
@@ -551,16 +610,11 @@ td.money,th.money{text-align:right}
             <tr><td><b style="color:var(--navy)">Users</b></td><td class="num">4 of 5</td><td><div class="bar w"><i style="width:80%"></i></div></td></tr>
             <tr><td><b style="color:var(--navy)">Plants</b></td><td class="num">1 of 1</td><td><div class="bar b"><i style="width:100%"></i></div></td></tr>
           </tbody></table></div></section>
+      <section class="card"><div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Hover the i for what each one does.</p></div></div><div class="fs-b"><div class="grid2" style="align-items:start"><div><div class="hlp" style="font-weight:600;margin-bottom:8px">In your package</div><ul class="chk"><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span><span>Codes, batches, consumer scan<span class="tip" tabindex="0" data-tip="Product codes (QR, GS1 DataMatrix), batches and the page customers see when they scan." aria-label="Product codes (QR, GS1 DataMatrix), batches and the page customers see when they scan.">i</span></span></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span><span>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking." aria-label="Warranty starts per unit, warranty period per product, expiry tracking.">i</span></span></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span><span>Dashboard, reports, export<span class="tip" tabindex="0" data-tip="Basic dashboard and reports, Excel / CSV export." aria-label="Basic dashboard and reports, Excel / CSV export.">i</span></span></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span><span>Users and rights<span class="tip" tabindex="0" data-tip="Add users and choose what each one can see." aria-label="Add users and choose what each one can see.">i</span></span></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span><span>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows &quot;Scanned before&quot; on the scan page." aria-label="Flags a code that was scanned before. Shows &quot;Scanned before&quot; on the scan page.">i</span></span><span class="pill" style="margin-left:auto">Extra</span></li></ul></div><div><div class="hlp" style="font-weight:600;margin-bottom:8px">Not in your package</div><ul class="chk"><li><span class="b n"><svg class="i"><use href="#i-lock"/></svg></span><span style="color:var(--muted)">Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC; adds Mapping code and Summary." aria-label="Links unit → carton → pallet with SSCC; adds Mapping code and Summary.">i</span></span></li><li><span class="b n"><svg class="i"><use href="#i-lock"/></svg></span><span style="color:var(--muted)">Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch." aria-label="Movement history of every code and batch.">i</span></span></li><li><span class="b n"><svg class="i"><use href="#i-lock"/></svg></span><span style="color:var(--muted)">Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></span></li><li><span class="b n"><svg class="i"><use href="#i-lock"/></svg></span><span style="color:var(--muted)">Standard analytics<span class="tip" tabindex="0" data-tip="Trends by product, batch and time." aria-label="Trends by product, batch and time.">i</span></span></li><li><span class="b n"><svg class="i"><use href="#i-lock"/></svg></span><span style="color:var(--muted)">Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when." aria-label="Who did what and when.">i</span></span></li><li><span class="hlp">and 12 more in Growth and Enterprise</span></li></ul></div></div></div></section>
       </div>
       <aside class="rail">
-        <div class="card rc"><h5>Included</h5><ul class="chk">
-          <li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Codes, batches, consumer scan</li>
-          <li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Warranty</li>
-          <li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Dashboard, reports, export</li>
-          <li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Duplicate detection <span class="pill" style="margin-left:auto">Extra</span></li>
-        </ul></div>
         <div class="card rc"><h5>Contract</h5><div class="sumr"><span>GS1 consulting</span><b>Basic</b></div><div class="sumr"><span>Data retention</span><b>5 years</b></div></div>
-        <div class="card rc"><h5>Need more?</h5><p class="hlp" style="margin-bottom:12px">Growth adds aggregation, track &amp; trace, loyalty and more.</p><button class="btn2 wide">Contact ARIONTRA</button></div>
+        <div class="card rc"><h5>Need more?</h5><p class="hlp" style="margin-bottom:12px">Growth adds aggregation, track &amp; trace, loyalty and more.</p><button class="btn2 wide" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact ARIONTRA</button></div>
       </aside>
     </div>
   </div>
@@ -570,7 +624,7 @@ td.money,th.money{text-align:right}
 <section class="scr" id="b7">
   <header class="ph pad"><nav class="bc"><span>Account</span><svg class="i"><use href="#i-chev"/></svg><span>Settings</span></nav>
     <div class="ph-r"><div><h1>Settings</h1></div></div>
-    <nav class="tabs"><a href="#">General</a><a href="#" data-go="b6">Your package</a><a href="#" class="on">Billing</a></nav></header>
+    <nav class="tabs"><a href="#" data-go="b8">General</a><a href="#" data-go="b6">Your package</a><a href="#" class="on">Billing</a></nav></header>
   <div class="body pad">
     <div class="flay">
       <div class="fcol">
@@ -590,8 +644,8 @@ td.money,th.money{text-align:right}
           <div class="tw" style="border:0;border-radius:0"><table>
             <thead><tr><th>Month</th><th class="money">QR made</th><th class="money">With GST (approx)</th><th></th></tr></thead>
             <tbody>
-              <tr><td><b style="color:var(--navy)">January 2027</b></td><td class="money">58,200</td><td class="money">₹26,338</td><td class="r"><a href="#"><svg class="i s" style="vertical-align:-3px"><use href="#i-dl"/></svg> PDF</a></td></tr>
-              <tr><td class="nw"><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,37,770</td><td class="r"><a href="#"><svg class="i s" style="vertical-align:-3px"><use href="#i-dl"/></svg> PDF</a></td></tr>
+              <tr><td><b style="color:var(--navy)">January 2027</b></td><td class="money">58,200</td><td class="money">₹26,338</td><td class="r"><a href="#" data-toast="Statement PDF downloaded."><svg class="i s" style="vertical-align:-3px"><use href="#i-dl"/></svg> PDF</a></td></tr>
+              <tr><td class="nw"><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,37,770</td><td class="r"><a href="#" data-toast="Statement PDF downloaded."><svg class="i s" style="vertical-align:-3px"><use href="#i-dl"/></svg> PDF</a></td></tr>
             </tbody></table></div></section>
         <section class="card"><div class="fs-h"><div class="fs-t"><h3>Your machines</h3></div></div>
           <div class="tw" style="border:0;border-radius:0"><table>
@@ -617,6 +671,78 @@ td.money,th.money{text-align:right}
   </div>
 </section>
 
+<!-- B9. USERS LIST -->
+<section class="scr" id="b9">
+  <header class="ph pad" style="position:static;box-shadow:none">
+    <div class="hero"><div class="ph-r" style="align-items:flex-start"><div><span class="eb">Master data</span><h1>Users</h1><p>Everyone who can sign in for Shivam Pharma.</p></div>
+      <div class="ph-a"><button class="btn" data-go="b5"><svg class="i s"><use href="#i-plus"/></svg>Add user</button></div></div>
+      <div class="banner b-in" style="margin-top:16px"><svg class="i"><use href="#i-usr"/></svg><span><b>4 of 5 users used.</b> You can add 1 more. Admin, managers and operators all count.</span><span class="sp"></span><a href="#" data-go="b6">Your package</a></div>
+    </div>
+  </header>
+  <div class="body pad" style="padding-top:8px;display:grid;gap:12px">
+    <div class="ph-r" style="align-items:center"><label class="in" style="width:300px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"/></svg><input placeholder="Search name or email" aria-label="Search users" data-search="#ulist"></label><span class="hlp"><b data-count="#ulist" style="color:var(--navy)">4</b> users</span></div>
+    <div class="tw"><table>
+      <thead><tr><th>User</th><th>Role</th><th>Location</th><th>Sees billing</th><th></th></tr></thead>
+      <tbody id="ulist">
+        <tr><td><div class="nm"><span class="ini">RK</span><div><b>Rakesh Kumar</b><span>rakesh@shivampharma.in</span></div></div></td><td><span class="chip c-in">Admin</span></td><td>All</td><td>Always</td><td class="r"><span class="hlp">You</span></td></tr>
+        <tr><td><div class="nm"><span class="ini">AS</span><div><b>Amit Shah</b><span>amit@shivampharma.in</span></div></div></td><td><span class="chip c-ne">Manager</span></td><td>Vapi plant</td><td>Yes</td><td class="r"><a href="#" data-toast="Opens the existing Edit user page.">Edit</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">SP</span><div><b>Sunil Patil</b><span>sunil@shivampharma.in</span></div></div></td><td><span class="chip c-ne">Operator</span></td><td>Vapi plant</td><td>No</td><td class="r"><a href="#" data-toast="Opens the existing Edit user page.">Edit</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">KD</span><div><b>Kavita Desai</b><span>kavita@shivampharma.in</span></div></div></td><td><span class="chip c-ne">Operator</span></td><td>Vapi plant</td><td>No</td><td class="r"><a href="#" data-toast="Opens the existing Edit user page.">Edit</a></td></tr>
+        <tr class="empty-row" hidden><td colspan="5"><b>No users match</b>Try another name or email.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="hlp">When all 5 are used, Add user turns grey with the same message as Locations (screen 7). Nobody is removed or blocked.</p>
+  </div>
+</section>
+
+<!-- B10. GENERATE CODES: STATES -->
+<section class="scr" id="b10">
+  <header class="ph pad"><nav class="bc"><span>Production</span><svg class="i"><use href="#i-chev"/></svg><span>Generate codes</span></nav>
+    <div class="ph-r"><div><h1>Generate codes</h1><p class="hlp" style="font-size:14px;margin-top:6px">How the page looks in each package state.</p></div>
+      <div class="seg" data-panels="gen"><button class="on" data-p="ok">Normal</button><button data-p="pack">Pack used up</button><button data-p="stop">Stopped</button><button data-p="end">Package ended</button></div></div></header>
+  <div class="body pad">
+    <div style="display:grid;gap:12px;margin-bottom:16px">
+      <div class="banner b-in" data-panel="gen:ok"><svg class="i"><use href="#i-qr"/></svg><span><b>41,300 of 50,000 codes used this month.</b> 8,700 left in your pack.</span></div>
+      <div class="banner b-wa" data-panel="gen:pack" hidden><svg class="i"><use href="#i-qr"/></svg><span><b>Your 50,000 pack for February is used.</b> You can keep making codes; each extra code is billed at ₹0.10.</span><span class="sp"></span><a href="#" data-go="b7">See billing</a></div>
+      <div class="banner b-bad" data-panel="gen:stop" hidden><svg class="i"><use href="#i-lock"/></svg><span><b>New code generation is stopped.</b> Please contact ARIONTRA. Your data and scans keep working.</span><span class="sp"></span><a href="#" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact</a></div>
+      <div class="banner b-bad" data-panel="gen:end" hidden><svg class="i"><use href="#i-cal"/></svg><span><b>Your package ended on 12/12/2027.</b> Renew to make new codes. Your data and scans keep working.</span><span class="sp"></span><a href="#" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact ARIONTRA</a></div>
+    </div>
+    <div class="flay"><div class="fcol">
+      <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Serialization request details</h3></div></div>
+        <div class="fs-b"><div class="grid2">
+          <div class="ff"><span class="fl">Product <i class="rq">*</i></span><div class="in trg"><span>Shivcof syrup 100 ml</span><svg class="i s"><use href="#i-down"/></svg></div></div>
+          <div class="ff"><span class="fl">Batch no. <i class="rq">*</i></span><div class="in trg"><span class="mono">SC-2702-14</span><svg class="i s"><use href="#i-down"/></svg></div></div>
+          <div class="ff"><span class="fl">Quantity of codes <i class="rq">*</i></span><div class="in"><input value="5,000"></div></div>
+        </div>
+        <div class="ph-a" style="justify-content:flex-end;margin-top:18px">
+          <button class="btn" data-panel="gen:ok" data-toast="5,000 codes generated. Counted for billing: 46,300 of 50,000."><svg class="i s"><use href="#i-qr"/></svg>Generate codes</button>
+          <button class="btn" data-panel="gen:pack" hidden data-toast="5,000 codes generated. All 5,000 are extra codes (₹500)."><svg class="i s"><use href="#i-qr"/></svg>Generate codes</button>
+          <button class="btn" data-panel="gen:stop" hidden disabled title="Code generation is stopped"><svg class="i s"><use href="#i-lock"/></svg>Generate codes</button>
+          <button class="btn" data-panel="gen:end" hidden disabled title="Package ended"><svg class="i s"><use href="#i-lock"/></svg>Generate codes</button>
+        </div></div></section>
+    </div>
+    <aside class="rail"><div class="card rc"><h5>This month</h5><div class="big num">41,300</div><p class="hlp" style="margin:2px 0 10px">codes of 50,000 in your pack</p><div class="bar w"><i style="width:83%"></i></div>
+      <p class="hlp" style="margin-top:12px">Only codes made on this page are counted for billing.</p></div></aside></div>
+  </div>
+</section>
+
+<!-- B8. SETTINGS → GENERAL -->
+<section class="scr" id="b8">
+  <header class="ph pad"><nav class="bc"><span>Account</span><svg class="i"><use href="#i-chev"/></svg><span>Settings</span></nav>
+    <div class="ph-r"><div><h1>Settings</h1></div></div>
+    <nav class="tabs"><a href="#" class="on">General</a><a href="#" data-go="b6">Your package</a><a href="#" data-go="b7">Billing</a></nav></header>
+  <div class="body pad">
+    <div class="flay"><div class="fcol">
+      <section class="card"><div class="fs-b" style="display:grid;justify-items:center;text-align:center;gap:8px;padding:48px 24px">
+        <span class="ic2" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#EEF2F8;color:var(--navy)"><svg class="i"><use href="#i-lock"/></svg></span>
+        <b style="color:var(--navy);font-size:15px">Only the Super Master can change these settings</b>
+        <span class="hlp">Ask the ARIONTRA team if something needs to change.</span>
+        <span class="hlp" style="margin-top:6px">Same as today's Settings page for company users. Only the two new tabs are added.</span></div></section>
+    </div>
+    <aside class="rail"><div class="card rc"><h5>Who sees the tabs</h5><p class="hlp">Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it.</p></div></aside></div>
+  </div>
+</section>
+
 </div></main>
 </div>
 
@@ -624,7 +750,7 @@ td.money,th.money{text-align:right}
 const show = id => {
   document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
   document.querySelectorAll('.pv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === id));
-  document.getElementById('capp').hidden = (id === 'b1' || id === 'b2');
+  document.getElementById('capp').hidden = ['b1', 'b2', 'b11'].includes(id);
   document.querySelectorAll('#capp .ni').forEach(a => a.classList.toggle('on', (a.dataset.n || '').split(' ').includes(id)));
   window.scrollTo(0, 0);
 };
@@ -633,6 +759,36 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('.pks,.pkc').forEach(g => g.querySelectorAll('.pk').forEach(p => p.onclick = () => { g.querySelectorAll('.pk').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked','false'); }); p.classList.add('on'); p.setAttribute('aria-checked','true'); }));
 document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); }));
 document.querySelectorAll('.cb:not(.na)').forEach(c => c.onclick = () => c.classList.toggle('on'));
+// ---- v6 shared prototype behaviour ----
+const toast = m => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.innerHTML = '<i></i><span></span>'; t.lastChild.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 3200); };
+document.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); if (!b.disabled) toast(b.dataset.toast); }));
+const openM = id => { const m = document.getElementById(id); m.hidden = false; const f = m.querySelector('input,textarea,button.btn,button.btn3'); if (f) f.focus(); };
+document.querySelectorAll('[data-modal]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openM(b.dataset.modal); }));
+document.querySelectorAll('.mdl-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.mdl-bg').forEach(m => m.hidden = true); });
+// A button with data-need="css selector" stays disabled until every matching field has text.
+const needs = () => document.querySelectorAll('[data-need]').forEach(b => { b.disabled = ![...document.querySelectorAll(b.dataset.need)].every(i => i.value.trim()); });
+document.querySelectorAll('[data-need]').forEach(b => document.querySelectorAll(b.dataset.need).forEach(i => i.addEventListener('input', needs))); needs();
+// Edit cards: [data-edit] opens the card's .ed block; [data-cancel] / [data-save] close it. Save copies field values back into .vw facts.
+document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('.card').classList.add('editing'); }));
+document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('.card').classList.remove('editing'); }));
+document.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const c = b.closest('.card');
+  c.querySelectorAll('.ed [data-k]').forEach(i => { const v = c.querySelector(`.vw [data-v="${i.dataset.k}"]`); if (v) { const t = (i.matches('.seg') ? (i.querySelector('.on') || {}).textContent || '' : i.value || '').trim(); v.textContent = t || 'Not added'; v.classList.toggle('no', !t); } });
+  c.classList.remove('editing'); toast(b.dataset.save || 'Saved'); }));
+// Table filters: seg[data-filter="#tbody"] buttons with data-f; input[data-search="#tbody"].
+const runFilter = tb => { const body = document.querySelector(tb); const seg = document.querySelector(`[data-filter="${tb}"] button.on`); const f = seg ? seg.dataset.f || '' : '';
+  const s = document.querySelector(`[data-search="${tb}"]`); const q = s ? s.value.trim().toLowerCase() : ''; let n = 0;
+  body.querySelectorAll('tr:not(.empty-row), li[data-k]').forEach(r => { const ok = (!f || (r.dataset.k || '').split(' ').includes(f)) && (!q || r.textContent.toLowerCase().includes(q)); r.hidden = !ok; if (ok) n++; });
+  const em = body.querySelector('.empty-row'); if (em) em.hidden = n > 0;
+  const c = document.querySelector(`[data-count="${tb}"]`); if (c) c.textContent = n; };
+document.querySelectorAll('[data-filter]').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setTimeout(() => runFilter(g.dataset.filter)))));
+document.querySelectorAll('[data-search]').forEach(i => i.addEventListener('input', () => runFilter(i.dataset.search)));
+// Panels switched by a segmented control: seg[data-panels="name"] buttons with data-p; panels [data-panel="name:p"].
+document.querySelectorAll('[data-panels]').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll(`[data-panel^="${g.dataset.panels}:"]`).forEach(p => p.hidden = p.dataset.panel !== `${g.dataset.panels}:${b.dataset.p}`); })));
+
+document.getElementById('selall').onclick = e => { const cbs = [...document.querySelectorAll('#b5 .cb:not(.na)')]; const all = cbs.every(c => c.classList.contains('on')); cbs.forEach(c => c.classList.toggle('on', !all)); e.target.textContent = all ? 'Select all' : 'Clear all'; };
 </script>
 </body>
 </html>
