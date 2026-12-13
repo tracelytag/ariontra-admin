@@ -37,7 +37,7 @@ svg.s{width:15px;height:15px}
 .ws{margin:12px 4px 4px;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.55);border:1px solid rgba(7,26,56,.05)}
 .ws .wi{width:28px;height:28px;border-radius:8px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
 .ws small{display:block;font-size:10.5px;color:var(--muted);font-weight:500}.ws b{font-size:13px;color:var(--navy)}
-.nav{flex:1;overflow:auto;padding:8px 0;display:flex;flex-direction:column;gap:10px}
+.nav{flex:1;min-height:0;overflow:auto;padding:8px 0;display:flex;flex-direction:column;gap:10px}
 .list{display:flex;flex-direction:column;gap:2px;position:relative}
 .list+.list{padding-top:10px}.list+.list::before{content:"";position:absolute;top:0;left:12px;right:12px;height:1px;background:rgba(7,26,56,.07)}
 .gl{padding:2px 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -231,6 +231,13 @@ tbody tr:hover{background:var(--soft)}
 
 .scr{display:none}.scr.on{display:block}
 
+[hidden]{display:none!important}
+.sb{position:static;height:auto;align-self:stretch}
+.sb .nav{overflow:visible;flex:none}
+.sb .me{position:static}
+.kpi>span.ki{padding:0}
+.sb .me{flex:none;margin-top:8px}
+td.nw{white-space:nowrap}
 /* ---- v5 additions (billing, machines, client screens) ---- */
 .money{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 td.money,th.money{text-align:right}
@@ -257,6 +264,7 @@ td.money,th.money{text-align:right}
 .banner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;font-size:13.5px}
 .banner b{font-weight:650}
 .banner .sp{flex:1}
+.banner a{white-space:nowrap}
 .b-wa{background:var(--wab2);color:#7A3E06;border:1px solid #F2D29B}
 .b-bad{background:var(--badb);color:#8A1C12;border:1px solid #F4C7C2}
 .b-in{background:var(--soft2);color:#3E4A62;border:1px solid var(--line)}
@@ -678,7 +686,7 @@ td.money,th.money{text-align:right}
             <thead><tr><th>Month</th><th class="money">QR made</th><th class="money">Before GST</th><th class="money">With GST (approx)</th><th>Note</th><th></th></tr></thead>
             <tbody>
               <tr><td><b style="color:var(--navy)">January 2027</b></td><td class="money">58,200</td><td class="money">₹22,320</td><td class="money"><b style="color:var(--navy)">₹26,338</b></td><td class="hlp">8,200 extra codes</td><td class="r"><a href="#">Open</a></td></tr>
-              <tr><td><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,01,500</td><td class="money"><b style="color:var(--navy)">₹2,37,770</b></td><td class="hlp">Machine ₹1,80,000 (one time)</td><td class="r"><a href="#">Open</a></td></tr>
+              <tr><td class="nw"><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,01,500</td><td class="money"><b style="color:var(--navy)">₹2,37,770</b></td><td class="hlp">Machine ₹1,80,000 (one time)</td><td class="r"><a href="#">Open</a></td></tr>
             </tbody>
           </table></div>
           <div class="fs-b" style="border-top:1px solid var(--line2)">
@@ -870,7 +878,7 @@ td.money,th.money{text-align:right}
         <tr><td><div class="nm"><span class="ini">SP</span><div><b>Shivam Pharma Pvt Ltd</b><span>2 machines</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="money">41,300 <div class="hlp">83% of pack</div></td><td class="money">₹21,500</td><td class="money"><b style="color:var(--wa)">₹6,338</b></td><td><span class="chip c-wa">Pack 83%</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
         <tr><td><div class="nm"><span class="ini">MH</span><div><b>Medilife Healthcare</b><span>9 machines</span></div></div></td><td><span class="chip c-in">Enterprise</span></td><td class="money">2,12,000</td><td class="money">₹61,840</td><td class="money"><b style="color:var(--wa)">₹38,500</b></td><td><span class="chip c-ne">—</span></td><td class="r"><a href="#">Open ›</a></td></tr>
         <tr><td><div class="nm"><span class="ini">NA</span><div><b>Navkar Agro Foods</b><span>3 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">96,000</td><td class="money">₹29,500</td><td class="money">₹4,082</td><td><span class="chip c-wa">AMC due 08/03</span></td><td class="r"><a href="#">Open ›</a></td></tr>
-        <tr><td><div class="nm"><span class="ini">GA</span><div><b>Ganga Ayurveda</b><span>0 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">—</td><td class="money">—</td><td class="money">—</td><td><span class="chip c-bad">No deal</span></td><td class="r"><a href="#">Set deal ›</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">OS</span><div><b>Om Sai Chemicals</b><span>0 machines · approved 18/02/2027</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">—</td><td class="money">—</td><td class="money">—</td><td><span class="chip c-bad">No deal</span></td><td class="r"><a href="#">Set deal ›</a></td></tr>
       </tbody>
     </table></div>
     <p class="hlp">Amounts before GST unless marked. Balance due is approx, with GST.</p>
