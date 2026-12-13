@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIONTRA admin — Packages and billing, Super Master (preview v5)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<!-- Static design preview, Super Master side. Demo data only, no API. Follows END-TO-END-FLOW.md and MODULES-CATALOG.md (13/12/2026).
+     Built on the app's own tokens (ari-v2.css frame, sticky .ph header, v4 hero, f3 section cards). "Today" in this preview = 20/02/2027.
+     Open from design-previews/ so the logo resolves. The dark bar at the top only switches screens in this preview. -->
+<style>
+
+:root{--bg:#EDF1F6;--navy:#071A38;--ink:#17233C;--body:#55607A;--muted:#646E84;--line:#E3E8EF;--line2:#EEF1F5;--fld:#DDE3EC;
+--int:#056B69;--int-h:#06807E;--teal:#079F9D;--tint:#E6F4F3;--soft:#F7F9FC;--soft2:#F5F7FB;
+--ok:#0B7A3E;--okb:#E7F7EE;--wa:#B45309;--wab:#FFF3DC;--wab2:#FFF8EC;--bad:#B42318;--badb:#FEF0EE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink);font-size:13.5px}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--int);text-decoration:none}a:hover{color:var(--int-h)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.s{width:15px;height:15px}
+
+/* preview switcher (not in the app) */
+.pv{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;padding:8px 14px;background:#17233C;color:#C9D2DD;font-size:12px;flex-wrap:wrap}
+.pv b{color:#fff;margin-right:8px}
+.pv button{border:1px solid #3E4A62;background:transparent;color:#C9D2DD;border-radius:8px;height:28px;padding:0 10px;cursor:pointer}
+.pv button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+
+/* app frame (as AppLayout .ari-v2) */
+.app{display:flex;min-height:calc(100vh - 44px)}
+.sb{flex:none;width:252px;padding:16px 12px 12px;display:flex;flex-direction:column;position:sticky;top:44px;height:calc(100vh - 44px)}
+.sb-top{height:44px;display:flex;align-items:center;padding:0 10px}.sb-top img{height:30px}
+.ws{margin:12px 4px 4px;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.55);border:1px solid rgba(7,26,56,.05)}
+.ws .wi{width:28px;height:28px;border-radius:8px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.ws small{display:block;font-size:10.5px;color:var(--muted);font-weight:500}.ws b{font-size:13px;color:var(--navy)}
+.nav{flex:1;overflow:auto;padding:8px 0;display:flex;flex-direction:column;gap:10px}
+.list{display:flex;flex-direction:column;gap:2px;position:relative}
+.list+.list{padding-top:10px}.list+.list::before{content:"";position:absolute;top:0;left:12px;right:12px;height:1px;background:rgba(7,26,56,.07)}
+.gl{padding:2px 12px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ni{position:relative;display:flex;align-items:center;gap:11px;height:36px;padding:0 12px;border-radius:10px;color:#4A5468;font-weight:500}
+.ni svg{color:#7D879A}.ni:hover{background:rgba(255,255,255,.65);color:var(--navy)}
+.ni.on{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(7,26,56,.06),0 2px 8px -2px rgba(7,26,56,.08)}
+.ni.on svg{color:var(--teal)}.ni.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--teal)}
+.ni .cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--wab);color:var(--wa);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(7,26,56,.06)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.me b{display:block;font-size:13px;color:var(--navy)}.me span{font-size:11.5px;color:var(--body)}
+main{flex:1;padding:12px 12px 12px 0;display:flex}
+.sheet{flex:1;background:#fff;border-radius:18px;border:1px solid rgba(7,26,56,.06);box-shadow:0 1px 2px rgba(7,26,56,.04),0 16px 40px -20px rgba(7,26,56,.14);position:relative}
+.pad{padding-left:max(40px,calc((100% - 1360px)/2 + 40px));padding-right:max(40px,calc((100% - 1360px)/2 + 40px))}
+
+/* page header (.ph sticky) */
+.ph{position:sticky;top:44px;z-index:20;background:#fff;border-radius:18px 18px 0 0;padding-top:26px;padding-bottom:18px;box-shadow:0 1px 0 var(--line2)}
+.bc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.bc>span:first-child{color:var(--int);font-weight:600}.bc svg{width:13px;height:13px}
+.ph-r{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.idn{display:flex;align-items:center;gap:16px}
+.lg{width:52px;height:52px;border-radius:14px;background:var(--tint);color:var(--int);display:grid;place-items:center;font-size:17px;font-weight:700;flex:none}
+h1{margin:0;font-size:24px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+.meta{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap;font-size:12.5px;color:var(--body)}
+.meta .sep{width:3px;height:3px;border-radius:50%;background:#A3ABB8}
+.ph-a{display:flex;gap:10px;align-items:center}
+.body{padding-top:24px;padding-bottom:40px}
+
+/* buttons, chips */
+.btn,.btn2,.btn3,.lnk{height:40px;border-radius:10px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn{border:0;background:var(--int);color:#fff}.btn:hover{background:var(--int-h)}
+.btn2{border:1px solid var(--line);background:#fff;color:var(--ink)}.btn2:hover{border-color:#BFC9DA;background:#FAFBFD}
+.btn3{border:1px solid #F4C7C2;background:#fff;color:var(--bad)}.btn3:hover{background:var(--badb)}
+.lnk{border:0;background:none;color:var(--int);padding:0;height:auto;font-weight:600}
+.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.wide{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-ok{background:var(--okb);color:var(--ok)}.c-wa{background:var(--wab);color:var(--wa)}.c-bad{background:var(--badb);color:var(--bad)}
+.c-ne{background:#EEF2F8;color:#3E4A62}.c-in{background:var(--tint);color:var(--int)}
+
+/* layout */
+.flay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.fcol{display:flex;flex-direction:column;gap:20px}
+.rail{position:sticky;top:190px;display:flex;flex-direction:column;gap:16px}
+@media (max-width:1400px){.flay{grid-template-columns:minmax(0,1fr) 280px;gap:20px}}
+
+/* section cards (f3) */
+.card{border:1px solid var(--line);border-radius:14px;background:#fff}
+.fs-h{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line2)}
+.fs-n{width:30px;height:30px;border-radius:10px;background:#EEF2F8;color:var(--navy);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.fs-n.ok{background:var(--okb);color:var(--ok)}
+.fs-t{flex:1}.fs-t h3{margin:0;font-size:15.5px;font-weight:650;color:var(--navy)}.fs-t p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.fs-b{padding:20px 22px 22px}
+.hlp{font-size:12.5px;color:var(--muted);margin:0;line-height:1.5}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45}
+.note svg{margin-top:1px}
+.n-in{background:var(--soft2);color:#3E4A62}.n-wa{background:var(--wab2);color:#7A3E06}.n-ok{background:#F0FAF4;color:#0B5E31}
+
+/* read-only facts */
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.fact small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.fact b{font-weight:600;color:var(--navy);word-break:break-word}
+.fact .no{color:#A3ABB8;font-weight:500}
+
+/* package picker */
+.pks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pk{position:relative;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:10px}
+.pk:hover{border-color:#BFC9DA}
+.pk.on{border-color:var(--int);box-shadow:0 0 0 3px var(--tint)}
+.pk .rd{position:absolute;top:16px;right:16px;width:18px;height:18px;border-radius:50%;border:1.5px solid #BFC9DA}
+.pk.on .rd{border:5px solid var(--int)}
+.pk h4{margin:0;font-size:15.5px;font-weight:650;color:var(--navy)}
+.pk p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45;padding-right:20px}
+.pk .lm{display:flex;gap:12px;font-size:12px;color:var(--body);flex-wrap:wrap}
+.pk .lm b{color:var(--navy)}
+.pk .tag{align-self:flex-start}
+
+/* module rows */
+.mods{display:flex;flex-direction:column}
+.mg{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 0 6px}
+.mg:first-child{padding-top:0}
+.mr{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line2)}
+.mg+.mr{border-top:0}
+.mr .t{flex:1}.mr .t b{display:block;font-weight:600;color:var(--navy)}.mr .t span{font-size:12.5px;color:var(--muted)}
+.mr.ch{background:linear-gradient(90deg,var(--wab2),#fff 60%);margin:0 -22px;padding-left:22px;padding-right:22px}
+.src{font-size:12px;color:var(--muted);white-space:nowrap}
+.src.ch{color:var(--wa);font-weight:600}
+.tg{width:38px;height:22px;border-radius:999px;background:#C9D2DD;position:relative;flex:none;border:0;cursor:pointer}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.tg.on{background:var(--int)}.tg.on::after{left:19px}
+.tg.lk{opacity:.45;cursor:not-allowed}
+
+/* limits */
+.lims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lim{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.lim.ch{border-color:#F2D29B;background:var(--wab2)}
+.lim .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lim .h b{font-weight:600;color:var(--navy)}
+.stp{display:flex;align-items:center;border:1px solid var(--fld);border-radius:10px;background:#fff;height:40px;overflow:hidden}
+.stp button{width:40px;height:100%;border:0;background:var(--soft2);cursor:pointer;color:var(--navy);font-size:16px}
+.stp input{flex:1;width:0;border:0;text-align:center;font-weight:650;font-size:15px;color:var(--navy);outline:0;background:transparent}
+.lim .f{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.lim .f a{font-size:12px}
+.bar{height:6px;border-radius:999px;background:var(--line2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:999px}
+.bar.w i{background:var(--wa)}.bar.b i{background:var(--bad)}
+
+/* fields */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.full{grid-column:1/-1}
+.ff{display:flex;flex-direction:column;gap:7px}
+.fl{font-size:13px;font-weight:600;color:#3E4A62;display:flex;gap:6px;align-items:baseline}
+.fl .opt{font-weight:500;color:#A3ABB8;font-size:12px}.rq{color:var(--bad);font-style:normal}
+.in{height:42px;border:1px solid var(--fld);border-radius:10px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px}
+.in:hover{border-color:#BFC9DA}
+.in input,.in textarea{flex:1;border:0;outline:0;background:transparent;font-size:13.5px}
+.in.ta{height:auto;padding:10px 12px}.in.ta textarea{min-height:64px;resize:vertical}
+.in.trg{justify-content:space-between;cursor:pointer}
+input::placeholder,textarea::placeholder{color:var(--muted);font-size:13px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fld);background:#fff;font-size:12.5px;font-weight:500;cursor:pointer;color:#3E4A62}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* rail summary */
+.rc{padding:18px}
+.rc h5{margin:0 0 12px;font-size:12.5px;font-weight:600;color:var(--body)}
+.sumr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
+.sumr:first-of-type{border-top:0}
+.sumr span{color:var(--body)}.sumr b{color:var(--navy);text-align:right}
+.chg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.chg li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px;color:#3E4A62}
+.chg li i{width:6px;height:6px;border-radius:50%;background:var(--wa);flex:none}
+.chg s{color:#A3ABB8}
+.big{font-size:26px;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+
+/* tables + tabs (companies list) */
+.hero{border-radius:20px;background:var(--soft);border:1px solid var(--line);padding:22px 26px 20px}
+.eb{display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--int)}
+.eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.hero p{margin:5px 0 0;color:var(--body);max-width:72ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.kpi{position:relative;padding:14px 18px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+.kpi>span{font-size:12px;color:var(--body);font-weight:500;padding-right:40px}
+.kpi>b{font-size:24px;font-weight:650;letter-spacing:-.02em;color:var(--navy)}
+.kpi>small{font-size:11.5px;color:var(--muted)}
+.kpi .ki{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:10px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.kpi .ki.w{background:var(--wab);color:var(--wa)}
+.kpi .ki svg{width:16px;height:16px}
+.vt{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft2);width:max-content}
+.vt button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:13px;color:var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.vt button.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(7,26,56,.08)}
+.vt .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--wab);color:var(--wa);font-size:11.5px;display:grid;place-items:center}
+.tw{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:0 20px;height:44px;font-size:12px;font-weight:600;color:var(--body);background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:0 20px;height:68px;border-bottom:1px solid var(--line2)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--soft)}
+.r{text-align:right}
+.nm{display:flex;align-items:center;gap:14px}
+.ini{width:40px;height:40px;border-radius:11px;background:var(--tint);color:var(--int);display:grid;place-items:center;font-size:12.5px;font-weight:700;flex:none}
+.nm b{display:block;font-size:13.5px;color:var(--navy)}.nm span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:2px;margin-top:20px;margin-bottom:-18px}
+.tabs a{padding:10px 14px 12px;color:var(--body);font-weight:500;border-bottom:2px solid transparent}
+.tabs a.on{color:var(--navy);font-weight:600;border-color:var(--int)}
+
+/* sticky save bar */
+.savebar{position:sticky;bottom:12px;z-index:15;margin-top:20px;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;background:var(--navy);color:#fff;box-shadow:0 12px 30px -10px rgba(7,26,56,.45)}
+.savebar .msg{display:flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap}
+.savebar .msg i{width:8px;height:8px;border-radius:50%;background:#F5B544}
+.savebar .rsn{flex:1;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);display:flex;align-items:center;padding:0 12px}
+.savebar .rsn input{flex:1;border:0;outline:0;background:transparent;color:#fff}
+.savebar .rsn input::placeholder{color:#B8C2D3}
+.savebar .btn2{background:transparent;color:#fff;border-color:rgba(255,255,255,.25)}
+.savebar .btn{background:#fff;color:var(--navy)}
+
+/* details cards (view → edit) */
+.dc .fs-h .btn2{margin-left:auto}
+.more{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.chk li{display:flex;align-items:center;gap:10px;font-size:13px}
+.chk .b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none}
+.chk .y{background:var(--okb);color:var(--ok)}.chk .n{background:#EEF2F8;color:#A3ABB8}
+.chk svg{width:12px;height:12px;stroke-width:2.5}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 14px 18px;font-size:12.5px;color:var(--body);line-height:1.45}
+.tl li::before{content:"";position:absolute;left:0;top:5px;width:8px;height:8px;border-radius:50%;background:#C9D2DD}
+.tl li:first-child::before{background:var(--teal)}
+.tl li b{color:var(--navy);font-weight:600;display:block}
+
+.scr{display:none}.scr.on{display:block}
+
+/* ---- v5 additions (billing, machines, client screens) ---- */
+.money{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+td.money,th.money{text-align:right}
+.tot td{font-weight:700;color:var(--navy);background:var(--soft)}
+.sub2 td{height:44px;color:var(--body)}
+.stl{width:100%;border-collapse:collapse}
+.stl td{height:auto;padding:10px 0;border-bottom:1px solid var(--line2);vertical-align:top}
+.stl tr:last-child td{border-bottom:0}
+.stl td small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.stl .gr td{border-top:1px solid var(--line);font-weight:700;color:var(--navy)}
+.stl .gst td{color:var(--body)}
+.stl .grand td{font-size:15px;font-weight:700;color:var(--navy);border-top:2px solid var(--navy)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kv>div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kv small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.kv b{font-size:18px;font-weight:650;color:var(--navy)}
+.kv span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.kv .hl{border-color:#F2D29B;background:var(--wab2)}
+.bal{border-radius:14px;padding:18px;background:var(--navy);color:#fff}
+.bal small{color:#B8C2D3;font-size:12px}
+.bal .big{color:#fff;margin:4px 0 2px}
+.bal .row2{display:flex;justify-content:space-between;font-size:12.5px;color:#C9D2DD;padding-top:10px;margin-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+.bal .btn{background:#fff;color:var(--navy);margin-top:14px;width:100%}
+.banner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;font-size:13.5px}
+.banner b{font-weight:650}
+.banner .sp{flex:1}
+.b-wa{background:var(--wab2);color:#7A3E06;border:1px solid #F2D29B}
+.b-bad{background:var(--badb);color:#8A1C12;border:1px solid #F4C7C2}
+.b-in{background:var(--soft2);color:#3E4A62;border:1px solid var(--line)}
+.mc{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:16px;align-items:start;padding:18px 22px;border-top:1px solid var(--line2)}
+.mc:first-of-type{border-top:0}
+.mc .ic{width:44px;height:44px;border-radius:12px;background:var(--tint);color:var(--int);display:grid;place-items:center}
+.mc .ic svg{width:20px;height:20px}
+.mc h4{margin:0;font-size:14.5px;font-weight:650;color:var(--navy)}
+.mc .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.mc .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.mc .grid4 small{display:block;font-size:11.5px;color:var(--muted)}
+.mc .grid4 b{font-size:13.5px;color:var(--navy);font-weight:600}
+.dep{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;margin-top:2px}
+.mr.off .t b{color:#7D879A}
+.cbx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cb{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;cursor:pointer}
+.cb i{width:18px;height:18px;border-radius:5px;border:1.5px solid #BFC9DA;flex:none;display:grid;place-items:center}
+.cb.on{border-color:#9FD9C9;background:#F2F9F8}
+.cb.on i{background:var(--int);border-color:var(--int)}
+.cb.on i::after{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.cb.na{opacity:.5;cursor:not-allowed;background:var(--soft)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 24px}
+.empty .ic{width:56px;height:56px;border-radius:16px;background:var(--wab);color:var(--wa);display:grid;place-items:center}
+.empty .ic svg{width:26px;height:26px}
+.empty h3{margin:4px 0 0;font-size:18px;color:var(--navy)}
+.empty p{margin:0;max-width:52ch;color:var(--body);line-height:1.5}
+.sr{display:flex;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:#EEF2F8;color:#3E4A62;font-size:11.5px;font-weight:600}
+.form-pg{max-width:760px}
+/* client sign-up (login page look: .ari-login) */
+.lg-wrap{background:#F4F2EE;min-height:calc(100vh - 44px);padding:24px 32px}
+.lg-box{max-width:1280px;margin:0 auto;background:#fff;border-radius:32px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;min-height:760px;box-shadow:0 1px 2px rgba(7,26,56,.04),0 12px 32px rgba(7,26,56,.05),0 40px 80px -20px rgba(7,26,56,.08)}
+.lg-side{display:flex;align-items:center;justify-content:center;padding:32px 24px}
+.lg-col{width:100%;max-width:560px}
+.lg-col .logo{height:42px;display:block;margin:0 auto}
+.lg-t{margin:26px 0 0;text-align:center;font-size:23px;font-weight:700;letter-spacing:-.02em;color:var(--navy)}
+.lg-s{margin:8px auto 0;text-align:center;color:var(--body);font-size:14px;max-width:46ch}
+.lg-steps{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.lg-steps span{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--soft2)}
+.lg-steps span b{width:18px;height:18px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:11px}
+.lg-steps span.dn{color:var(--ok);background:var(--okb)}
+.lg-steps span.on{color:#fff;background:var(--navy)}.lg-steps span.on b{color:var(--navy)}
+.lg-art{border-radius:24px;background:linear-gradient(180deg,#F2F9F8,#E6F4F3);display:flex;flex-direction:column;justify-content:flex-end;padding:40px;color:var(--navy)}
+.lg-art h2{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:650;max-width:16ch}
+.lg-art p{margin:12px 0 0;color:var(--body);max-width:40ch;line-height:1.55}
+.lg-art ul{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
+.lg-art li{display:flex;gap:10px;align-items:center;font-size:14px}
+.lg-art li i{width:22px;height:22px;border-radius:50%;background:#fff;color:var(--int);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.pkc{display:grid;gap:10px;margin-top:22px}
+.pkc .pk{flex-direction:row;align-items:flex-start;gap:14px;padding:16px 18px}
+.pkc .pk .rd{position:static;flex:none;margin-top:2px}
+.pkc .pk .bd{flex:1;display:grid;gap:6px}
+.pkc .pk ul{margin:2px 0 0;padding:0 0 0 16px;font-size:12.5px;color:var(--body);line-height:1.6}
+.lg-btn{height:48px;width:100%;border:0;border-radius:10px;background:var(--int);color:#fff;font-weight:600;font-size:15px;margin-top:18px;cursor:pointer}
+.lg-done{text-align:center;display:grid;justify-items:center;gap:12px}
+.lg-done .ic{width:64px;height:64px;border-radius:50%;background:var(--wab);color:var(--wa);display:grid;place-items:center}
+.lg-done .ic svg{width:28px;height:28px}
+.steps3{display:grid;gap:0;margin-top:8px;text-align:left;width:100%;max-width:420px}
+.steps3 li{list-style:none;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+.steps3 li:last-child{border:0}
+.steps3 li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;flex:none}
+.steps3 .y{background:var(--okb);color:var(--ok)}.steps3 .w{background:var(--wab);color:var(--wa)}.steps3 .n{background:#EEF2F8;color:#A3ABB8}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/></symbol>
+  <symbol id="i-bld" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+  <symbol id="i-brf" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></symbol>
+  <symbol id="i-usr" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-lay" viewBox="0 0 24 24"><path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z"/><path d="m22 17.6-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6M22 12.6l-9.2 4.2a2 2 0 0 1-1.6 0L2 12.6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M12 7v3a2 2 0 0 1-2 2H7M12 16v5M16 12h5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-chk" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+  <symbol id="i-rs" viewBox="0 0 24 24"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10"/></symbol>
+  <symbol id="i-wal" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+  <symbol id="i-prn" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+</svg>
+
+
+<div class="pv" role="toolbar" aria-label="Preview screens">
+  <b>Super Master</b>
+  <button data-s="a1" aria-pressed="true">1. Requests</button>
+  <button data-s="a2" aria-pressed="false">2. Review request</button>
+  <button data-s="a3" aria-pressed="false">3. Package &amp; limits</button>
+  <button data-s="a4" aria-pressed="false">4. Billing</button>
+  <button data-s="a5" aria-pressed="false">5. Record payment</button>
+  <button data-s="a6" aria-pressed="false">6. Machines &amp; devices</button>
+  <button data-s="a7" aria-pressed="false">7. Add machine</button>
+  <button data-s="a8" aria-pressed="false">8. Billing, all companies</button>
+  <button data-s="a9" aria-pressed="false">9. Company details</button>
+</div>
+
+<div class="app">
+<aside class="sb">
+  <div class="sb-top"><img src="../artifacts/traclytag/public/ariontra-logo.png" alt="ARIONTRA"></div>
+  <div class="ws"><span class="wi">GA</span><span><small>Workspace</small><b>Global Admin</b></span></div>
+  <nav class="nav" aria-label="Main">
+    <div class="list"><a class="ni" href="#"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a></div>
+    <div class="list"><span class="gl">Master data</span>
+      <a class="ni" href="#"><svg class="i"><use href="#i-box"/></svg>Products</a>
+      <a class="ni on" href="#"><svg class="i"><use href="#i-bld"/></svg>Companies<span class="cnt">2</span></a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-brf"/></svg>Marketed by</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-usr"/></svg>Users</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-pin"/></svg>Locations</a>
+    </div>
+    <div class="list"><span class="gl">Production</span>
+      <a class="ni" href="#"><svg class="i"><use href="#i-lay"/></svg>Batches</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-qr"/></svg>Generate codes</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-scan"/></svg>Customer scan</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+    </div>
+    <div class="list"><span class="gl">Account</span>
+      <a class="ni" href="#"><svg class="i"><use href="#i-cog"/></svg>Settings</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-term"/></svg>System</a>
+      <a class="ni" href="#"><svg class="i"><use href="#i-help"/></svg>Support</a>
+    </div>
+  </nav>
+  <div class="me"><span class="av">SM</span><div><b>supermaster</b><span>Super Master</span></div></div>
+</aside>
+
+<main><div class="sheet">
+
+<!-- ================= shared company header (copied per screen) ================= -->
+
+<!-- ================= A1. COMPANIES → REQUESTS ================= -->
+<section class="scr on" id="a1">
+  <header class="ph pad" style="position:static;box-shadow:none">
+    <div class="hero">
+      <div class="ph-r" style="align-items:flex-start">
+        <div><span class="eb">Master data</span><h1>Companies</h1><p>Client companies, their package, billing and when it ends. New sign-ups wait in Requests until you approve them.</p></div>
+        <div class="ph-a"><button class="btn"><svg class="i s"><use href="#i-plus"/></svg>Add company</button></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Companies</span><b class="num">6</b><small>Approved clients</small><span class="ki"><svg class="i"><use href="#i-bld"/></svg></span></div>
+        <div class="kpi"><span>Requests</span><b class="num" style="color:var(--wa)">2</b><small>Waiting for your approval</small><span class="ki w"><svg class="i"><use href="#i-clock"/></svg></span></div>
+        <div class="kpi"><span>Due from clients</span><b class="num">₹48,920</b><small>Billed but not paid yet</small><span class="ki"><svg class="i"><use href="#i-wal"/></svg></span></div>
+        <div class="kpi"><span>Needs attention</span><b class="num">3</b><small>Ending soon, no deal, AMC due</small><span class="ki w"><svg class="i"><use href="#i-warn"/></svg></span></div>
+      </div>
+    </div>
+  </header>
+  <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
+    <div class="ph-r" style="align-items:center">
+      <div class="vt" role="tablist"><button role="tab">All companies <span style="color:var(--muted)">6</span></button><button role="tab" class="on">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button></div>
+      <label class="in" style="width:320px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"/></svg><input placeholder="Search company, person or email" aria-label="Search requests"></label>
+    </div>
+    <div class="tw">
+      <table style="min-width:920px">
+        <thead><tr><th style="width:30%">Company</th><th>Signed up by</th><th>Asked for</th><th>Sent on</th><th>Waiting</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><div class="nm"><span class="ini">GA</span><div><b>Ganga Ayurveda</b><span>gangaayurveda.in · Haridwar</span></div></div></td>
+            <td><b style="font-weight:600;color:var(--navy)">Suresh Rawat</b><div class="hlp">suresh@gangaayurveda.in · 94120 33445</div></td>
+            <td><span class="chip c-in">Growth</span></td><td class="num">17/02/2027</td><td><span class="chip c-wa"><span class="d"></span>3 days</span></td>
+            <td class="r"><button class="btn sm" data-go="a2">Review <svg class="i s"><use href="#i-chev"/></svg></button></td></tr>
+          <tr><td><div class="nm"><span class="ini" style="background:#EEF2F8;color:var(--navy)">KF</span><div><b>Krishna Foods LLP</b><span>krishnafoods.co.in · Indore</span></div></div></td>
+            <td><b style="font-weight:600;color:var(--navy)">Neha Jain</b><div class="hlp">neha@krishnafoods.co.in · 99260 11223</div></td>
+            <td><span class="chip c-in">Starter</span></td><td class="num">20/02/2027</td><td><span class="chip c-ne">Today</span></td>
+            <td class="r"><button class="btn2 sm">Review <svg class="i s"><use href="#i-chev"/></svg></button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hlp">Requests cannot sign in until you approve them. Rejected requests stay at the bottom of this list for 30 days.</p>
+  </div>
+</section>
+
+<!-- ================= A2. REVIEW REQUEST ================= -->
+<section class="scr" id="a2">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Requests</a><svg class="i"><use href="#i-chev"/></svg><span>Ganga Ayurveda</span></nav>
+    <div class="ph-r">
+      <div class="idn"><span class="lg">GA</span>
+        <div><h1>Ganga Ayurveda</h1>
+          <div class="meta"><span class="chip c-wa"><span class="d"></span>Waiting for approval</span><span>Sent 17/02/2027, 3 days ago</span><span class="sep"></span><span>Asked for <b style="color:var(--navy)">Growth</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to requests</button></div>
+    </div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><span class="fs-n ok"><svg class="i s"><use href="#i-chk"/></svg></span><div class="fs-t"><h3>Who signed up</h3><p>From the sign-up form.</p></div></div>
+          <div class="fs-b"><div class="facts">
+            <div class="fact"><small>Company name</small><b>Ganga Ayurveda</b></div>
+            <div class="fact"><small>GSTIN</small><b class="mono" style="font-size:13px">05AAHCG3456L1Z1</b></div>
+            <div class="fact"><small>Website</small><b>gangaayurveda.in</b></div>
+            <div class="fact"><small>Person</small><b>Suresh Rawat</b></div>
+            <div class="fact"><small>Login email</small><b>suresh@gangaayurveda.in</b></div>
+            <div class="fact"><small>Phone</small><b class="num">94120 33445</b></div>
+          </div></div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Package</h3><p>Sets the modules and limits below. You can change any of them.</p></div></div>
+          <div class="fs-b"><div class="pks" role="radiogroup" aria-label="Package">
+            <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><span class="chip tag" style="visibility:hidden">.</span><h4>Starter</h4><p>Codes, consumer scan, warranty, basic reports.</p><span class="lm"><span><b>3</b> products</span><span><b>10</b> SKUs</span><span><b>5</b> users</span><span><b>1</b> plant</span></span></button>
+            <button class="pk on" role="radio" aria-checked="true"><span class="rd"></span><span class="chip c-wa tag">Asked for</span><h4>Growth</h4><p>Adds anti-counterfeit, aggregation, track &amp; trace, engagement.</p><span class="lm"><span><b>10</b> products</span><span><b>50</b> SKUs</span><span><b>15</b> users</span><span><b>2</b> plants</span></span></button>
+            <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><span class="chip tag" style="visibility:hidden">.</span><h4>Enterprise</h4><p>Everything. Limits set by you.</p><span class="lm"><span>Your own limits</span></span></button>
+          </div></div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Limits</h3><p>Stops new items only. Nothing that exists is locked or deleted. Users = everyone in the company, Admin included. Plants = locations.</p></div><button class="lnk" style="font-size:12.5px">Reset to Growth</button></div>
+          <div class="fs-b"><div class="lims">
+            <div class="lim"><div class="h"><b>Products</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="Products"><button aria-label="More">+</button></div><div class="f"><span>Growth gives 10</span></div></div>
+            <div class="lim"><div class="h"><b>SKUs</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="50" aria-label="SKUs"><button aria-label="More">+</button></div><div class="f"><span>Growth gives 50</span></div></div>
+            <div class="lim ch"><div class="h"><b>Users</b><span class="chip c-wa">Changed</span></div><div class="stp"><button aria-label="Less">−</button><input value="25" aria-label="Users"><button aria-label="More">+</button></div><div class="f"><span>Growth gives 15</span><a href="#">Undo</a></div></div>
+            <div class="lim"><div class="h"><b>Plants</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="2" aria-label="Plants"><button aria-label="More">+</button></div><div class="f"><span>Growth gives 2</span></div></div>
+          </div><p class="hlp" style="margin-top:14px">QR codes have no limit; they are billed (see Billing after approval).</p></div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Modules</h3><p>Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</p></div><button class="lnk" style="font-size:12.5px">Reset to Growth</button></div>
+          <div class="fs-b mods">
+            <div class="mg">Always on · every package</div>
+            <div class="mr"><div class="t"><b>Products, codes, batches</b><span>Product identity, serialization, QR, GS1 DataMatrix, own codes, batch reconciliation</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: products, codes, batches"></button></div>
+            <div class="mr"><div class="t"><b>Consumer verification</b><span>Scan page, product verification, connected packaging</span></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: consumer verification"></button></div>
+            <div class="mr"><div class="t"><b>Dashboard, basic reports, export · station and line data · users and rights · marketed by</b></div><span class="src">Core</span><button class="tg on lk" disabled aria-label="Core: dashboard and account"></button></div>
+
+            <div class="mg">Verification</div>
+            <div class="mr"><div class="t"><b>Duplicate detection</b><span>Flags a code scanned before</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Suspicious-scan flags</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Suspicious-scan flags"></button></div>
+            <div class="mr"><div class="t"><b>Counterfeit cluster map</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Counterfeit cluster map"></button></div>
+            <div class="mr"><div class="t"><b>Hindi and English scan page</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Hindi and English scan page"></button></div>
+            <div class="mr off"><div class="t"><b>SMS verification</b></div><span class="src">Growth: off</span><button class="tg" aria-label="SMS verification"></button></div>
+
+            <div class="mg">Traceability</div>
+            <div class="mr"><div class="t"><b>Aggregation</b><span>Mapping code, Summary, SSCC, pallet, shipper reports, aggregation station, mobile app</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr"><div class="t"><b>Track &amp; trace</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Track and trace"></button></div>
+
+            <div class="mg">Warranty</div>
+            <div class="mr ch"><div class="t"><b>Warranty</b><span>Activation, period, expiry tracking, records</span></div><span class="src ch">Changed · Growth: on</span><button class="tg" aria-label="Warranty"></button></div>
+            <div class="mr off"><div class="t"><b>Consumer warranty registration</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Warranty · turned off with it</span></div><span class="src">Growth: on</span><button class="tg lk" disabled aria-label="Consumer warranty registration"></button></div>
+
+            <div class="mg">Consumer engagement</div>
+            <div class="mr"><div class="t"><b>Loyalty and rewards</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Loyalty and rewards"></button></div>
+            <div class="mr"><div class="t"><b>Feedback and surveys</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Feedback and surveys"></button></div>
+            <div class="mr off"><div class="t"><b>Queries and campaigns</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
+            <div class="mr off"><div class="t"><b>Customer data platform</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Customer data platform"></button></div>
+            <div class="mr off"><div class="t"><b>Marketing automation</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Growth: off</span><button class="tg lk" disabled aria-label="Marketing automation"></button></div>
+
+            <div class="mg">Analytics and platform</div>
+            <div class="mr"><div class="t"><b>Standard analytics</b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Standard analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Advanced analytics</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
+            <div class="mr off"><div class="t"><b>OEE analytics</b></div><span class="src">Growth: off</span><button class="tg" aria-label="OEE analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Custom reports</b></div><span class="src">Growth: off</span><button class="tg" aria-label="Custom reports"></button></div>
+            <div class="mr"><div class="t"><b>Audit trail</b><span>Who did what. Roles and user rights are in every package.</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Audit trail"></button></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">4</span><div class="fs-t"><h3>Validity</h3><p>After the end date: sign-in and data stay, new codes stop.</p></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Start date <i class="rq">*</i></span><div class="in trg"><span class="num">01/03/2027</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div></div>
+            <div class="ff"><span class="fl">Length</span><div class="seg"><button>1 month</button><button>3 months</button><button>6 months</button><button class="on">1 year</button><button>Custom</button></div></div>
+            <div class="ff"><span class="fl">End date</span><div class="in trg" style="background:var(--soft2)"><b class="num">29/02/2028</b><span class="hlp">365 days</span></div></div>
+          </div></div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">5</span><div class="fs-t"><h3>Billing deal <span class="opt" style="font-weight:500;color:#A3ABB8;font-size:12.5px">Optional now</span></h3><p>The price you agreed. You can also fill it after approval in the Billing tab.</p></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Software, per month</span><div class="in"><span class="hlp">₹</span><input placeholder="Growth list price ₹19,999"></div></div>
+            <div class="ff"><span class="fl">QR codes</span><div class="seg"><button class="on">Monthly pack + extra rate</button><button>Per code only</button></div></div>
+            <div class="ff"><span class="fl">Pack size (codes per month)</span><div class="in"><input placeholder="e.g. 50,000"></div></div>
+            <div class="ff"><span class="fl">Pack price, per month</span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 4,000"></div></div>
+            <div class="ff"><span class="fl">Extra code rate</span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 0.10 per code above the pack"></div></div>
+          </div><p class="hlp" style="margin-top:14px">Machines, station software and AMC are added on the Machines tab.</p></div>
+        </section>
+      </div>
+
+      <aside class="rail">
+        <div class="card rc">
+          <h5>Summary</h5>
+          <div class="sumr"><span>Package</span><b>Growth</b></div>
+          <div class="sumr"><span>Valid</span><b class="num">01/03/2027 – 29/02/2028</b></div>
+          <div class="sumr"><span>Billing deal</span><b style="color:var(--wa)">Not set</b></div>
+          <div class="sumr" style="display:block"><span>2 changes from Growth</span>
+            <ul class="chg"><li><i></i>Users <s>15</s> → <b>25</b></li><li><i></i>Warranty <s>on</s> → <b>off</b> (and consumer registration)</li></ul></div>
+          <div class="ff" style="margin-top:14px"><span class="fl">Why the changes? <i class="rq">*</i></span><div class="in ta"><textarea placeholder="e.g. 3 shifts, no warranty for Ayurveda"></textarea></div></div>
+          <button class="btn wide" style="margin-top:14px"><svg class="i s"><use href="#i-chk"/></svg>Approve company</button>
+          <div class="note n-in" style="margin-top:12px"><svg class="i s"><use href="#i-mail"/></svg><span>Suresh gets an email and can sign in. Until the deal is set the company shows "Deal not set" and no statement is made.</span></div>
+        </div>
+        <div class="card rc"><h5>Not this company?</h5><p class="hlp" style="margin-bottom:12px">Rejecting asks for a reason; Suresh gets it by email.</p><button class="btn3 wide"><svg class="i s"><use href="#i-x"/></svg>Reject request</button></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A3. COMPANY → PACKAGE & LIMITS ================= -->
+<section class="scr" id="a3">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn"><span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" data-go="a3" class="on">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#">History</a></nav>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Package</h3><p>Changing the package resets modules and limits to it; the list of changes shows before you save. Modules change now; a new software price starts on the 1st of next month.</p></div></div>
+          <div class="fs-b"><div class="pks" role="radiogroup" aria-label="Package">
+            <button class="pk on" role="radio" aria-checked="true"><span class="rd"></span><h4>Starter</h4><span class="lm"><span><b>3</b> products</span><span><b>10</b> SKUs</span><span><b>5</b> users</span><span><b>1</b> plant</span></span></button>
+            <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><h4>Growth</h4><span class="lm"><span><b>10</b> products</span><span><b>50</b> SKUs</span><span><b>15</b> users</span><span><b>2</b> plants</span></span></button>
+            <button class="pk" role="radio" aria-checked="false"><span class="rd"></span><h4>Enterprise</h4><span class="lm"><span>Your own limits</span></span></button>
+          </div></div>
+        </section>
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Limits and use</h3></div></div>
+          <div class="fs-b"><div class="lims">
+            <div class="lim"><div class="h"><b>Products</b><span class="chip c-wa">Changed</span></div><div class="stp"><button aria-label="Less">−</button><input value="15" aria-label="Products"><button aria-label="More">+</button></div><div class="bar"><i style="width:47%"></i></div><div class="f"><span class="num">7 used of 15</span><span>Starter gives 3</span></div></div>
+            <div class="lim"><div class="h"><b>SKUs</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="SKUs"><button aria-label="More">+</button></div><div class="bar w"><i style="width:90%"></i></div><div class="f"><span class="num">9 used of 10</span><span>Starter gives 10</span></div></div>
+            <div class="lim"><div class="h"><b>Users</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="5" aria-label="Users"><button aria-label="More">+</button></div><div class="bar w"><i style="width:80%"></i></div><div class="f"><span class="num">4 used of 5</span><span>Admin + managers + operators</span></div></div>
+            <div class="lim"><div class="h"><b>Plants</b><span class="hlp">From package</span></div><div class="stp"><button aria-label="Less">−</button><input value="1" aria-label="Plants"><button aria-label="More">+</button></div><div class="bar b"><i style="width:100%"></i></div><div class="f"><span class="num">1 used of 1 · full</span><span>Plants = locations</span></div></div>
+          </div></div>
+        </section>
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Modules</h3><p>Same list as on approval. Only the ones that differ from Starter are shown first.</p></div><button class="lnk" style="font-size:12.5px">Show all 20</button></div>
+          <div class="fs-b mods">
+            <div class="mr ch"><div class="t"><b>Duplicate detection</b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Warranty</b><span>Activation, period, expiry tracking, records</span></div><span class="src">Starter: on</span><button class="tg on" aria-label="Warranty"></button></div>
+            <div class="mr ch"><div class="t"><b>Aggregation</b><span>Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app</span></div><span class="src ch">Not saved · Starter: off</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr off"><div class="t"><b>Track &amp; trace</b><span class="dep"><svg class="i s"><use href="#i-info"/></svg>Needs Aggregation</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Track and trace"></button></div>
+          </div>
+        </section>
+        <div class="savebar" role="region" aria-label="Unsaved changes">
+          <span class="msg"><i></i>1 unsaved change</span>
+          <label class="rsn"><input placeholder="Reason (required), e.g. Trial of mapping for 1 month"></label>
+          <button class="btn2">Discard</button><button class="btn">Save changes</button>
+        </div>
+      </div>
+      <aside class="rail">
+        <div class="card rc">
+          <h5>Validity</h5><div class="big num">12/12/2027</div><p class="hlp" style="margin:2px 0 14px">295 days left</p>
+          <div class="ff"><span class="fl">Renew</span><div class="seg"><button>+3 months</button><button>+6 months</button><button class="on">+1 year</button><button>Custom</button></div></div>
+          <div class="ff" style="margin-top:12px"><span class="fl">Payment note <span class="opt">Optional</span></span><div class="in"><input placeholder="UTR or cheque no."></div></div>
+          <button class="btn2 wide" style="margin-top:12px"><svg class="i s"><use href="#i-refresh"/></svg>Renew to 12/12/2028</button>
+        </div>
+        <div class="card rc"><h5>Code generation</h5><p class="hlp" style="margin-bottom:12px">Stop new codes for this company (for example, payment overdue). Sign-in and data stay; the company sees a banner.</p><button class="btn3 wide"><svg class="i s"><use href="#i-lock"/></svg>Stop code generation</button></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A4. COMPANY → BILLING ================= -->
+<section class="scr" id="a4">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn"><span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4" class="on">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#">History</a></nav>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>February 2027 so far</h3><p>Live. Closes on 28/02/2027; the statement is emailed to the company Admin on 01/03/2027.</p></div><span class="chip c-ne" style="margin-left:auto">Running</span></div>
+          <div class="fs-b">
+            <div class="kv">
+              <div class="hl"><small>QR codes made</small><b class="num">41,300</b><span>of 50,000 pack · 83% used</span><div class="bar w" style="margin-top:8px"><i style="width:83%"></i></div></div>
+              <div><small>Extra codes</small><b class="num">0</b><span>₹0.10 each above the pack</span></div>
+              <div><small>Bill so far, before GST</small><b class="num">₹21,500</b><span>≈ ₹25,370 with GST</span></div>
+            </div>
+            <table class="stl" style="margin-top:16px">
+              <tr><td>QR pack (50,000 codes)<small>Counted from Generate codes only</small></td><td class="money">₹4,000</td></tr>
+              <tr><td>Software · Starter</td><td class="money">₹10,000</td></tr>
+              <tr><td>Station software · 2 machines<small>Line 1 printer ₹4,000 · Line 2 printer ₹3,500</small></td><td class="money">₹7,500</td></tr>
+              <tr class="gr"><td>Total so far</td><td class="money">₹21,500</td></tr>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Statements</h3><p>One per calendar month. Unused pack codes do not carry over.</p></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-plus"/></svg>Add adjustment</button></div>
+          <div class="tw" style="border:0;border-radius:0"><table>
+            <thead><tr><th>Month</th><th class="money">QR made</th><th class="money">Before GST</th><th class="money">With GST (approx)</th><th>Note</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:var(--navy)">January 2027</b></td><td class="money">58,200</td><td class="money">₹22,320</td><td class="money"><b style="color:var(--navy)">₹26,338</b></td><td class="hlp">8,200 extra codes</td><td class="r"><a href="#">Open</a></td></tr>
+              <tr><td><b style="color:var(--navy)">December 2026</b></td><td class="money">21,000</td><td class="money">₹2,01,500</td><td class="money"><b style="color:var(--navy)">₹2,37,770</b></td><td class="hlp">Machine ₹1,80,000 (one time)</td><td class="r"><a href="#">Open</a></td></tr>
+            </tbody>
+          </table></div>
+          <div class="fs-b" style="border-top:1px solid var(--line2)">
+            <h3 style="margin:0 0 4px;font-size:14px;color:var(--navy)">January 2027</h3>
+            <table class="stl">
+              <tr><td>QR pack (50,000 codes)</td><td class="money">₹4,000</td></tr>
+              <tr><td>Extra codes<small>8,200 × ₹0.10</small></td><td class="money">₹820</td></tr>
+              <tr><td>Software · Starter</td><td class="money">₹10,000</td></tr>
+              <tr><td>Station software · 2 machines</td><td class="money">₹7,500</td></tr>
+              <tr class="gr"><td>Total before GST</td><td class="money">₹22,320</td></tr>
+              <tr class="gst"><td>GST 18% (approx)</td><td class="money">₹4,018</td></tr>
+              <tr class="grand"><td>Total with GST (approx)</td><td class="money">₹26,338</td></tr>
+            </table>
+            <p class="hlp" style="margin-top:10px">Approx. The GST invoice is issued separately by Unique Techno Mech.</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Payments received</h3></div><button class="btn sm" style="margin-left:auto" data-go="a5"><svg class="i s"><use href="#i-plus"/></svg>Record payment</button></div>
+          <div class="tw" style="border:0;border-radius:0"><table>
+            <thead><tr><th>Date</th><th class="money">Amount</th><th>Mode</th><th>Reference</th><th>Recorded by</th></tr></thead>
+            <tbody>
+              <tr><td class="num">05/02/2027</td><td class="money"><b style="color:var(--ok)">₹20,000</b></td><td>UPI</td><td class="mono">UTR 4519 2231 0098</td><td class="hlp">supermaster</td></tr>
+              <tr><td class="num">28/12/2026</td><td class="money"><b style="color:var(--ok)">₹2,37,770</b></td><td>NEFT</td><td class="mono">UTR 3301 8876 1123</td><td class="hlp">supermaster</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <aside class="rail">
+        <div class="bal">
+          <small>Balance due</small>
+          <div class="big num">₹6,338</div>
+          <small>Billed ₹2,64,108 − paid ₹2,57,770 (approx, with GST)</small>
+          <div class="row2"><span>Last payment</span><span class="num">₹20,000 · 05/02/2027</span></div>
+          <button class="btn" data-go="a5">Record payment</button>
+        </div>
+        <div class="card rc">
+          <h5>Deal</h5>
+          <div class="sumr"><span>Software</span><b>₹10,000 / month</b></div>
+          <div class="sumr"><span>QR pack</span><b>50,000 = ₹4,000 / month</b></div>
+          <div class="sumr"><span>Extra code</span><b>₹0.10</b></div>
+          <div class="sumr"><span>Stations</span><b>On Machines tab</b></div>
+          <div class="sumr"><span>Since</span><b class="num">13/12/2026</b></div>
+          <button class="btn2 wide" style="margin-top:12px"><svg class="i s"><use href="#i-pen"/></svg>Change deal</button>
+          <p class="hlp" style="margin-top:10px">A changed rate asks "from which date". Past months never change.</p>
+        </div>
+        <div class="card rc"><h5>Company sees billing</h5><p class="hlp">The company Admin always sees Settings → Billing. Admin decides if other users see it.</p></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A5. RECORD PAYMENT (page) ================= -->
+<section class="scr" id="a5">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a4">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Record payment</span></nav>
+    <div class="ph-r"><div><h1>Record payment</h1><p class="hlp" style="font-size:14px;margin-top:6px">Money received from Shivam Pharma Pvt Ltd outside the app.</p></div>
+      <div class="ph-a"><button class="btn2" data-go="a4">Cancel</button><button class="btn" data-go="a4"><svg class="i s"><use href="#i-chk"/></svg>Save payment</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Payment</h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Date received <i class="rq">*</i></span><div class="in trg"><span class="num">20/02/2027</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div></div>
+            <div class="ff"><span class="fl">Amount <i class="rq">*</i></span><div class="in"><span class="hlp">₹</span><input value="6,338"></div></div>
+            <div class="ff"><span class="fl">Mode <i class="rq">*</i></span><div class="seg"><button class="on">UPI</button><button>NEFT / RTGS</button><button>Cheque</button><button>Cash</button></div></div>
+            <div class="ff"><span class="fl">UTR / cheque no. <span class="opt">Optional</span></span><div class="in"><input class="mono" placeholder="e.g. 4519 2231 0098"></div></div>
+            <div class="ff full"><span class="fl">Note <span class="opt">Optional</span></span><div class="in"><input placeholder="e.g. Balance for January"></div></div>
+          </div></div>
+        </section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>After saving</h5>
+        <div class="sumr"><span>Balance now</span><b class="num">₹6,338</b></div>
+        <div class="sumr"><span>Balance after</span><b class="num" style="color:var(--ok)">₹0</b></div>
+        <p class="hlp" style="margin-top:10px">The company sees this payment in Settings → Billing.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A6. COMPANY → MACHINES & DEVICES ================= -->
+<section class="scr" id="a6">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn"><span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6" class="on">Machines &amp; devices</a><a href="#" data-go="a9">Company details</a><a href="#">History</a></nav>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Machines</h3><p>Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key.</p></div><button class="btn sm" style="margin-left:auto" data-go="a7"><svg class="i s"><use href="#i-plus"/></svg>Add machine</button></div>
+          <div class="mc">
+            <span class="ic"><svg class="i"><use href="#i-prn"/></svg></span>
+            <div><h4>Line 1 printer · TIJ print station</h4><div class="sub">Serial ATM-24-0117 · Vapi plant · installed 13/12/2026</div>
+              <div class="grid4"><div><small>Machine price</small><b>₹1,80,000</b></div><div><small>Station software</small><b>₹4,000 / month</b></div><div><small>AMC</small><b>₹15,000 / year</b></div><div><small>Next AMC due</small><b>13/12/2027</b></div></div></div>
+            <div style="display:grid;gap:8px;justify-items:end"><span class="chip c-ok"><span class="d"></span>Key active</span><span class="hlp">Last used today, 11:42</span><button class="btn2 sm"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          </div>
+          <div class="mc">
+            <span class="ic"><svg class="i"><use href="#i-prn"/></svg></span>
+            <div><h4>Line 2 printer · TIJ print station</h4><div class="sub">Serial ATM-24-0121 · Vapi plant · installed 13/12/2026</div>
+              <div class="grid4"><div><small>Machine price</small><b>₹0 <span class="pill">In deal</span></b></div><div><small>Station software</small><b>₹3,500 / month</b></div><div><small>AMC</small><b>Not taken</b></div><div><small>Next AMC due</small><b>—</b></div></div></div>
+            <div style="display:grid;gap:8px;justify-items:end"><span class="chip c-ok"><span class="d"></span>Key active</span><span class="hlp">Last used yesterday</span><button class="btn2 sm"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="fs-h"><div class="fs-t"><h3>Mobile devices</h3><p>Phones for the mapping app. Covered by the station software, no extra charge. Needs Aggregation.</p></div></div>
+          <div class="fs-b"><div class="note n-in"><svg class="i s"><use href="#i-info"/></svg><span>Aggregation is off for this company, so mobile devices cannot be added.</span></div></div>
+        </section>
+      </div>
+      <aside class="rail">
+        <div class="card rc"><h5>This company</h5>
+          <div class="sumr"><span>Machines</span><b>2</b></div>
+          <div class="sumr"><span>Station software</span><b>₹7,500 / month</b></div>
+          <div class="sumr"><span>Next AMC due</span><b class="num">13/12/2027</b></div></div>
+        <div class="card rc"><h5>Station key</h5><p class="hlp">Each machine has its own key, shown once when made. Revoke it if the PC is replaced; other machines keep working.</p></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A7. ADD MACHINE (page) ================= -->
+<section class="scr" id="a7">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a6">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"/></svg><span>Add machine</span></nav>
+    <div class="ph-r"><div><h1>Add machine</h1><p class="hlp" style="font-size:14px;margin-top:6px">So you never have to remember who has which machine at what price.</p></div>
+      <div class="ph-a"><span class="rqn" style="font-size:12.5px;color:var(--muted)"><i class="rq">*</i> Required</span><button class="btn2" data-go="a6">Cancel</button><button class="btn" data-go="a6"><svg class="i s"><use href="#i-chk"/></svg>Save machine</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Machine</h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff full"><span class="fl">Name <i class="rq">*</i></span><div class="in"><input placeholder="e.g. Line 3 printer"></div></div>
+            <div class="ff"><span class="fl">Type <i class="rq">*</i></span><div class="seg"><button class="on">Print station</button><button title="Needs Aggregation">Aggregation station</button></div></div>
+            <div class="ff"><span class="fl">Plant <i class="rq">*</i></span><div class="in trg"><span>Vapi plant</span><svg class="i s"><use href="#i-down"/></svg></div></div>
+            <div class="ff"><span class="fl">Serial no. <span class="opt">Optional</span></span><div class="in"><input class="mono" placeholder="ATM-24-0130"></div></div>
+            <div class="ff"><span class="fl">Installed on <i class="rq">*</i></span><div class="in trg"><span class="num">20/02/2027</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div></div>
+          </div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Price</h3><p>As agreed with this company. 0 is allowed.</p></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Machine price, one time</span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 1,80,000"></div><p class="hlp">Added to this month's statement.</p></div>
+            <div class="ff"><span class="fl">Station software, per month</span><div class="in"><span class="hlp">₹</span><input placeholder="List price ₹4,999"></div><p class="hlp">Charged for the full month from February 2027.</p></div>
+          </div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>AMC</h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">AMC</span><div class="seg"><button class="on">Taken</button><button>Not taken</button></div></div>
+            <div class="ff"><span class="fl">Amount, per year</span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 15,000"></div></div>
+            <div class="ff"><span class="fl">First AMC due on</span><div class="in trg"><span class="num">20/02/2028</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"/></svg></div><p class="hlp">Added to that month's statement; you are reminded 30 days before.</p></div>
+          </div></div></section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>After saving</h5><p class="hlp">You get the station key for this machine, shown once. Copy it into the station software.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A8. BILLING, ALL COMPANIES ================= -->
+<section class="scr" id="a8">
+  <header class="ph pad" style="position:static;box-shadow:none">
+    <div class="hero">
+      <div class="ph-r" style="align-items:flex-start"><div><span class="eb">Master data</span><h1>Companies</h1><p>Billing for February 2027 across all companies.</p></div>
+        <div class="ph-a"><button class="btn2"><svg class="i s"><use href="#i-dl"/></svg>Export XLSX</button></div></div>
+      <div class="kpis">
+        <div class="kpi"><span>February so far</span><b class="num">₹1,12,840</b><small>Before GST, 5 companies with a deal</small><span class="ki"><svg class="i"><use href="#i-rs"/></svg></span></div>
+        <div class="kpi"><span>Due from clients</span><b class="num">₹48,920</b><small>3 companies</small><span class="ki w"><svg class="i"><use href="#i-wal"/></svg></span></div>
+        <div class="kpi"><span>QR made this month</span><b class="num">3,84,600</b><small>All companies</small><span class="ki"><svg class="i"><use href="#i-qr"/></svg></span></div>
+        <div class="kpi"><span>AMC due in 30 days</span><b class="num">1</b><small>Navkar Agro, 08/03/2027</small><span class="ki w"><svg class="i"><use href="#i-cal"/></svg></span></div>
+      </div>
+    </div>
+  </header>
+  <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
+    <div class="ph-r" style="align-items:center">
+      <div class="vt" role="tablist"><button role="tab">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" class="on">Billing</button></div>
+      <div class="seg"><button class="on">All</button><button>Balance due</button><button>Pack 80%+</button><button>AMC due</button><button>No deal</button></div>
+    </div>
+    <div class="tw"><table style="min-width:1000px">
+      <thead><tr><th>Company</th><th>Package</th><th class="money">QR this month</th><th class="money">Feb so far</th><th class="money">Balance due</th><th>Attention</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><div class="nm"><span class="ini">SP</span><div><b>Shivam Pharma Pvt Ltd</b><span>2 machines</span></div></div></td><td><span class="chip c-in">Starter</span></td><td class="money">41,300 <div class="hlp">83% of pack</div></td><td class="money">₹21,500</td><td class="money"><b style="color:var(--wa)">₹6,338</b></td><td><span class="chip c-wa">Pack 83%</span></td><td class="r"><a href="#" data-go="a4">Open ›</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">MH</span><div><b>Medilife Healthcare</b><span>9 machines</span></div></div></td><td><span class="chip c-in">Enterprise</span></td><td class="money">2,12,000</td><td class="money">₹61,840</td><td class="money"><b style="color:var(--wa)">₹38,500</b></td><td><span class="chip c-ne">—</span></td><td class="r"><a href="#">Open ›</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">NA</span><div><b>Navkar Agro Foods</b><span>3 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">96,000</td><td class="money">₹29,500</td><td class="money">₹4,082</td><td><span class="chip c-wa">AMC due 08/03</span></td><td class="r"><a href="#">Open ›</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">GA</span><div><b>Ganga Ayurveda</b><span>0 machines</span></div></div></td><td><span class="chip c-in">Growth</span></td><td class="money">—</td><td class="money">—</td><td class="money">—</td><td><span class="chip c-bad">No deal</span></td><td class="r"><a href="#">Set deal ›</a></td></tr>
+      </tbody>
+    </table></div>
+    <p class="hlp">Amounts before GST unless marked. Balance due is approx, with GST.</p>
+  </div>
+</section>
+
+<!-- ================= A9. COMPANY → DETAILS ================= -->
+<section class="scr" id="a9">
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a1">Companies</a><svg class="i"><use href="#i-chev"/></svg><span>Shivam Pharma Pvt Ltd</span></nav>
+    <div class="ph-r">
+      <div class="idn"><span class="lg">SP</span>
+        <div><h1>Shivam Pharma Pvt Ltd</h1>
+          <div class="meta"><span class="chip c-ok"><span class="d"></span>Active</span><span class="chip c-in">Starter + 2 changes</span><span>Valid till <b class="num" style="color:var(--navy)">12/12/2027</b></span><span class="sep"></span><span>Balance due <b class="num" style="color:var(--wa)">₹6,338</b></span></div>
+        </div>
+      </div>
+      <div class="ph-a"><button class="btn2" data-go="a1"><svg class="i s"><use href="#i-back"/></svg>Back to companies</button></div>
+    </div>
+    <nav class="tabs"><a href="#" data-go="a3">Package &amp; limits</a><a href="#" data-go="a4">Billing</a><a href="#" data-go="a6">Machines &amp; devices</a><a href="#" data-go="a9" class="on">Company details</a><a href="#">History</a></nav>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Company</h3></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b"><div class="facts"><div class="fact"><small>Company name</small><b>Shivam Pharma Pvt Ltd</b></div><div class="fact"><small>Email</small><b>info@shivampharma.in</b></div><div class="fact"><small>Address</small><b>Plot 214, GIDC Phase 2, Vapi, Gujarat 396195</b></div></div></div></section>
+        <section class="card" style="border-color:var(--int);box-shadow:0 0 0 3px var(--tint)">
+          <div class="fs-h"><div class="fs-t"><h3>Tax and licences</h3><p>GSTIN is required; add the others only if the company has them.</p></div><span class="chip c-wa" style="margin-left:auto">Editing</span></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">GSTIN <i class="rq">*</i></span><div class="in"><input class="mono" value="24AABCS1234F1Z5"></div></div>
+            <div class="ff"><span class="fl">PAN <span class="opt">Optional</span></span><div class="in"><input class="mono" value="AABCS1234F"></div></div>
+            <div class="ff"><span class="fl">Drug licence <span class="opt">Optional</span></span><div class="in"><input class="mono" placeholder="G-28/1234-A"></div></div>
+          </div>
+          <div class="more"><span>Add another:</span><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>CIN</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>MSME</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>FSSAI</button><button class="btn2 sm"><svg class="i s"><use href="#i-plus"/></svg>IEC</button></div>
+          <div class="ph-a" style="justify-content:flex-end;margin-top:18px"><button class="btn2">Cancel</button><button class="btn"><svg class="i s"><use href="#i-chk"/></svg>Save</button></div></div></section>
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>GS1 company prefix</h3></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-plus"/></svg>Add</button></div>
+          <div class="fs-b"><div class="note n-wa"><svg class="i s"><use href="#i-warn"/></svg><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div></div></section>
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Verify domain</h3><p>The web address customers open when they scan.</p></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b"><div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fact"><small>Domain</small><b class="mono" style="font-size:13px">https://verify.shivampharma.in</b></div><div class="fact"><small>DNS record to add</small><b class="mono" style="font-size:13px">CNAME verify → admin.ariontra.com</b></div></div></div></section>
+        <section class="card"><div class="fs-h"><div class="fs-t"><h3>Contract</h3><p>From the PDF terms; shown to the company in Settings → Your package.</p></div><button class="btn2 sm" style="margin-left:auto"><svg class="i s"><use href="#i-pen"/></svg>Edit</button></div>
+          <div class="fs-b"><div class="facts"><div class="fact"><small>GS1 consulting</small><b>Basic</b></div><div class="fact"><small>Data retention</small><b>5 years</b></div><div class="fact"><small>Hosting</small><b>Shared cloud</b></div></div></div></section>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>Ready to make codes</h5>
+        <div class="big num">2 <span style="font-size:15px;color:var(--muted);font-weight:500">of 3 done</span></div><div class="bar" style="margin:10px 0 16px"><i style="width:66%"></i></div>
+        <ul class="chk"><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>GSTIN added</li><li><span class="b n"><svg class="i"><use href="#i-x"/></svg></span>GS1 company prefix <a href="#" style="margin-left:auto;font-size:12.5px;font-weight:600">Add</a></li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Verify domain added</li></ul>
+        <p class="hlp" style="margin-top:14px">Missing items do not stop saving.</p></div></aside>
+    </div>
+  </div>
+</section>
+
+</div></main>
+</div>
+
+<script>
+const show = id => {
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.pv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === id));
+  window.scrollTo(0, 0);
+};
+document.querySelectorAll('.pv button').forEach(b => b.onclick = () => show(b.dataset.s));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); show(b.dataset.go); }));
+document.querySelectorAll('.tg:not(.lk)').forEach(t => t.onclick = () => t.classList.toggle('on'));
+document.querySelectorAll('.pks').forEach(g => g.querySelectorAll('.pk').forEach(p => p.onclick = () => { g.querySelectorAll('.pk').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked','false'); }); p.classList.add('on'); p.setAttribute('aria-checked','true'); }));
+document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); }));
+</script>
+</body>
+</html>
