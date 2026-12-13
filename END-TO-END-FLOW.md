@@ -64,17 +64,17 @@ Saari companies: is mahine ka bill, paid, baaki, AMC due, QR pack 80%+ wale, pac
 
 ---
 
-## Sawal (owner) — har ek ke saath meri salah
-Neeche numbered list chat mein bhi di hai. Jawab aane par yahan "Decided" mein likhenge.
+## Decided (owner, 13/12/2026)
+1. Sign-up form par price nahi; sirf package naam + kya milega.
+2. Approve sirf Super Master.
+3. Deal ke bina approve ho sakta hai; company par laal "Deal set nahi", statement nahi banega jab tak deal na ho.
+5. Package beech mein badla: modules turant, naya software rate agle mahine ki 1 tarikh se.
+6. **Har generate hua code gina jayega** (unit QR + carton / pallet SSCC). Generate dabaya = bill mein juda. Bache codes carry nahi.
+7. Mobile mapping app ka alag charge nahi; machine ke station software mein shamil.
+8. Baaki paise par apne aap kuch nahi rukta; Super Master ke paas "Code generation rok do" button, client ko banner.
+9. Billing company Admin ko hamesha dikhe; Admin ek setting se baaki users ke liye dikhaye / chhupaye.
+10. Statement mein "Adjustment" line (+ / −) reason ke saath.
+11. Statement email har mahine 1 tarikh ko client Admin ko.
 
-1. **Sign-up form par price dikhe?** Salah: nahi. Sirf package naam + kya milega + "Price aapki zaroorat ke hisaab se".
-2. **Approve kaun kar sake?** Salah: sirf Super Master (Master nahi).
-3. **Deal bhare bina approve?** Salah: ho sake, par company par laal "Deal set nahi" aur statement nahi banega jab tak deal na ho.
-4. **Station mahine ke beech mein laga / hata?** Salah: mahine mein ek din bhi chala to poore mahine ka charge.
-5. **Package mahine ke beech mein badla?** Salah: modules turant badlein; naya software rate agle mahine ki 1 tarikh se.
-6. **Carton / pallet (SSCC) codes ka bill?** Code mein 2 level hain: unit aur shipper (SSCC). Salah: sirf unit QR gine jayein; SSCC free.
-7. **Mobile mapping app ka charge?** Salah: har phone ek device; rate deal mein, default ₹0.
-8. **Paisa baaki ho to kuch ruke?** Salah: apne aap nahi. Super Master ke paas "Code generation rok do" button; client ko banner dikhe.
-9. **Client mein billing kaun dekhe?** Salah: sirf company Admin; Admin chahe to kisi user ko "Billing" right de.
-10. **Statement mein discount / adjustment?** Salah: haan, "Adjustment" line (+ ya −) reason ke saath.
-11. **Statement email se jaye?** Salah: haan, har mahine 1 tarikh ko client Admin ko.
+## Sawal baaki
+4. **Station mahine ke beech mein laga / hata:** poore mahine ka charge (salah), ya din ke hisaab se?
