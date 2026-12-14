@@ -82,3 +82,11 @@ Saari companies: is mahine ka bill, paid, baaki, AMC due, QR pack 80%+ wale, pac
 (Machine wapas / band hone ka rule: owner ne abhi zaroori nahi maana.)
 
 Flow poora — koi sawal baaki nahi.
+
+## Package templates (owner, 14/12/2026)
+13. Super Master package templates badal sakta hai: **Companies → Packages** tab (All companies / Requests / Billing ke saath).
+14. Template mein badal sakte hain: default modules on/off, default limits (ya "Set per company"), sign-up page par naam / dikhe ya chhupe, "Most chosen" tag (sirf ek package par), aur **naya package** bana sakte hain ("Start from" Starter / Growth / Enterprise / khaali).
+15. Template badalne se **pehle se approved companies par kuch nahi badalta**; sirf naye approval par naya default lagta hai.
+16. Template save par **reason zaroori**; Packages ki "Recent changes" mein kisne, kab, kya, kyun.
+17. Sign-up page par package card mein **sirf naam** (icon ke saath, Growth par "Most chosen"); limits / description nahi. Price kabhi nahi.
+(Design preview: `design-previews/packages-admin-v5.html` screens 17 Packages, 18 Edit package.)

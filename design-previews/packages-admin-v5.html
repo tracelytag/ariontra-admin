@@ -470,6 +470,8 @@ h5 .tip{text-transform:none;letter-spacing:0}
   <button data-s="a11" aria-pressed="false">14. History</button>
   <button data-s="a8" aria-pressed="false">15. Billing, all companies</button>
   <button data-s="a15" aria-pressed="false">16. Emails</button>
+  <button data-s="a16" aria-pressed="false">17. Packages</button>
+  <button data-s="a17" aria-pressed="false">18. Edit package</button>
 </div>
 
 <div class="app">
@@ -522,7 +524,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
   </header>
   <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
     <div class="ph-r" style="align-items:center">
-      <div class="vt" role="tablist"><button role="tab" class="on">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button></div>
+      <div class="vt" role="tablist"><button role="tab" class="on">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button><button role="tab" data-go="a16">Packages</button></div>
       <label class="in" style="width:300px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"></use></svg><input placeholder="Search company" aria-label="Search companies" data-search="#allco"></label>
     </div>
     <div class="ph-r" style="align-items:center">
@@ -563,7 +565,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
   </header>
   <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
     <div class="ph-r" style="align-items:center">
-      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" class="on">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button></div>
+      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" class="on">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button><button role="tab" data-go="a16">Packages</button></div>
       <label class="in" style="width:320px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"></use></svg><input placeholder="Search company, person or email" aria-label="Search requests" data-search="#reqs"></label>
     </div>
     <div class="tw">
@@ -645,19 +647,19 @@ h5 .tip{text-transform:none;letter-spacing:0}
             
 
             <div class="mg">Verification</div>
-            <div class="mr"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan. Flags a code scanned before" aria-label="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan. Flags a code scanned before">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows &#x27;Scanned before&#x27; on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows &#x27;Scanned before&#x27; on the scan page and the Repeated count in Customer scan.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Duplicate detection"></button></div>
             <div class="mr"><div class="t"><b>Suspicious-scan flags<span class="tip" tabindex="0" data-tip="Alerts on unusual scanning, e.g. one code scanned many times or in many cities." aria-label="Alerts on unusual scanning, e.g. one code scanned many times or in many cities.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Suspicious-scan flags"></button></div>
             <div class="mr"><div class="t"><b>Counterfeit cluster map<span class="tip" tabindex="0" data-tip="Map of where suspected fakes are being scanned." aria-label="Map of where suspected fakes are being scanned.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Counterfeit cluster map"></button></div>
             <div class="mr"><div class="t"><b>Hindi and English scan page<span class="tip" tabindex="0" data-tip="Consumer scan page and leaflet in Hindi and English. Off = English only." aria-label="Consumer scan page and leaflet in Hindi and English. Off = English only.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Hindi and English scan page"></button></div>
             <div class="mr off"><div class="t"><b>SMS verification<span class="tip" tabindex="0" data-tip="Customers verify by SMS where mobile data is weak." aria-label="Customers verify by SMS where mobile data is weak.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="SMS verification"></button></div>
 
             <div class="mg">Traceability</div>
-            <div class="mr"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app. Mapping code, Summary, SSCC, pallet, shipper reports, aggregation station, mobile app" aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app. Mapping code, Summary, SSCC, pallet, shipper reports, aggregation station, mobile app">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Aggregation"></button></div>
             <div class="mr"><div class="t"><b>Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch. Needs Aggregation." aria-label="Movement history of every code and batch. Needs Aggregation.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Aggregation</span></div><span class="src">Growth: on</span><button class="tg on" aria-label="Track and trace"></button></div>
 
             <div class="mg">Warranty</div>
-            <div class="mr ch"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records. Activation, period, expiry tracking, records" aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records. Activation, period, expiry tracking, records">i</span></b></div><span class="src ch">Changed · Growth: on</span><button class="tg" aria-label="Warranty"></button></div>
-            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning. Needs Warranty." aria-label="Customers register their warranty by scanning. Needs Warranty.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Warranty</span></div><span class="src">Growth: on</span><button class="tg" aria-label="Consumer warranty registration"></button></div>
+            <div class="mr ch"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b></div><span class="src ch">Changed · Growth: on</span><button class="tg" aria-label="Warranty"></button></div>
+            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning." aria-label="Customers register their warranty by scanning.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Warranty</span></div><span class="src">Growth: on</span><button class="tg" aria-label="Consumer warranty registration"></button></div>
 
             <div class="mg">Consumer engagement</div>
             <div class="mr"><div class="t"><b>Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Loyalty and rewards"></button></div>
@@ -671,7 +673,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
             <div class="mr off"><div class="t"><b>Advanced analytics<span class="tip" tabindex="0" data-tip="Deeper analysis across plants and products." aria-label="Deeper analysis across plants and products.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
             <div class="mr off"><div class="t"><b>OEE analytics<span class="tip" tabindex="0" data-tip="Output, rejects and changeovers by shift, from station data." aria-label="Output, rejects and changeovers by shift, from station data.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="OEE analytics"></button></div>
             <div class="mr off"><div class="t"><b>Custom reports<span class="tip" tabindex="0" data-tip="Reports built for this company." aria-label="Reports built for this company.">i</span></b></div><span class="src">Growth: off</span><button class="tg" aria-label="Custom reports"></button></div>
-            <div class="mr"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package. Who did what. Roles and user rights are in every package." aria-label="Who did what and when. Roles and user rights stay in every package. Who did what. Roles and user rights are in every package.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Audit trail"></button></div>
+            <div class="mr"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package." aria-label="Who did what and when. Roles and user rights stay in every package.">i</span></b></div><span class="src">Growth: on</span><button class="tg on" aria-label="Audit trail"></button></div>
           </div>
         </section><div class="step-nav" data-step="1"><button class="btn" data-step-go="2">Next: validity and deal<svg class="i s"><use href="#i-chev"></use></svg></button></div>
 
@@ -751,16 +753,16 @@ h5 .tip{text-transform:none;letter-spacing:0}
         <section class="card">
           <div class="fs-h"><div class="fs-t"><h3>Modules<span class="tip" tabindex="0" data-tip="Same list as on approval. Shown: what differs from Starter, plus Warranty." aria-label="Same list as on approval. Shown: what differs from Starter, plus Warranty.">i</span></h3></div><span class="chip c-in mcount" data-total="19" data-extra-on="0" style="margin-left:auto">–</span><button class="lnk" style="font-size:12.5px" data-showall="">Show all 19</button></div>
           <div class="fs-b mods">
-            <div class="mr ch"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows 'Scanned before' on the scan page and the Repeated count in Customer scan.">i</span></b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate detection"></button></div>
-            <div class="mr"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records. Activation, period, expiry tracking, records" aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records. Activation, period, expiry tracking, records">i</span></b></div><span class="src">Starter: on</span><button class="tg on" aria-label="Warranty"></button></div>
-            <div class="mr ch"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app. Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app" aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app. Mapping code, Summary, SSCC, pallet, shipper reports, station, mobile app">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Aggregation"></button></div>
+            <div class="mr ch"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows &#x27;Scanned before&#x27; on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows &#x27;Scanned before&#x27; on the scan page and the Repeated count in Customer scan.">i</span></b></div><span class="src ch">Changed · Starter: off</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b></div><span class="src">Starter: on</span><button class="tg on" aria-label="Warranty"></button></div>
+            <div class="mr ch"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Aggregation"></button></div>
             <div class="mr off"><div class="t"><b>Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch. Needs Aggregation." aria-label="Movement history of every code and batch. Needs Aggregation.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Aggregation</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Track and trace"></button></div>
             <div class="mods-more" hidden="">
             <div class="mr off"><div class="t"><b>Suspicious-scan flags<span class="tip" tabindex="0" data-tip="Alerts on unusual scanning, e.g. one code scanned many times or in many cities." aria-label="Alerts on unusual scanning, e.g. one code scanned many times or in many cities.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Suspicious-scan flags"></button></div>
             <div class="mr off"><div class="t"><b>Counterfeit cluster map<span class="tip" tabindex="0" data-tip="Map of where suspected fakes are being scanned." aria-label="Map of where suspected fakes are being scanned.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Counterfeit cluster map"></button></div>
             <div class="mr off"><div class="t"><b>Hindi and English scan page<span class="tip" tabindex="0" data-tip="Consumer scan page and leaflet in Hindi and English. Off = English only." aria-label="Consumer scan page and leaflet in Hindi and English. Off = English only.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Hindi and English scan page"></button></div>
             <div class="mr off"><div class="t"><b>SMS verification<span class="tip" tabindex="0" data-tip="Customers verify by SMS where mobile data is weak." aria-label="Customers verify by SMS where mobile data is weak.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="SMS verification"></button></div>
-            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning. Needs Warranty." aria-label="Customers register their warranty by scanning. Needs Warranty.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Warranty</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Consumer warranty registration"></button></div>
+            <div class="mr off"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning." aria-label="Customers register their warranty by scanning.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Warranty</span></div><span class="src">Starter: off</span><button class="tg" aria-label="Consumer warranty registration"></button></div>
             <div class="mr off"><div class="t"><b>Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Loyalty and rewards"></button></div>
             <div class="mr off"><div class="t"><b>Feedback and surveys<span class="tip" tabindex="0" data-tip="Ask customers questions right after the scan." aria-label="Ask customers questions right after the scan.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Feedback and surveys"></button></div>
             <div class="mr off"><div class="t"><b>Queries and campaigns<span class="tip" tabindex="0" data-tip="Answer customer questions and run campaigns from the scan page." aria-label="Answer customer questions and run campaigns from the scan page.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
@@ -770,7 +772,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
             <div class="mr off"><div class="t"><b>Advanced analytics<span class="tip" tabindex="0" data-tip="Deeper analysis across plants and products." aria-label="Deeper analysis across plants and products.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
             <div class="mr off"><div class="t"><b>OEE analytics<span class="tip" tabindex="0" data-tip="Output, rejects and changeovers by shift, from station data." aria-label="Output, rejects and changeovers by shift, from station data.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="OEE analytics"></button></div>
             <div class="mr off"><div class="t"><b>Custom reports<span class="tip" tabindex="0" data-tip="Reports built for this company." aria-label="Reports built for this company.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Custom reports"></button></div>
-            <div class="mr off"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package. Who did what. Roles and user rights are in every package." aria-label="Who did what and when. Roles and user rights stay in every package. Who did what. Roles and user rights are in every package.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Audit trail"></button></div>
+            <div class="mr off"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package." aria-label="Who did what and when. Roles and user rights stay in every package.">i</span></b></div><span class="src">Starter: off</span><button class="tg" aria-label="Audit trail"></button></div>
             </div>
           </div>
         </section>
@@ -829,7 +831,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
         </section>
 
         <section class="card">
-          <div class="fs-h"><div class="fs-t"><h3>Statements<span class="tip" tabindex="0" data-tip="One per calendar month. Unused pack codes do not carry over. Approx. The GST invoice is issued separately by Unique Techno Mech." aria-label="One per calendar month. Unused pack codes do not carry over. Approx. The GST invoice is issued separately by Unique Techno Mech.">i</span></h3></div><button class="btn2 sm" style="margin-left:auto" data-go="a12"><svg class="i s"><use href="#i-plus"></use></svg>Add adjustment</button></div>
+          <div class="fs-h"><div class="fs-t"><h3>Statements<span class="tip" tabindex="0" data-tip="One per calendar month. Unused pack codes do not carry over. The GST invoice is issued separately by Unique Techno Mech." aria-label="One per calendar month. Unused pack codes do not carry over. The GST invoice is issued separately by Unique Techno Mech.">i</span></h3></div><button class="btn2 sm" style="margin-left:auto" data-go="a12"><svg class="i s"><use href="#i-plus"></use></svg>Add adjustment</button></div>
           <div class="tw" style="border:0;border-radius:0"><table>
             <thead><tr><th>Month</th><th class="money">QR made</th><th class="money">Before GST</th><th class="money">With GST (approx)</th><th>Note</th><th></th></tr></thead>
             <tbody>
@@ -948,7 +950,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
     <div class="flay">
       <div class="fcol">
         <section class="card">
-          <div class="fs-h"><div class="fs-t"><h3>Machines<span class="tip" tabindex="0" data-tip="Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key. Station key: i" aria-label="Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key. Station key: i">i</span></h3></div><button class="btn sm" style="margin-left:auto" data-go="a7"><svg class="i s"><use href="#i-plus"></use></svg>Add machine</button></div>
+          <div class="fs-h"><div class="fs-t"><h3>Machines<span class="tip" tabindex="0" data-tip="Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key." aria-label="Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key.">i</span></h3></div><button class="btn sm" style="margin-left:auto" data-go="a7"><svg class="i s"><use href="#i-plus"></use></svg>Add machine</button></div>
           <div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>Machine</th><th class="money">Station software</th><th>AMC</th><th>Station key</th><th></th></tr></thead><tbody>
     <tr><td style="white-space: nowrap;"><div class="nm"><span class="ini"><svg class="i"><use href="#i-prn"></use></svg></span><div><b>Line 1 printer<span class="tip" tabindex="0" data-tip="TIJ print station · serial ATM-24-0117 · installed 13/12/2026 · machine price ₹1,80,000, one time, billed in December 2026" aria-label="TIJ print station · serial ATM-24-0117 · installed 13/12/2026 · machine price ₹1,80,000, one time, billed in December 2026">i</span></b><span>Print station · Vapi plant</span></div></div></td><td class="money" style="white-space: nowrap;">₹4,000 / month</td><td style="white-space: nowrap;">₹15,000 / year<div class="hlp">Due 13/12/2027</div></td><td style="white-space: nowrap;"><span class="chip c-ok"><span class="d"></span>Active</span><div class="hlp">Used today, 11:42</div></td><td class="r" style="white-space: nowrap;"><a href="#" data-go="a14">Edit</a></td></tr>
     <tr><td style="white-space: nowrap;"><div class="nm"><span class="ini"><svg class="i"><use href="#i-prn"></use></svg></span><div><b>Line 2 printer<span class="tip" tabindex="0" data-tip="TIJ print station · serial ATM-24-0121 · installed 13/12/2026 · machine price ₹0, included in the deal" aria-label="TIJ print station · serial ATM-24-0121 · installed 13/12/2026 · machine price ₹0, included in the deal">i</span></b><span>Print station · Vapi plant</span></div></div></td><td class="money" style="white-space: nowrap;">₹3,500 / month</td><td class="hlp" style="white-space: nowrap;">Not taken</td><td style="white-space: nowrap;"><span class="chip c-ok"><span class="d"></span>Active</span><div class="hlp">Used yesterday</div></td><td class="r" style="white-space: nowrap;"><a href="#" data-go="a14">Edit</a></td></tr>
@@ -995,14 +997,14 @@ h5 .tip{text-transform:none;letter-spacing:0}
           </div></div></section>
         <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Price<span class="tip" tabindex="0" data-tip="As agreed with this company. 0 is allowed." aria-label="As agreed with this company. 0 is allowed.">i</span></h3></div></div>
           <div class="fs-b"><div class="grid2">
-            <div class="ff"><span class="fl">Machine price, one time<span class="tip" tabindex="0" data-tip="Added to this month's statement." aria-label="Added to this month's statement.">i</span></span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 1,80,000"></div></div>
+            <div class="ff"><span class="fl">Machine price, one time<span class="tip" tabindex="0" data-tip="Added to this month&#x27;s statement." aria-label="Added to this month&#x27;s statement.">i</span></span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 1,80,000"></div></div>
             <div class="ff"><span class="fl">Station software, per month<span class="tip" tabindex="0" data-tip="Charged for the full month from February 2027." aria-label="Charged for the full month from February 2027.">i</span></span><div class="in"><span class="hlp">₹</span><input placeholder="List price ₹4,999"></div></div>
           </div></div></section>
         <section class="card"><div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>AMC</h3></div></div>
           <div class="fs-b"><div class="grid2">
             <div class="ff"><span class="fl">AMC</span><div class="seg"><button class="on">Taken</button><button>Not taken</button></div></div>
             <div class="ff"><span class="fl">Amount, per year</span><div class="in"><span class="hlp">₹</span><input placeholder="e.g. 15,000"></div></div>
-            <div class="ff"><span class="fl">First AMC due on<span class="tip" tabindex="0" data-tip="Added to that month's statement; you are reminded 30 days before." aria-label="Added to that month's statement; you are reminded 30 days before.">i</span></span><div class="in trg"><span class="num">20/02/2028</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"></use></svg></div></div>
+            <div class="ff"><span class="fl">First AMC due on<span class="tip" tabindex="0" data-tip="Added to that month&#x27;s statement; you are reminded 30 days before." aria-label="Added to that month&#x27;s statement; you are reminded 30 days before.">i</span></span><div class="in trg"><span class="num">20/02/2028</span><svg class="i s" style="color:var(--muted)"><use href="#i-cal"></use></svg></div></div>
           </div></div></section>
       </div>
       
@@ -1026,7 +1028,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
   </header>
   <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
     <div class="ph-r" style="align-items:center">
-      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" class="on">Billing</button></div>
+      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" class="on">Billing</button><button role="tab" data-go="a16">Packages</button></div>
       <div class="seg" data-filter="#billco"><button class="on" data-f="">All</button><button data-f="due">Balance due</button><button data-f="pack">Pack 80%+</button><button data-f="amc">AMC due</button><button data-f="nodeal">No deal</button></div>
     </div>
     <div class="tw"><table style="min-width:1000px">
@@ -1174,7 +1176,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
 <section class="scr" id="a12">
   <header class="ph pad">
     <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"></use></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"></use></svg><a href="#" data-go="a4">Shivam Pharma Pvt Ltd</a><svg class="i"><use href="#i-chev"></use></svg><span>Add adjustment</span></nav>
-    <div class="ph-r"><div><h1>Add adjustment<span class="tip" tabindex="0" data-tip="A discount or an extra charge on this month's statement. Past statements never change." aria-label="A discount or an extra charge on this month's statement. Past statements never change.">i</span></h1></div>
+    <div class="ph-r"><div><h1>Add adjustment<span class="tip" tabindex="0" data-tip="A discount or an extra charge on this month&#x27;s statement. Past statements never change." aria-label="A discount or an extra charge on this month&#x27;s statement. Past statements never change.">i</span></h1></div>
       <div class="ph-a"><span class="rqn" style="font-size:12.5px;color:var(--muted)"><i class="rq">*</i> Required</span><button class="btn2" data-go="a4">Cancel</button><button class="btn" data-need="#adj-amt,#adj-why" data-go="a4" data-toast="Adjustment added to February 2027."><svg class="i s"><use href="#i-chk"></use></svg>Save adjustment</button></div></div>
   </header>
   <div class="body pad">
@@ -1285,6 +1287,100 @@ h5 .tip{text-transform:none;letter-spacing:0}
           <p style="margin-top:12px">The PDF is attached. The GST invoice comes separately from Unique Techno Mech.</p></div><div class="mf">Sent on the 1st of every month. Only the company Admin gets it.</div></div>
       <div class="mail" data-panel="mail:ex" hidden=""><div class="mh"><span>To <b>rakesh@shivampharma.in</b></span><span>Subject <b>Your ARIONTRA package ends on 12/12/2027</b></span></div>
         <div class="mb"><p>Hello Rakesh,</p><p>Your Starter package ends on <b>12/12/2027</b>, in 30 days. After that you can still sign in and see your data, but new codes stop until it is renewed.</p><p>To renew, call or WhatsApp +91 83208 06645.</p></div><div class="mf">Sent 30, 7 and 1 day before the end date.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A16. PACKAGES (templates) ================= -->
+<section class="scr" id="a16">
+  <header class="ph pad" style="position:static;box-shadow:none">
+    <div class="hero">
+      <div class="ph-r" style="align-items:flex-start">
+        <div><span class="eb">Master data</span><h1>Companies</h1><p>What a new company gets by default.</p></div>
+        <div class="ph-a"><button class="btn" data-pknew><svg class="i s"><use href="#i-plus"/></svg>New package</button></div>
+      </div>
+    </div>
+  </header>
+  <div class="body pad" style="padding-top:6px;display:flex;flex-direction:column;gap:16px">
+    <div class="ph-r" style="align-items:center">
+      <div class="vt" role="tablist"><button role="tab" data-go="a0">All companies <span style="color:var(--muted)">6</span></button><button role="tab" data-go="a1">Requests <span class="cnt">2</span></button><button role="tab" data-go="a8">Billing</button><button role="tab" class="on">Packages</button></div>
+    </div>
+    <div class="tw"><table style="min-width:980px">
+      <thead><tr><th style="width:24%">Package</th><th>Limits</th><th>Modules on</th><th>At sign-up</th><th>Companies</th><th>Last changed</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><div class="nm"><span class="ini">S</span><div><b>Starter</b></div></div></td><td class="num">3 products · 10 SKUs · 5 users · 1 plant</td><td class="num">1 of 19</td><td><span class="chip c-ok"><span class="d"></span>Shown</span></td><td class="num">3</td><td class="num">13/12/2026</td><td class="r"><a href="#" data-pkedit="Starter">Edit</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">G</span><div><b>Growth</b><span><span class="chip c-in" style="height:20px;font-size:11px">Most chosen</span></span></div></div></td><td class="num">10 products · 50 SKUs · 15 users · 2 plants</td><td class="num">12 of 19</td><td><span class="chip c-ok"><span class="d"></span>Shown</span></td><td class="num">2</td><td class="num">13/12/2026</td><td class="r"><a href="#" data-pkedit="Growth">Edit</a></td></tr>
+        <tr><td><div class="nm"><span class="ini">E</span><div><b>Enterprise</b></div></div></td><td class="hlp">Set per company</td><td class="num">19 of 19</td><td><span class="chip c-ok"><span class="d"></span>Shown</span></td><td class="num">1</td><td class="num">13/12/2026</td><td class="r"><a href="#" data-pkedit="Enterprise">Edit</a></td></tr>
+      </tbody>
+    </table></div>
+    <section class="card"><div class="fs-h"><div class="fs-t"><h3>Recent changes<span class="tip" tabindex="0" data-tip="Every template change with who, when and why. Companies already approved are never changed by a template." aria-label="Every template change with who, when and why. Companies already approved are never changed by a template.">i</span></h3></div></div>
+      <div class="fs-b"><ul class="tl">
+        <li><span class="dt">13/12/2026</span><span class="ic2"><svg class="i s"><use href="#i-chk"/></svg></span><div><b>Starter, Growth and Enterprise set up</b><p>From the Packages &amp; Pricing PDF (Dec 2026) · by supermaster</p></div></li>
+      </ul></div></section>
+  </div>
+</section>
+
+<!-- ================= A17. EDIT / NEW PACKAGE (page) ================= -->
+<section class="scr" id="a17" data-tplform>
+  <header class="ph pad">
+    <nav class="bc" aria-label="Breadcrumb"><span>Master data</span><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a0">Companies</a><svg class="i"><use href="#i-chev"/></svg><a href="#" data-go="a16">Packages</a><svg class="i"><use href="#i-chev"/></svg><span data-tpl-crumb>Growth</span></nav>
+    <div class="ph-r"><div><h1 data-tpl-title>Edit package · Growth<span class="tip" tabindex="0" data-tip="Changes apply to companies approved from now on. Companies already on this package keep their own settings." aria-label="Changes apply to companies approved from now on. Companies already on this package keep their own settings.">i</span></h1></div>
+      <div class="ph-a"><button class="btn2" data-go="a16">Back to packages</button></div></div>
+  </header>
+  <div class="body pad">
+    <div class="flay">
+      <div class="fcol">
+        <section class="card" data-tpl-new hidden><div class="fs-h"><span class="fs-n">0</span><div class="fs-t"><h3>Start from<span class="tip" tabindex="0" data-tip="Copies modules and limits from an existing package. You can change everything after." aria-label="Copies modules and limits from an existing package. You can change everything after.">i</span></h3></div></div>
+          <div class="fs-b"><div class="seg" data-tpl-from><button class="on">Starter</button><button>Growth</button><button>Enterprise</button><button>Empty</button></div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Package<span class="tip" tabindex="0" data-tip="Name and how it shows on the sign-up page. Prices are not shown; they are agreed per company." aria-label="Name and how it shows on the sign-up page. Prices are not shown; they are agreed per company.">i</span></h3></div></div>
+          <div class="fs-b"><div class="grid2">
+            <div class="ff"><span class="fl">Name <i class="rq">*</i></span><div class="in"><input data-tpl-name value="Growth"></div></div>
+            <div class="ff"><span class="fl">On the sign-up page</span><div class="seg" data-tpl-show><button class="on">Shown</button><button>Hidden</button></div></div>
+            <div class="ff"><span class="fl">Most chosen tag<span class="tip" tabindex="0" data-tip="Only one package can have it. Turning it on here removes it from the other package." aria-label="Only one package can have it. Turning it on here removes it from the other package.">i</span></span><div class="seg" data-tpl-pop><button class="on">On</button><button>Off</button></div></div>
+          </div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">2</span><div class="fs-t"><h3>Default limits<span class="tip" tabindex="0" data-tip="What a new company gets. Stops new items only. Users = everyone in the company, Admin included. Plants = locations." aria-label="What a new company gets. Stops new items only. Users = everyone in the company, Admin included. Plants = locations.">i</span></h3></div>
+          <div class="seg" data-tpl-limmode style="margin-left:auto"><button class="on">Fixed</button><button>Set per company</button></div></div>
+          <div class="fs-b"><div class="lims" data-tpl-lims><div class="lim" data-lim="Products"><div class="h"><b>Products</b><span class="hlp">Saved</span></div><div class="stp"><button aria-label="Less">−</button><input value="10" aria-label="Products"><button aria-label="More">+</button></div><div class="f"><span>Saved: 10</span></div></div><div class="lim" data-lim="SKUs"><div class="h"><b>SKUs</b><span class="hlp">Saved</span></div><div class="stp"><button aria-label="Less">−</button><input value="50" aria-label="SKUs"><button aria-label="More">+</button></div><div class="f"><span>Saved: 50</span></div></div><div class="lim" data-lim="Users"><div class="h"><b>Users</b><span class="hlp">Saved</span></div><div class="stp"><button aria-label="Less">−</button><input value="15" aria-label="Users"><button aria-label="More">+</button></div><div class="f"><span>Saved: 15</span></div></div><div class="lim" data-lim="Plants"><div class="h"><b>Plants</b><span class="hlp">Saved</span></div><div class="stp"><button aria-label="Less">−</button><input value="2" aria-label="Plants"><button aria-label="More">+</button></div><div class="f"><span>Saved: 2</span></div></div></div>
+            <div class="note n-in" data-tpl-permsg hidden><svg class="i s"><use href="#i-info"/></svg><span>No default limits. You set them for each company when you approve it.</span></div></div></section>
+        <section class="card"><div class="fs-h"><span class="fs-n">3</span><div class="fs-t"><h3>Default modules<span class="tip" tabindex="0" data-tip="Core modules are always on in every package and are not listed. Dependent modules turn off with the module they need." aria-label="Core modules are always on in every package and are not listed. Dependent modules turn off with the module they need.">i</span></h3></div><span class="chip c-in mcount" style="margin-left:auto" data-tpl-count>12 of 19 on</span></div>
+          <div class="fs-b mods">
+            <div class="mg">Verification</div>
+            <div class="mr"><div class="t"><b>Duplicate detection<span class="tip" tabindex="0" data-tip="Flags a code that was scanned before. Shows &#x27;Scanned before&#x27; on the scan page and the Repeated count in Customer scan." aria-label="Flags a code that was scanned before. Shows &#x27;Scanned before&#x27; on the scan page and the Repeated count in Customer scan.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Duplicate detection"></button></div>
+            <div class="mr"><div class="t"><b>Suspicious-scan flags<span class="tip" tabindex="0" data-tip="Alerts on unusual scanning, e.g. one code scanned many times or in many cities." aria-label="Alerts on unusual scanning, e.g. one code scanned many times or in many cities.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Suspicious-scan flags"></button></div>
+            <div class="mr"><div class="t"><b>Counterfeit cluster map<span class="tip" tabindex="0" data-tip="Map of where suspected fakes are being scanned." aria-label="Map of where suspected fakes are being scanned.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Counterfeit cluster map"></button></div>
+            <div class="mr"><div class="t"><b>Hindi and English scan page<span class="tip" tabindex="0" data-tip="Consumer scan page and leaflet in Hindi and English. Off = English only." aria-label="Consumer scan page and leaflet in Hindi and English. Off = English only.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Hindi and English scan page"></button></div>
+            <div class="mr off"><div class="t"><b>SMS verification<span class="tip" tabindex="0" data-tip="Customers verify by SMS where mobile data is weak." aria-label="Customers verify by SMS where mobile data is weak.">i</span></b></div><span class="src">Saved: off</span><button class="tg" aria-label="SMS verification"></button></div>
+
+            <div class="mg">Traceability</div>
+            <div class="mr"><div class="t"><b>Aggregation<span class="tip" tabindex="0" data-tip="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app." aria-label="Links unit → carton → pallet with SSCC. Off hides Mapping code, Summary, SSCC level, pallet, shipper reports, aggregation station and the mobile app.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Aggregation"></button></div>
+            <div class="mr"><div class="t"><b>Track &amp; trace<span class="tip" tabindex="0" data-tip="Movement history of every code and batch. Needs Aggregation." aria-label="Movement history of every code and batch. Needs Aggregation.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Aggregation</span></div><span class="src">Saved: on</span><button class="tg on" aria-label="Track and trace"></button></div>
+
+            <div class="mg">Warranty</div>
+            <div class="mr"><div class="t"><b>Warranty<span class="tip" tabindex="0" data-tip="Warranty starts per unit, warranty period per product, expiry tracking, records." aria-label="Warranty starts per unit, warranty period per product, expiry tracking, records.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Warranty"></button></div>
+            <div class="mr"><div class="t"><b>Consumer warranty registration<span class="tip" tabindex="0" data-tip="Customers register their warranty by scanning." aria-label="Customers register their warranty by scanning.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Warranty</span></div><span class="src">Saved: on</span><button class="tg on" aria-label="Consumer warranty registration"></button></div>
+
+            <div class="mg">Consumer engagement</div>
+            <div class="mr"><div class="t"><b>Loyalty and rewards<span class="tip" tabindex="0" data-tip="Points or cashback for every genuine scan." aria-label="Points or cashback for every genuine scan.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Loyalty and rewards"></button></div>
+            <div class="mr"><div class="t"><b>Feedback and surveys<span class="tip" tabindex="0" data-tip="Ask customers questions right after the scan." aria-label="Ask customers questions right after the scan.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Feedback and surveys"></button></div>
+            <div class="mr off"><div class="t"><b>Queries and campaigns<span class="tip" tabindex="0" data-tip="Answer customer questions and run campaigns from the scan page." aria-label="Answer customer questions and run campaigns from the scan page.">i</span></b></div><span class="src">Saved: off</span><button class="tg" aria-label="Queries and campaigns"></button></div>
+            <div class="mr off"><div class="t"><b>Customer data platform<span class="tip" tabindex="0" data-tip="Customer data from every scan in one place." aria-label="Customer data from every scan in one place.">i</span></b></div><span class="src">Saved: off</span><button class="tg" aria-label="Customer data platform"></button></div>
+            <div class="mr off"><div class="t"><b>Marketing automation<span class="tip" tabindex="0" data-tip="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform." aria-label="Automatic follow-ups to people who scan. Needs Queries and campaigns + Customer data platform.">i</span></b><span class="dep"><svg class="i s"><use href="#i-info"></use></svg>Needs Queries and campaigns + Customer data platform</span></div><span class="src">Saved: off</span><button class="tg" aria-label="Marketing automation"></button></div>
+
+            <div class="mg">Analytics and platform</div>
+            <div class="mr"><div class="t"><b>Standard analytics<span class="tip" tabindex="0" data-tip="Trends by product, batch and time." aria-label="Trends by product, batch and time.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Standard analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Advanced analytics<span class="tip" tabindex="0" data-tip="Deeper analysis across plants and products." aria-label="Deeper analysis across plants and products.">i</span></b></div><span class="src">Saved: off</span><button class="tg" aria-label="Advanced analytics"></button></div>
+            <div class="mr off"><div class="t"><b>OEE analytics<span class="tip" tabindex="0" data-tip="Output, rejects and changeovers by shift, from station data." aria-label="Output, rejects and changeovers by shift, from station data.">i</span></b></div><span class="src">Saved: off</span><button class="tg" aria-label="OEE analytics"></button></div>
+            <div class="mr off"><div class="t"><b>Custom reports<span class="tip" tabindex="0" data-tip="Reports built for this company." aria-label="Reports built for this company.">i</span></b></div><span class="src">Saved: off</span><button class="tg" aria-label="Custom reports"></button></div>
+            <div class="mr"><div class="t"><b>Audit trail<span class="tip" tabindex="0" data-tip="Who did what and when. Roles and user rights stay in every package." aria-label="Who did what and when. Roles and user rights stay in every package.">i</span></b></div><span class="src">Saved: on</span><button class="tg on" aria-label="Audit trail"></button></div>
+          </div></section>
+        <div class="savebar" role="region" aria-label="Unsaved changes" hidden>
+          <span class="msg"><i></i>1 unsaved change</span>
+          <label class="rsn"><input placeholder="Reason (required), e.g. Growth now includes SMS verification"></label>
+          <button class="btn2">Discard</button><button class="btn">Save package</button>
+        </div>
+      </div>
+      <aside class="rail"><div class="card rc"><h5>Companies on Growth</h5><div class="big num" data-tpl-cos>2</div>
+        <ul class="chk" style="margin-top:10px"><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Not changed by this template</li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>New approvals use it</li><li><span class="b y"><svg class="i"><use href="#i-chk"/></svg></span>Written to Recent changes</li></ul></div></aside>
     </div>
   </div>
 </section>
@@ -1455,6 +1551,50 @@ document.querySelectorAll('[data-step-go]').forEach(b => b.addEventListener('cli
   sc.querySelectorAll('.stepbar .sb-st').forEach(x => { x.classList.toggle('on', x.dataset.stepGo === n); x.classList.toggle('dn', n === '2' && x.dataset.stepGo === '1'); x.querySelector('b').textContent = n === '2' && x.dataset.stepGo === '1' ? '✓' : x.dataset.stepGo; });
   window.scrollTo(0, 0); }));
 document.getElementById('m-unpair-ok').addEventListener('click', () => toast('Device removed. It must be paired again to work.'));
+// Package templates
+(() => { const F = document.querySelector('[data-tplform]'); if (!F) return;
+  const TL = { Starter: [3, 10, 5, 1], Growth: [10, 50, 15, 2], Enterprise: null }; const CO = { Starter: 3, Growth: 2, Enterprise: 1 };
+  const rows = () => [...F.querySelectorAll('.mods .mr')]; const nm = r => r.querySelector('.tg').getAttribute('aria-label'); const isOn = r => r.querySelector('.tg').classList.contains('on');
+  const row = n => rows().find(r => nm(r) === n); const segv = sel => F.querySelector(sel + ' .on').textContent;
+  const setSeg = (sel, v) => F.querySelectorAll(sel + ' button').forEach(b => b.classList.toggle('on', b.textContent === v));
+  const inputs = () => [...F.querySelectorAll('[data-tpl-lims] input')];
+  let saved, isNew = false;
+  const snap = () => ({ name: F.querySelector('[data-tpl-name]').value.trim(), show: segv('[data-tpl-show]'), pop: segv('[data-tpl-pop]'), mode: segv('[data-tpl-limmode]'), lims: inputs().map(i => i.value), mods: rows().map(isOn) });
+  const load = (pk, asNew) => { isNew = asNew; const lim = TL[pk];
+    F.querySelector('[data-tpl-name]').value = asNew ? '' : pk; setSeg('[data-tpl-show]', 'Shown'); setSeg('[data-tpl-pop]', !asNew && pk === 'Growth' ? 'On' : 'Off');
+    setSeg('[data-tpl-limmode]', lim || asNew && pk === 'Empty' ? 'Fixed' : 'Set per company'); inputs().forEach((i, k) => i.value = lim ? lim[k] : (pk === 'Empty' ? 0 : ''));
+    rows().forEach(r => r.querySelector('.tg').classList.toggle('on', pk === 'Empty' ? false : MD[nm(r)][PI[pk]] === 1));
+    F.querySelector('[data-tpl-new]').hidden = !asNew; F.querySelector('[data-tpl-crumb]').textContent = asNew ? 'New package' : pk;
+    const t = F.querySelector('[data-tpl-title]'); t.firstChild.textContent = asNew ? 'New package' : `Edit package · ${pk}`;
+    F.querySelector('.rail h5').textContent = asNew ? 'New package' : `Companies on ${pk}`; F.querySelector('[data-tpl-cos]').textContent = asNew ? '0' : CO[pk];
+    saved = asNew ? null : snap(); F.querySelector('.savebar input').value = ''; paint(); };
+  const paint = () => { const per = segv('[data-tpl-limmode]') === 'Set per company'; F.querySelector('[data-tpl-lims]').hidden = per; F.querySelector('[data-tpl-permsg]').hidden = !per;
+    const cur = snap();
+    F.querySelectorAll('[data-tpl-lims] .lim').forEach((l, k) => { const ch = saved && cur.lims[k] !== saved.lims[k]; l.classList.toggle('ch', !!ch); const tg = l.querySelector('.h > :last-child'); tg.className = ch ? 'chip c-wa' : 'hlp'; tg.textContent = ch ? 'Changed' : (saved ? 'Saved' : 'New'); l.querySelector('.f span').textContent = saved ? `Saved: ${saved.lims[k] || '—'}` : 'New package'; });
+    rows().forEach((r, k) => { const t = r.querySelector('.tg'), n = nm(r), need = NEEDS[n]; if (need) { const ok = need.every(x => isOn(row(x))); t.disabled = !ok; t.classList.toggle('lk', !ok); }
+      const ch = saved && isOn(r) !== saved.mods[k]; r.classList.toggle('ch', !!ch); r.classList.toggle('off', !isOn(r)); const src = r.querySelector('.src'); src.classList.toggle('ch', !!ch);
+      src.textContent = ch ? 'Changed' : (saved ? `Saved: ${saved.mods[k] ? 'on' : 'off'}` : ''); });
+    F.querySelector('[data-tpl-count]').textContent = `${rows().filter(isOn).length} of 19 on`;
+    let n = 0; if (saved) { ['name', 'show', 'pop', 'mode'].forEach(k => n += cur[k] !== saved[k]); cur.lims.forEach((v, k) => n += v !== saved.lims[k]); cur.mods.forEach((v, k) => n += v !== saved.mods[k]); } else n = 1;
+    const bar = F.querySelector('.savebar'); bar.hidden = !n; bar.querySelector('.msg').lastChild.textContent = isNew ? 'New package, not saved' : `${n} unsaved change${n > 1 ? 's' : ''}`;
+    bar.querySelector('.btn').disabled = !bar.querySelector('input').value.trim() || !cur.name; bar.querySelector('.btn').textContent = isNew ? 'Create package' : 'Save package'; };
+  rows().forEach(r => r.querySelector('.tg').onclick = () => { const t = r.querySelector('.tg'); if (t.disabled) return; t.classList.toggle('on');
+    if (!isOn(r)) Object.entries(NEEDS).forEach(([k, v]) => { if (v.includes(nm(r)) && isOn(row(k))) { row(k).querySelector('.tg').classList.remove('on'); toast(`${SHORT[k] || k} needs ${nm(r)}, so it was turned off too.`); } }); paint(); });
+  F.querySelectorAll('[data-tpl-lims] .lim').forEach(l => { const i = l.querySelector('input'); const [m, p] = l.querySelectorAll('.stp button');
+    m.onclick = () => { i.value = Math.max(0, (+i.value || 0) - 1); paint(); }; p.onclick = () => { i.value = (+i.value || 0) + 1; paint(); }; i.oninput = paint; });
+  F.querySelectorAll('[data-tpl-show] button,[data-tpl-pop] button,[data-tpl-limmode] button').forEach(b => b.addEventListener('click', () => setTimeout(paint)));
+  F.querySelectorAll('[data-tpl-from] button').forEach(b => b.addEventListener('click', () => setTimeout(() => { const name = F.querySelector('[data-tpl-name]').value; load(b.textContent, true); F.querySelector('[data-tpl-name]').value = name; setSeg('[data-tpl-from]', b.textContent); paint(); })));
+  F.querySelector('[data-tpl-name]').oninput = paint; F.querySelector('.savebar input').oninput = paint;
+  F.querySelector('.savebar .btn2').onclick = () => { if (isNew) { show('a16'); return; } const pk = saved.name; load(TL.hasOwnProperty(pk) ? pk : 'Growth', false); toast('Changes discarded.'); };
+  F.querySelector('.savebar .btn').onclick = () => { const nmv = snap().name; const cur = snap(); toast(isNew ? `Package ${nmv} created.` : `${nmv} saved. Companies already on it are not changed.`);
+    const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); const why = esc(F.querySelector('.savebar input').value.trim());
+    document.querySelector('#a16 .tl').insertAdjacentHTML('afterbegin', `<li><span class="dt">20/02/2027</span><span class="ic2 w"><svg class="i s"><use href="#i-pen"/></svg></span><div><b>${isNew ? 'Created' : 'Changed'} ${esc(nmv)}</b><p>Reason: "${why}" · by supermaster</p></div></li>`);
+    if (isNew) { const lim = cur.mode === 'Fixed' ? `${cur.lims[0]} products · ${cur.lims[1]} SKUs · ${cur.lims[2]} users · ${cur.lims[3]} plants` : 'Set per company';
+      document.querySelector('#a16 tbody').insertAdjacentHTML('beforeend', `<tr><td><div class="nm"><span class="ini">${esc(nmv[0])}</span><div><b>${esc(nmv)}</b></div></div></td><td class="num">${lim}</td><td class="num">${cur.mods.filter(Boolean).length} of 19</td><td><span class="chip ${cur.show === 'Shown' ? 'c-ok' : 'c-ne'}"><span class="d"></span>${cur.show}</span></td><td class="num">0</td><td class="num">20/02/2027</td><td class="r"><span class="hlp">Edit</span></td></tr>`);
+      show('a16'); } else { saved = snap(); F.querySelector('.savebar input').value = ''; paint(); } };
+  document.querySelectorAll('[data-pkedit]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); load(a.dataset.pkedit, false); show('a17'); }));
+  document.querySelectorAll('[data-pknew]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); load('Starter', true); setSeg('[data-tpl-from]', 'Starter'); show('a17'); }));
+  load('Growth', false); })();
 </script>
 
 
