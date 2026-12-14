@@ -387,6 +387,23 @@ h5 .tip{text-transform:none;letter-spacing:0}
 .pkc.tiles .pk h4{margin:0;font-size:16px}
 .pkc.tiles .pk .chip{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap}
 .fs-t h3 .opt{margin-left:8px}
+/* ---- v8: steps, pager, machines table ---- */
+.stepbar{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.sb-st{display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:8px}
+.sb-st b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#EEF2F8;color:var(--navy);font-size:12px}
+.sb-st.on{color:var(--navy)}.sb-st.on b{background:var(--navy);color:#fff}
+.sb-st.dn b{background:var(--okb);color:var(--ok)}
+.stepbar .ln{flex:1;height:1px;background:var(--line)}
+.step-nav{display:flex;justify-content:flex-end;gap:10px}
+.pgr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px 0;font-size:13px;color:var(--muted)}
+.pgr b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pgb{display:flex;gap:4px}
+.pgn{min-width:34px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.pgn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.pgn[disabled]{opacity:.4;cursor:not-allowed}
+.pgn svg{width:15px;height:15px}
+.tw .ini svg{width:18px;height:18px}
+
 </style>
 </head>
 <body>
@@ -644,7 +661,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
 <!-- B7. SETTINGS → BILLING -->
 <section class="scr" id="b7">
   <header class="ph pad"><nav class="bc"><span>Account</span><svg class="i"><use href="#i-chev"></use></svg><span>Settings</span></nav>
-    <div class="ph-r"><div><h1>Settings</h1></div></div>
+    <div class="ph-r"><div><h1>Settings<span class="tip" tabindex="0" data-tip="Amounts with GST are approximate. The GST invoice comes separately from Unique Techno Mech. Unused pack codes do not carry over to the next month." aria-label="Amounts with GST are approximate. The GST invoice comes separately from Unique Techno Mech. Unused pack codes do not carry over to the next month.">i</span></h1></div></div>
     <nav class="tabs"><a href="#" data-go="b8">General</a><a href="#" data-go="b6">Your package</a><a href="#" class="on">Billing</a></nav></header>
   <div class="body pad">
     <div class="flay">
@@ -686,7 +703,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
       <aside class="rail">
         <div class="bal"><small>Balance due</small><div class="big num">₹6,338</div><small>Billed ₹2,64,108 − paid ₹2,57,770</small>
           <div class="row2"><span>Pay by</span><span>Bank transfer / UPI</span></div></div>
-        <div class="card rc"><h5>Good to know<span class="tip" tabindex="0" data-tip="Amounts with GST are approximate. The GST invoice comes separately from Unique Techno Mech. Unused pack codes do not carry over to the next month." aria-label="Amounts with GST are approximate. The GST invoice comes separately from Unique Techno Mech. Unused pack codes do not carry over to the next month.">i</span></h5></div>
+        
       </aside>
     </div>
   </div>
@@ -701,7 +718,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
     </div>
   </header>
   <div class="body pad" style="padding-top:8px;display:grid;gap:12px">
-    <div class="ph-r" style="align-items:center"><label class="in" style="width:300px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"></use></svg><input placeholder="Search name or email" aria-label="Search users" data-search="#ulist"></label><span class="hlp"><b data-count="#ulist" style="color:var(--navy)">4</b> users</span></div>
+    <div class="ph-r" style="align-items:center"><label class="in" style="width:300px"><svg class="i s" style="color:var(--muted)"><use href="#i-srch"></use></svg><input placeholder="Search name or email" aria-label="Search users" data-search="#ulist"></label></div>
     <div class="tw"><table>
       <thead><tr><th>User</th><th>Role</th><th>Location</th><th>Sees billing</th><th></th></tr></thead>
       <tbody id="ulist">
@@ -711,7 +728,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
         <tr><td><div class="nm"><span class="ini">KD</span><div><b>Kavita Desai</b><span>kavita@shivampharma.in</span></div></div></td><td><span class="chip c-ne">Operator</span></td><td>Vapi plant</td><td>No</td><td class="r"><a href="#" data-toast="Opens the existing Edit user page.">Edit</a></td></tr>
         <tr class="empty-row" hidden=""><td colspan="5"><b>No users match</b>Try another name or email.</td></tr>
       </tbody>
-    </table></div>
+    </table></div><div class="pgr"><span>Showing <b data-count="#ulist">4</b> users</span><div class="pgb"><button class="pgn" disabled="" title="Previous"><svg class="i"><use href="#i-back"></use></svg></button><button class="pgn on" aria-current="page">1</button><button class="pgn" disabled="" title="Next"><svg class="i"><use href="#i-chev"></use></svg></button></div></div>
     <!-- note moved out: When all 5 are used, Add user turns grey with the same message as Locations (screen 7). Nobody is removed or blocked. -->
   </div>
 </section>
@@ -750,17 +767,17 @@ h5 .tip{text-transform:none;letter-spacing:0}
 <!-- B8. SETTINGS → GENERAL -->
 <section class="scr" id="b8">
   <header class="ph pad"><nav class="bc"><span>Account</span><svg class="i"><use href="#i-chev"></use></svg><span>Settings</span></nav>
-    <div class="ph-r"><div><h1>Settings</h1></div></div>
+    <div class="ph-r"><div><h1>Settings<span class="tip" tabindex="0" data-tip="Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it." aria-label="Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it.">i</span></h1></div></div>
     <nav class="tabs"><a href="#" class="on">General</a><a href="#" data-go="b6">Your package</a><a href="#" data-go="b7">Billing</a></nav></header>
   <div class="body pad">
-    <div class="flay"><div class="fcol">
+    <div class="flay" style="grid-template-columns: minmax(0px, 1fr);"><div class="fcol">
       <section class="card"><div class="fs-b" style="display:grid;justify-items:center;text-align:center;gap:8px;padding:48px 24px">
         <span class="ic2" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#EEF2F8;color:var(--navy)"><svg class="i"><use href="#i-lock"></use></svg></span>
         <b style="color:var(--navy);font-size:15px">Only the Super Master can change these settings</b>
         <span class="hlp">Ask the ARIONTRA team if something needs to change.</span>
-        <span class="hlp" style="margin-top:6px">Same as today's Settings page for company users. Only the two new tabs are added.</span></div></section>
+        </div></section>
     </div>
-    <aside class="rail"><div class="card rc"><h5>Who sees the tabs<span class="tip" tabindex="0" data-tip="Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it." aria-label="Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it.">i</span></h5></div></aside></div>
+    </div>
   </div>
 </section>
 
@@ -802,7 +819,7 @@ const runFilter = tb => { const body = document.querySelector(tb); const seg = d
   const s = document.querySelector(`[data-search="${tb}"]`); const q = s ? s.value.trim().toLowerCase() : ''; let n = 0;
   body.querySelectorAll('tr:not(.empty-row), li[data-k]').forEach(r => { const ok = (!f || (r.dataset.k || '').split(' ').includes(f)) && (!q || r.textContent.toLowerCase().includes(q)); r.hidden = !ok; if (ok) n++; });
   const em = body.querySelector('.empty-row'); if (em) em.hidden = n > 0;
-  const c = document.querySelector(`[data-count="${tb}"]`); if (c) c.textContent = n; };
+  document.querySelectorAll(`[data-count="${tb}"]`).forEach(c => c.textContent = n); };
 document.querySelectorAll('[data-filter]').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setTimeout(() => runFilter(g.dataset.filter)))));
 document.querySelectorAll('[data-search]').forEach(i => i.addEventListener('input', () => runFilter(i.dataset.search)));
 // Panels switched by a segmented control: seg[data-panels="name"] buttons with data-p; panels [data-panel="name:p"].
@@ -811,6 +828,8 @@ document.querySelectorAll('[data-panels]').forEach(g => g.querySelectorAll('butt
 
 document.getElementById('selall').onclick = e => { const cbs = [...document.querySelectorAll('#b5 .cb:not(.na)')]; const all = cbs.every(c => c.classList.contains('on')); cbs.forEach(c => c.classList.toggle('on', !all)); e.target.textContent = all ? 'Select all' : 'Clear all'; };
 </script>
+
+
 
 
 
