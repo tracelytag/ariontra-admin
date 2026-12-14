@@ -739,13 +739,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
     <div class="ph-r"><div><h1>Generate codes</h1></div>
       </div></header>
   <div class="body pad">
-    <div style="display:grid;gap:12px;margin-bottom:16px">
-      <div class="banner b-in" data-panel="gen:ok"><svg class="i"><use href="#i-qr"></use></svg><span><b>41,300 of 50,000 codes used this month.</b> 8,700 left in your pack.</span></div>
-      <div class="banner b-wa" data-panel="gen:pack" hidden=""><svg class="i"><use href="#i-qr"></use></svg><span><b>Your 50,000 pack for February is used.</b> You can keep making codes; each extra code is billed at ₹0.10.</span><span class="sp"></span><a href="#" data-go="b7">See billing</a></div>
-      <div class="banner b-bad" data-panel="gen:stop" hidden=""><svg class="i"><use href="#i-lock"></use></svg><span><b>New code generation is stopped.</b> Please contact ARIONTRA. Your data and scans keep working.</span><span class="sp"></span><a href="#" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact</a></div>
-      <div class="banner b-bad" data-panel="gen:end" hidden=""><svg class="i"><use href="#i-cal"></use></svg><span><b>Your package ended on 12/12/2027.</b> Renew to make new codes. Your data and scans keep working.</span><span class="sp"></span><a href="#" data-toast="WhatsApp +91 83208 06645 · info@ariontra.com">Contact ARIONTRA</a></div>
-    </div>
-    <div class="flay"><div class="fcol">
+    <div class="flay" style="grid-template-columns: minmax(0px, 1fr);"><div class="fcol">
       <section class="card"><div class="fs-h"><span class="fs-n">1</span><div class="fs-t"><h3>Serialization request details</h3></div></div>
         <div class="fs-b"><div class="grid2">
           <div class="ff"><span class="fl">Product <i class="rq">*</i></span><div class="in trg"><span>Shivcof syrup 100 ml</span><svg class="i s"><use href="#i-down"></use></svg></div></div>
@@ -753,16 +747,12 @@ h5 .tip{text-transform:none;letter-spacing:0}
           <div class="ff"><span class="fl">Quantity of codes <i class="rq">*</i></span><div class="in"><input value="5,000"></div></div>
         </div>
         <div class="ph-a" style="justify-content:flex-end;margin-top:18px">
-          <button class="btn" data-panel="gen:ok" data-toast="5,000 codes generated. Counted for billing: 46,300 of 50,000."><svg class="i s"><use href="#i-qr"></use></svg>Generate codes</button>
-          <button class="btn" data-panel="gen:pack" hidden="" data-toast="5,000 codes generated. All 5,000 are extra codes (₹500)."><svg class="i s"><use href="#i-qr"></use></svg>Generate codes</button>
-          <button class="btn" data-panel="gen:stop" hidden="" disabled="" title="Code generation is stopped"><svg class="i s"><use href="#i-lock"></use></svg>Generate codes</button>
-          <button class="btn" data-panel="gen:end" hidden="" disabled="" title="Package ended"><svg class="i s"><use href="#i-lock"></use></svg>Generate codes</button>
+          <button class="btn" data-toast="5,000 codes generated."><svg class="i s"><use href="#i-qr"></use></svg>Generate codes</button>
         </div></div></section>
     </div>
-    <aside class="rail"><div class="card rc"><h5>This month<span class="tip" tabindex="0" data-tip="Only codes made on this page are counted for billing." aria-label="Only codes made on this page are counted for billing.">i</span></h5><div class="big num">41,300</div><p class="hlp" style="margin:2px 0 10px">codes of 50,000 in your pack</p><div class="bar w"><i style="width:83%"></i></div>
-      </div></aside></div>
+    </div>
   </div>
-<div class="demo"><b>Preview state</b><div class="seg" data-panels="gen"><button class="on" data-p="ok">Normal</button><button data-p="pack">Pack used up</button><button data-p="stop">Stopped</button><button data-p="end">Package ended</button></div></div></section>
+</section>
 
 <!-- B8. SETTINGS → GENERAL -->
 <section class="scr" id="b8">

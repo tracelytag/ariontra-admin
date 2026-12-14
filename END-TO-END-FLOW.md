@@ -90,3 +90,6 @@ Flow poora — koi sawal baaki nahi.
 16. Template save par **reason zaroori**; Packages ki "Recent changes" mein kisne, kab, kya, kyun.
 17. Sign-up page par package card mein **sirf naam** (icon ke saath, Growth par "Most chosen"); limits / description nahi. Price kabhi nahi.
 (Design preview: `design-previews/packages-admin-v5.html` screens 17 Packages, 18 Edit package.)
+
+## Generate codes page (owner, 14/12/2026)
+18. **Generate codes page jaisa hai waisa hi rahega.** Us page par koi count, pack, bar, banner ya "kitne bane / kitne bache" nahi dikhega. Ye sab sirf Settings → Billing (aur dashboard banner) mein. Code generation ruka ho ya package khatam ho, to bhi page wahi rahega; button dabane par server ka error message dikhega (jaise aaj app mein hota hai).
