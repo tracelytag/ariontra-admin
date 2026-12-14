@@ -84,7 +84,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   // Pages already rebuilt in the v2 design render their own scroll area + page header inside the sheet.
-  const isV2Page = location === "/dashboard" || location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/mapping-code" || location === "/customer-scan" || location.startsWith("/reports") || location === "/profile" || location === "/settings" || location.startsWith("/marketed-by") || location.startsWith("/system") || location.startsWith("/users") || location.startsWith("/locations") || location.startsWith("/companies") || location === "/support";
+  const isV2Page = location === "/dashboard" || location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/production/summary" || location === "/mapping-code" || location === "/customer-scan" || location.startsWith("/reports") || location === "/profile" || location === "/settings" || location.startsWith("/marketed-by") || location.startsWith("/system") || location.startsWith("/users") || location.startsWith("/locations") || location.startsWith("/companies") || location === "/support";
 
   const isMaster = user.role === "master" || user.role === "super_master";
   const isMasterOrAdmin = isMaster || user.role === "admin";
@@ -262,6 +262,24 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="main-m">
+        {/* Owner (14/12/2026): impersonation banner redesigned in the app palette (was a bright amber bar with
+            dark-on-amber text at 2.4:1 and a role name like "client admin" while the badge said "Manager").
+            Same condition, same text facts, same Return action (handleStopImpersonation). Old markup below. */}
+        {user.isImpersonating && (
+          <div className="imp-bar" role="status">
+            <span className="imp-tag"><Eye /> Viewing as another user</span>
+            <span className="imp-txt">
+              You are signed in as <b>{user.username}</b>
+              <span className="imp-dot" aria-hidden="true">·</span>{ROLE_NAME[user.role] || user.role.replace("_", " ")}
+              {user.companyName ? <><span className="imp-dot" aria-hidden="true">·</span>{user.companyName}</> : null}
+              . Anything you change here is real.
+            </span>
+            <button type="button" className="imp-btn" onClick={handleStopImpersonation}>
+              <LogOut /> Return to {user.impersonatorUsername || "Super Master"}
+            </button>
+          </div>
+        )}
+        {/* Was:
         {user.isImpersonating && (
           <div className="bg-amber-500 text-slate-950 px-6 py-2.5 flex flex-wrap items-center justify-between shadow-md text-xs font-bold font-sans gap-2 border-b border-amber-600 sticky top-0 z-30">
             <div className="flex items-center gap-2.5">
@@ -282,6 +300,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
+        */}
         {/* Top header: mobile only. (Was also shown on desktop for /reports; its controls were decoration — see SHOW_OLD_REPORTS_HEADER.) Workspace + user moved to the sidebar. */}
         <header className={cn("h-14 border-b border-slate-200 bg-white items-center justify-between px-6 sticky top-0 z-10 shadow-sm", SHOW_OLD_REPORTS_HEADER && location.startsWith("/reports") ? "flex" : "flex md:hidden")}>
           <div className="flex items-center gap-4">

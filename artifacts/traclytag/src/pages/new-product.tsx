@@ -196,7 +196,8 @@ export default function NewProduct() {
       l1Size: 0,
       l2Size: 0,
       shipperSize: 0,
-      cautionLogoUrl: "Flammable",
+      // Owner (14/12/2026): a new product starts with no caution logo chosen. Was: "Flammable".
+      cautionLogoUrl: "",
       productLogoUrl: "",
       labelPdfUrl: "",
       expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
@@ -205,6 +206,24 @@ export default function NewProduct() {
   });
 
   const watchName = form.watch("name");
+
+  // Owner (14/12/2026): on Edit, changing any editable field (not only an upload) marks its section "Unsaved changes",
+  // so the "Leave without saving?" confirm also protects typed edits. Upload marking below is unchanged.
+  useEffect(() => {
+    if (!isEdit) return;
+    const SECTION_OF: Record<string, string> = {
+      sapDescription: "Product Identification",
+      cautionLogoUrl: "Regulatory Information",
+      l1Size: "Packaging Hierarchy",
+      shipperSize: "Packaging Hierarchy",
+      productLogoUrl: "Digital Assets",
+      labelPdfUrl: "Digital Assets",
+    };
+    const sub = form.watch((_v, info) => {
+      if (info.type === "change" && info.name && SECTION_OF[info.name]) markSectionDirty(SECTION_OF[info.name]);
+    });
+    return () => sub.unsubscribe();
+  }, [isEdit, form]);
 
   useEffect(() => {
     if (isEdit && product) {
@@ -356,7 +375,9 @@ export default function NewProduct() {
       queryClient.invalidateQueries({
         queryKey: getListProductsQueryKey(),
       });
-      markSectionClean(sectionName);
+      // Owner (14/12/2026): a section save sends the whole product (same PUT as before), so every section is saved now.
+      // Was: markSectionClean(sectionName) — other edited sections kept saying "Unsaved changes" although they were saved.
+      setDirtySections({});
       toast.success(`${sectionName} saved successfully`);
     } catch (error: any) {
       toast.error(error.message || `Failed to update ${sectionName}`);

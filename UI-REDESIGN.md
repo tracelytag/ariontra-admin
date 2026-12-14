@@ -1058,7 +1058,14 @@ How: the real app runs in the cloud session with test data; a script checks ever
 - Access denied: Add / Edit company by URL as Manager / Operator showed plain red text at the top of a blank page → the same "Access denied" card as the Companies list. Users list as Operator showed "No users yet" with zero counts (the API said 403) → "Access denied". Edit user in that case said "This user was not found" → "Access denied".
 - Customer scan: dates "2026-11-14" → "14 Nov 2026" (list and History drawer; CSV unchanged); search placeholder shortened (was cut at 1366); "All Products" → "All products" (also Reports).
 - Companies list: grey GS1 / URL chips (not set) darker (was 2.8:1). Users list: long email shows in full on hover.
-- Not changed (on hold in CLAUDE.md, owner to say): Production summary page (old look, US date inputs mm/dd/yyyy, Title Case), Passkey + Device code screens, Impersonation banner (low-contrast text), Dashboard (separate branch).
+- Not changed: Passkey + Device code screens (on hold), Dashboard (separate branch).
+
+### Owner decisions after the first QC report (14/12/2026)
+- **Production summary redesigned** (`pages/production/summary.tsx`; old page kept as `summary-legacy.tsx`, not routed): Reports-style hero, Shipper / Pallet tabs, KPI cards (sums of the rows shown), date range popover with DD/MM/YYYY + calendar (was native mm/dd/yyyy), mapped % bar, count + pagination, two empty states. Same API calls (`from` / `to` per tab), same columns, same CSV files. Route added to `isV2Page`.
+- **Impersonation banner redesigned** (`AppLayout.tsx`, `.imp-bar` in `ari-v2.css`): warning tint with dark text and a white "Return to …" button (was bright amber with 2.4:1 text). Role shown with the app's names (Manager, not "client admin"). Same condition and Return action. Old markup kept in a comment.
+- **Add product: no caution logo chosen at the start** (was "Flammable").
+- **Edit product: typed edits count as unsaved** (SAP description, caution logo, packing, logo / label), so "Leave without saving?" protects them too. A section save sends the whole product (unchanged PUT), so after it every section shows as saved.
+
 
 ### Sign in, reset password, 404, customer verify page
 - Sign in / Company registration / Forgot password: labels and buttons in sentence case ("Sign in", "Forgot password?", "Your full name", "GST number", …); "TracelyTag Security Protocol" under Password recovery → "ARIONTRA account security"; footer text darker.

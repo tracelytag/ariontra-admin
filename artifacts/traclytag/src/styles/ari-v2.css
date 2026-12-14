@@ -1728,3 +1728,14 @@
 .ari-pg.v4.dsh.v5 .v5-soonc-g b{display:block;font-size:13px;color:#17233C;font-weight:600}
 .ari-pg.v4.dsh.v5 .v5-soonc-g small{font-size:12px;color:#646E84}
 .ari-pg.v4.dsh.v5>.ph{z-index:6} /* QC: the Auto refresh menu opens over the insight and cards below the header */
+
+/* Owner (14/12/2026): impersonation banner (AppLayout) in the app palette. Warning tint, dark text, outline button. */
+.imp-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 20px;background:#FFF6E5;border-bottom:1px solid #F4D9A6;color:#5B3A06;font:500 13px Inter,system-ui,sans-serif}
+.imp-bar .imp-tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;background:#fff;border:1px solid #F4D9A6;color:#8A4B05;font-size:11.5px;font-weight:700}
+.imp-bar .imp-tag svg{width:13px;height:13px}
+.imp-bar .imp-txt{flex:1;min-width:240px;line-height:1.45}
+.imp-bar .imp-txt b{color:#3D2604;font-weight:700}
+.imp-bar .imp-dot{margin:0 6px;color:#B07A2A}
+.imp-bar .imp-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:9px;border:1px solid #E7C27E;background:#fff;color:#071A38;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.imp-bar .imp-btn:hover{border-color:#B45309}
+.imp-bar .imp-btn svg{width:14px;height:14px;color:#B45309}
