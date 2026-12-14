@@ -18,6 +18,9 @@ import { BrandedPortal } from "@/components/BrandedPortal";
 // v4 dashboard replaces the old page on this route; the old file stays untouched (pages/dashboard.tsx)
 // import Dashboard from "@/pages/dashboard";
 import Dashboard from "@/pages/dashboard-v4";
+// Merge 14/12/2026 (owner: everything on one branch): the full dashboard (from dashboard-ui-07-12-2026) is on this branch,
+// so /dashboard shows it. The "Coming soon" page from ui-upgrade-07-12-2026 stays in the code, off the route:
+// import Dashboard from "@/pages/dashboard-coming-soon";
 import Companies from "@/pages/companies";
 import MarketedByPage from "@/pages/marketed-by";
 import NewMarketedBy from "@/pages/new-marketed-by";
