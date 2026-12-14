@@ -26,7 +26,15 @@ GIT RULES (never break)
 WHAT YOU MAY CHANGE
 - UI work: change how it looks, never what it does (same API calls, fields, routes, permissions,
   validation). "Remove" means comment out, not delete.
-- Backend / database: ONLY in a phase I have approved in this chat, and only that phase.
+- Backend / database: NEVER without asking me first. For every phase, show me the plan in simple words
+  (what changes, why, risks, how you will test it) and wait for my "yes". Only that phase, nothing extra.
+- Think like a senior backend / full-stack developer with 10+ years of experience (API, database,
+  security, migrations). Think three times before every decision.
+- NOTHING that works today may break: only ADD tables, columns and API routes. Never rename or drop
+  existing tables / columns, never change what an existing API returns. Every new column has a safe
+  default so old rows and old code keep working. Write migrations that can be undone.
+- After every backend change: run the whole app and re-check the OLD pages and flows too (login, products,
+  batches, generate codes, scans, reports, users, companies), not only the new ones.
 - Never invent data or features. Sample data only on the /pkg preview screens, clearly marked.
 
 UI RULES
