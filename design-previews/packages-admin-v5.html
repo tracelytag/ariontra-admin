@@ -406,6 +406,12 @@ h5 .tip{text-transform:none;letter-spacing:0}
 .pgn svg{width:15px;height:15px}
 .tw .ini svg{width:18px;height:18px}
 
+
+/* QC 14/12/2026 (owner: 8.5 screens to 9+): less repeated text. The toggle / number already says it;
+   only what changed keeps a label ("Changed"). Source and saved values stay in the row tooltips. */
+.src:not(.ch){display:none}
+.lim .h .hlp{display:none}
+[data-tpl-lims] .lim:not(.ch) .f{display:none}
 </style>
 </head>
 <body>
@@ -868,7 +874,7 @@ h5 .tip{text-transform:none;letter-spacing:0}
         </section>
 
         <section class="card">
-          <div class="fs-h"><div class="fs-t"><h3>Payments received<span class="tip" tabindex="0" data-tip="The company Admin always sees Settings → Billing. Admin decides if other users see it." aria-label="The company Admin always sees Settings → Billing. Admin decides if other users see it.">i</span></h3></div><button class="btn sm" style="margin-left:auto" data-go="a5"><svg class="i s"><use href="#i-plus"></use></svg>Record payment</button></div>
+          <div class="fs-h"><div class="fs-t"><h3>Payments received<span class="tip" tabindex="0" data-tip="The company Admin always sees Settings → Billing. Admin decides if other users see it." aria-label="The company Admin always sees Settings → Billing. Admin decides if other users see it.">i</span></h3></div></div>
           <div class="tw" style="border:0;border-radius:0"><table>
             <thead><tr><th>Date</th><th class="money">Amount</th><th>Mode</th><th>Reference</th><th>Recorded by</th></tr></thead>
             <tbody>
