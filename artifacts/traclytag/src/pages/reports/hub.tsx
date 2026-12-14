@@ -208,7 +208,7 @@ export default function ReportsHub() {
   };
 
   const productOptions = [
-    { value: "all", label: "All Products", isAll: true },
+    { value: "all", label: "All products", isAll: true },
     ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId })),
   ];
 
@@ -330,7 +330,7 @@ export default function ReportsHub() {
               options={productOptions}
               value={productId}
               onChange={(v) => { setProductId(v); setPage(1); }}
-              placeholder="All Products"
+              placeholder="All products"
               searchPlaceholder="Search by name or SKU..."
               countNoun="products"
               countNounOne="product"

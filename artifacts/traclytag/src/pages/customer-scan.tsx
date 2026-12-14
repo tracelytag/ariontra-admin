@@ -18,6 +18,12 @@ import { cn } from "@/lib/utils";
  *   - The made-up "14 Jun 2024" first-scan date shown when a code had no event list
  */
 
+// Final QC (14/12/2026): show scan dates like the rest of the app ("14 Nov 2026"). The stored value and the CSV stay YYYY-MM-DD.
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayLabel = (d?: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || "");
+  return m ? `${Number(m[3])} ${MON[Number(m[2]) - 1]} ${m[1]}` : d || "";
+};
 const PER_PAGE = 10;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const nfmt = new Intl.NumberFormat("en-IN");
@@ -204,7 +210,7 @@ export default function CustomerScan() {
   const pageRows = filteredScans.slice((curPage - 1) * PER_PAGE, curPage * PER_PAGE);
 
   const productOptions = [
-    { value: "all", label: "All Products", isAll: true },
+    { value: "all", label: "All products", isAll: true },
     ...(products as any[]).map((p) => ({ value: String(p.id), label: p.name, sub: p.skuId })),
   ];
   const dateCount = [dateFrom, dateTo].filter(Boolean).length;
@@ -298,7 +304,7 @@ export default function CustomerScan() {
             <Search />
             <input
               type="text"
-              placeholder="Search customer, mobile or QR suffix..."
+              placeholder="Name, mobile or QR" /* Final QC: was "Search customer, mobile or QR suffix..." (cut at 1366) */
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
               aria-label="Search customer, mobile or QR suffix"
@@ -310,7 +316,7 @@ export default function CustomerScan() {
               options={productOptions}
               value={selectedProductId}
               onChange={(v) => { setSelectedProductId(v); setPage(1); }}
-              placeholder="All Products"
+              placeholder="All products"
               searchPlaceholder="Search by name or SKU..."
               countNoun="products"
               countNounOne="product"
@@ -399,7 +405,7 @@ export default function CustomerScan() {
                   <td colSpan={7} className="et">
                     <div className="empty">
                       <div className="ei g"><Search /></div>
-                      <p>No scans found matching criteria.</p>
+                      <p>No scans match your filters</p>
                       <span>Try a different search, date range or status.</span>
                       <button type="button" className="btn2" onClick={resetAll}><RotateCcw /> Reset filters</button>
                     </div>
@@ -431,7 +437,7 @@ export default function CustomerScan() {
                       </td>
                       <td><span className="city"><MapPin />{last.city || "—"}</span></td>
                       <td>
-                        <div className="cu"><b className="fw5">{last.date || "—"}</b><span className="muted">{last.time || ""}</span></div>
+                        <div className="cu"><b className="fw5">{dayLabel(last.date) || "—"}</b><span className="muted">{last.time || ""}</span></div>
                       </td>
                       <td>
                         <div className="cu">
@@ -510,7 +516,7 @@ export default function CustomerScan() {
                 <li key={e.id ?? idx} className={first ? "one" : selKind}>
                   <span className="dot">{first ? <CheckCircle2 /> : <AlertTriangle />}</span>
                   <div>
-                    <div className="tl-h"><b>{first ? "First scan" : "Repeated scan"}</b><span className="muted">{[e.date, e.time].filter(Boolean).join(" · ")}</span></div>
+                    <div className="tl-h"><b>{first ? "First scan" : "Repeated scan"}</b><span className="muted">{[dayLabel(e.date), e.time].filter(Boolean).join(" · ")}</span></div>
                     <div className="tl-b">
                       <span>{e.customer || "—"}</span>
                       <span className="mono">{maskMobile(e.mobile, showNumbers)}</span>

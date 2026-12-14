@@ -1049,6 +1049,23 @@ How: the real app runs in the cloud session with test data; a script checks ever
 - Leaflet PDF upload and its "Not set" line: hidden (see §6).
 - Shared: "Leave without saving?" is now a styled confirm (`components/ari/LeaveConfirm.tsx`) instead of the browser's `window.confirm`, on Edit product, Edit batch, Edit company, Edit location. Same rule (asks only with unsaved edits).
 
+### All other admin pages (checked as Super Master, Master, Admin, Manager, Operator; 1366 and 1920)
+- **Popups (shared, big one):** `login-redesign.css` had an unscoped `.ari-dlg{max-width:460px; padding…}`. Once the login page had loaded, it capped every admin popup at 460px. The 1100px "Batch Data Matrix codes" viewer was squeezed (labels on top of values, copy icon over the GTIN, Columns slider over its label), and the 540–820px popups were narrow too. Now scoped to the login overlay (`.ari-ovl .ari-dlg`); popups open at their designed width again.
+- Popup muted text #6B7488 → #646E84 (was just under 4.5:1). Calendar weekday letters and "›" separators darker.
+- Same words everywhere: every Add page has "Cancel" (Add product / Add batch said "Discard", Add user said "Back to users"); every Edit section button says "Save section" (Products / Batches said "Save"); every "no results" button says "Reset filters" with the same icon (Products / Batches said "Clear filters"); "No batches found matching criteria" / "No scans found matching criteria." → "No batches / scans match your filters".
+- Form errors: Add batch and Generate codes showed the raw "Expected number, received nan" for an empty product / batch → "Product is required" / "Batch is required". "Company Name is required" / "Physical Address is required" → sentence case. Add location said "Unique name is required" under "Unique location code" → "Unique location code is required".
+- Add marketed by: empty name showed the browser's own bubble ("Please fill out this field"); now the red field + message like every other form (`noValidate`, same check, same toast).
+- Access denied: Add / Edit company by URL as Manager / Operator showed plain red text at the top of a blank page → the same "Access denied" card as the Companies list. Users list as Operator showed "No users yet" with zero counts (the API said 403) → "Access denied". Edit user in that case said "This user was not found" → "Access denied".
+- Customer scan: dates "2026-11-14" → "14 Nov 2026" (list and History drawer; CSV unchanged); search placeholder shortened (was cut at 1366); "All Products" → "All products" (also Reports).
+- Companies list: grey GS1 / URL chips (not set) darker (was 2.8:1). Users list: long email shows in full on hover.
+- Not changed (on hold in CLAUDE.md, owner to say): Production summary page (old look, US date inputs mm/dd/yyyy, Title Case), Passkey + Device code screens, Impersonation banner (low-contrast text), Dashboard (separate branch).
+
+### Sign in, reset password, 404, customer verify page
+- Sign in / Company registration / Forgot password: labels and buttons in sentence case ("Sign in", "Forgot password?", "Your full name", "GST number", …); "TracelyTag Security Protocol" under Password recovery → "ARIONTRA account security"; footer text darker.
+- Reset password: sentence case; footer said "TracelyTag Industrial Security Panel…" → same ARIONTRA footer as sign in.
+- 404: was the template text "Did you forget to add the page to the router?" → ARIONTRA card "Page not found" with Go back / Go to dashboard.
+- Customer verify (mobile): "scanned 1 times" → "1 time"; last scan date "2026-12-02" → "2 Dec 2026"; muted text and step labels darker; the sticky Verify bar is a solid bar (was a gradient fade).
+
 ## 8. Change log
 
 | Date | Commit | Summary |

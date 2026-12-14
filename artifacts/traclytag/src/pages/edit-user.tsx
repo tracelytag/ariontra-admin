@@ -31,7 +31,7 @@ export default function EditUser() {
   const queryClient = useQueryClient();
   const { data: currentUser } = useGetCurrentUser();
   const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
-  const { data: users = [], isLoading } = useListUsers();
+  const { data: users = [], isLoading, error: usersError } = useListUsers();
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
   const updateUser = useUpdateUser();
 
@@ -121,8 +121,9 @@ export default function EditUser() {
       <div className="ari-pg f3 sheet-sc">
         <div className="empty pf-load">
           <div className="ei g"><Info /></div>
-          <p>{editingUser ? "You cannot edit this user" : "This user was not found"}</p>
-          <span>{editingUser ? "Only people in your company with a lower role can be edited." : "It may have been deleted."}</span>
+          {/* Final QC: a refused list (403) is "Access denied", not "not found". */}
+          <p>{editingUser ? "You cannot edit this user" : (usersError as any)?.status === 403 ? "Access denied" : "This user was not found"}</p>
+          <span>{editingUser ? "Only people in your company with a lower role can be edited." : (usersError as any)?.status === 403 ? "Manager or Master role required." : "It may have been deleted."}</span>
           <button type="button" className="btn2" onClick={goBack}><ArrowLeft /> Back to users</button>
         </div>
       </div>

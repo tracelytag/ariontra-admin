@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Plus, Layers, CalendarIcon, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Loader2, X, CheckCircle2, CalendarX, Package } from "lucide-react";
+import { Plus, Layers, CalendarIcon, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Loader2, X, CheckCircle2, CalendarX, Package, RotateCcw } from "lucide-react";
 import { ComboBox, DateField, toIso } from "@/components/ari/pickers";
 import { exportXlsx } from "@/lib/csv";
 import { format } from "date-fns";
@@ -412,9 +412,9 @@ export default function Batches() {
                   <td colSpan={6} className="et">
                     <div className="empty">
                       <div className="ei g"><Search /></div>
-                      <p>No batches found matching criteria</p>
+                      <p>No batches match your filters</p>
                       <span>Try a different search or remove a filter.</span>
-                      <button type="button" className="btn2" onClick={clearAllFilters}><X /> Clear filters</button>
+                      <button type="button" className="btn2" onClick={clearAllFilters}><RotateCcw /> Reset filters</button>
                     </div>
                   </td>
                 </tr>

@@ -20,9 +20,9 @@ import { cn } from "@/lib/utils";
  */
 
 const companySchema = z.object({
-  name: z.string().min(1, "Company Name is required"),
+  name: z.string().min(1, "Company name is required"), // Final QC: sentence case
   email: z.string().email("Invalid email address"),
-  address: z.string().min(1, "Physical Address is required"),
+  address: z.string().min(1, "Physical address is required"),
   gstin: z
     .string()
     .min(1, "GSTIN is required")
@@ -183,7 +183,16 @@ export default function NewCompany() {
   }, [company, isEdit]);
 
   if (user?.role !== "master" && user?.role !== "super_master" && user?.role !== "admin") {
-    return <div className="p-8 text-center text-destructive">Access denied. Master or Admin role required.</div>;
+    // Final QC: same "Access denied" state as the Companies list. Was: plain red text at the top of an empty page.
+    return (
+      <div className="ari-pg v4 sheet-sc">
+        <div className="empty pf-load">
+          <div className="ei g"><Info /></div>
+          <p>Access denied</p>
+          <span>Master or Admin role required.</span>
+        </div>
+      </div>
+    );
   }
 
   const handleSaveSection = async (sectionName: string) => {

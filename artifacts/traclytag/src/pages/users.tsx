@@ -59,7 +59,7 @@ const AVAILABLE_MODULES = [
 export default function Users() {
   const [, setLocation] = useLocation();
   const { data: currentUser } = useGetCurrentUser();
-  const { data: users = [], isLoading } = useListUsers();
+  const { data: users = [], isLoading, error: usersError } = useListUsers();
   const { data: companies = [] } = useListCompanies({ query: { enabled: currentUser?.role === "master" || currentUser?.role === "super_master" } } as any);
   
   const createUser = useCreateUser();
@@ -326,6 +326,20 @@ export default function Users() {
   const isSelfEdit = !!editingUser && editingUser.id === currentUser?.id;
   const colSpan = isMaster ? 6 : 5;
 
+  // Final QC (14/12/2026): when the server refuses the list (403, e.g. an Operator opening /users by URL), say so,
+  // instead of "No users yet" with zero counts. Same API call; only what is shown changes.
+  if ((usersError as any)?.status === 403) {
+    return (
+      <div className="ari-pg v4 sheet-sc">
+        <div className="empty pf-load">
+          <div className="ei g"><Info /></div>
+          <p>Access denied</p>
+          <span>Manager or Master role required.</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="ari-pg v4 sheet-sc">
       <span className="glow a" aria-hidden="true"></span>
@@ -467,7 +481,7 @@ export default function Users() {
                       <td>{active ? <span className="gchip gs">Active</span> : <span className="gchip no">Inactive</span>}</td>
                       <td>
                         <div className="two-l">
-                          <span>{userRow.email || <span className="muted">—</span>}</span>
+                          <span title={userRow.email || undefined}>{userRow.email || <span className="muted">—</span>}</span>
                           {userRow.phone && <span className="mono-s">{userRow.phone}</span>}
                         </div>
                       </td>

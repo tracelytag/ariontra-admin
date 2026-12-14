@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 const locationSchema = z.object({
   locationType: z.string().min(1, "Type is required"),
-  uniqueName: z.string().min(1, "Unique name is required"),
+  uniqueName: z.string().min(1, "Unique location code is required"), // Final QC: matches the field label
   locationName: z.string().min(1, "Location name is required"),
   contactNo: z.string().min(1, "Contact number is required"),
   address: z.string().min(1, "Address is required"),

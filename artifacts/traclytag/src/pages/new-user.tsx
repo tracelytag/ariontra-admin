@@ -182,7 +182,8 @@ export default function NewUser() {
             <div className="ph-a">
               <span className="rqn"><i className="rq">*</i> Required</span>
               {/* Was: "Discard" and "Save User" */}
-              <button type="button" className="btn2" onClick={() => setLocation("/users")}><ArrowLeft /> Back to users</button>
+              {/* Final QC: "Cancel" as on the other Add pages. Was: "Back to users" (same action). */}
+              <button type="button" className="btn2" onClick={() => setLocation("/users")}>Cancel</button>
               <button type="submit" className="btn" disabled={createUser.isPending}>
                 {createUser.isPending ? <span className="spin lt" /> : <Check />} Save user
               </button>

@@ -497,7 +497,7 @@
 .ari-pg .dp-cr{border:0;background:transparent;padding:3px 8px;border-radius:7px;font:600 11.5px var(--sans);color:var(--muted);cursor:pointer}
 .ari-pg .dp-cr:hover{color:var(--ink);background:#F3F6F9}
 .ari-pg .dp-cr.on{background:var(--tint);color:var(--int)}
-.ari-pg .dp-sep{color:#C4CBD5;font-size:12px}
+.ari-pg .dp-sep{color:#8A93A6;font-size:12px} /* Final QC: was #C4CBD5 */
 .ari-pg .dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .ari-pg .dp-nav{width:32px;height:32px;border:1px solid var(--line);border-radius:9px;background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
 .ari-pg .dp-nav:hover{border-color:#C9D2DD;color:var(--navy)}
@@ -506,7 +506,7 @@
 .ari-pg .dp-t:hover{background:#F3F6F9}
 .ari-pg .dp-t svg{width:13px;height:13px;color:var(--muted)}
 .ari-pg .dp-wk,.ari-pg .dp-g7{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.ari-pg .dp-wk span{text-align:center;font-size:11px;font-weight:600;color:#9AA3B2;padding:4px 0}
+.ari-pg .dp-wk span{text-align:center;font-size:11px;font-weight:600;color:#646E84;padding:4px 0} /* Final QC: was #9AA3B2 (2.5:1) */
 .ari-pg .dp-d{height:36px;border:0;border-radius:9px;background:transparent;font:500 13px var(--sans);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums;position:relative}
 .ari-pg .dp-d:hover:not([disabled]){background:#F1F5F9}
 .ari-pg .dp-d.today{color:var(--int);font-weight:700}
@@ -551,7 +551,7 @@
 .ari-pg .tbp .pkm{min-width:320px}
 
 /* Generate Codes page + view dialog (dialog renders in a portal, so it carries its own vars) */
-.ari-dlg{--bg:#EDF1F6;--sheet:#fff;--navy:#071A38;--navy2:#103158;--ink:#17233C;--body:#55607A;--muted:#6B7488;--ph:#A0A8B5;
+.ari-dlg{--bg:#EDF1F6;--sheet:#fff;--navy:#071A38;--navy2:#103158;--ink:#17233C;--body:#55607A;--muted:#646E84;--ph:#A0A8B5;
 --line:#E3E8EF;--line2:#EEF1F5;--int:#056B69;--int-h:#06807E;--teal:#079F9D;--tint:#E6F4F3;--mint:#98F3E8;
 --ok:#12A150;--warn:#B45309;--bad:#D92D20;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-family:var(--sans);color:var(--body);font-size:14px;line-height:1.5}
 .ari-pg .btn2.ico{width:40px;padding:0;justify-content:center}
@@ -1104,7 +1104,7 @@
 
 /* ---- Companies (v4) ---- */
 .ari-pg.v4 .setc{display:flex;gap:5px}
-.ari-pg.v4 .setc .sc{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.2px;background:#F3F5F8;color:#8A93A6}
+.ari-pg.v4 .setc .sc{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.2px;background:#F3F5F8;color:#646E84}
 .ari-pg.v4 .setc .sc.on{background:#E7F7EE;color:#0B7A3E}
 .ari-pg.v4 .mono-s.dom{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ari-dlg .dns-p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#3C4659}

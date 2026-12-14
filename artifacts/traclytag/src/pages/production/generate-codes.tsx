@@ -25,8 +25,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePackagingLevelVisibility } from "@/hooks/use-packaging-level-visibility";
 
 const generateSchema = z.object({
-  productId: z.coerce.number().min(1, "Product is required"),
-  batchId: z.coerce.number().min(1, "Batch is required"),
+  productId: z.coerce.number({ invalid_type_error: "Product is required" }).min(1, "Product is required"), // Final QC: no raw "Expected number, received nan"
+  batchId: z.coerce.number({ invalid_type_error: "Batch is required" }).min(1, "Batch is required"),
   level: z.enum(["unit", "l1", "l2", "shipper", "pallet"]),
   // Owner decision (2026-11-23): up to 1,00,000 codes per request (was 50,000 here; the API itself still allows only 5,000 — see UI-REDESIGN.md §4).
   quantity: z.coerce.number().min(1, "Quantity must be at least 1").max(100000, "Maximum 1,00,000 codes per request"),

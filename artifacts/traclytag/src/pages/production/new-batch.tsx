@@ -27,7 +27,7 @@ import { HierarchicalDatePicker } from "@/components/ui/hierarchical-date-picker
 import { cn } from "@/lib/utils";
 
 const batchSchema = z.object({
-  productId: z.coerce.number().min(1, "Product is required"),
+  productId: z.coerce.number({ invalid_type_error: "Product is required" }).min(1, "Product is required"), // Final QC: no raw "Expected number, received nan"
   batchNumber: z.string().min(1, "Batch number is required"),
   mfgDate: z.date({ required_error: "Manufacturing date is required" }),
   expiryDate: z.date({ required_error: "Expiry date is required" }),
@@ -232,7 +232,8 @@ export default function NewBatch() {
             <div className="ph-a">
               {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
               <button type="button" className="btn2" onClick={() => confirmNavigation("/production/batches")}>
-                {isEdit ? "Back to batches" : "Discard"}
+                {/* Final QC: was "Discard"; "Cancel" as on the other Add pages. */}
+                {isEdit ? "Back to batches" : "Cancel"}
               </button>
               {!isEdit && (
                 <button type="submit" className="btn" disabled={createBatch.isPending}>
@@ -257,7 +258,7 @@ export default function NewBatch() {
                   {isEdit && dirtySections["Batch Identification"] && <span className="dirty">Unsaved changes</span>}
                   {isEdit && (
                     <button type="button" className="btn-gh" onClick={() => handleSaveSection("Batch Identification")}>
-                      <Save /> Save
+                      <Save /> Save section
                     </button>
                   )}
                 </div>

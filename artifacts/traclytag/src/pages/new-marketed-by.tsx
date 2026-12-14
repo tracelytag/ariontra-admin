@@ -102,10 +102,13 @@ export default function NewMarketedBy() {
     },
   });
 
+  const [nameErr, setNameErr] = useState(false);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      toast.error("Marketed By entity name is required");
+      // Final QC: the error also shows under the field (was a browser bubble "Please fill out this field").
+      setNameErr(true);
+      toast.error("Marketed by name is required");
       return;
     }
     const finalPayload = {
@@ -137,7 +140,7 @@ export default function NewMarketedBy() {
     id: string, label: string, key: keyof FormData, placeholder: string,
     o: { req?: boolean; full?: boolean; mono?: boolean; upper?: boolean; type?: string; hint?: string; area?: boolean } = {}
   ) => (
-    <div className={cn("ff", o.full && "full")}>
+    <div className={cn("ff", o.full && "full", key === "name" && nameErr && "er")}>
       <label className="fl" htmlFor={id}>{label}{o.req && <> <i className="rq">*</i></>}</label>
       <div className={cn("in", o.area && "ta")}>
         {o.area ? (
@@ -146,10 +149,11 @@ export default function NewMarketedBy() {
           <input
             id={id} type={o.type || "text"} placeholder={placeholder} required={o.req} className={o.mono ? "mono" : undefined}
             value={String(formData[key] ?? "")}
-            onChange={(e) => setFormData({ ...formData, [key]: o.upper ? e.target.value.toUpperCase() : e.target.value })}
+            onChange={(e) => { if (key === "name") setNameErr(false); setFormData({ ...formData, [key]: o.upper ? e.target.value.toUpperCase() : e.target.value }); }}
           />
         )}
       </div>
+      {key === "name" && nameErr && <p className="erm">Marketed by name is required</p>}
       {o.hint && <p className="hlp">{o.hint}</p>}
     </div>
   );
@@ -185,7 +189,7 @@ export default function NewMarketedBy() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="ari-pg f3 sheet-sc">
+    <form onSubmit={handleSubmit} className="ari-pg f3 sheet-sc" noValidate>
       <span className="glow a" aria-hidden="true"></span>
       <span className="glow b" aria-hidden="true"></span>
 

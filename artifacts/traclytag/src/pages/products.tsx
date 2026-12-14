@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Trash2, Plus, Package, CalendarIcon, Upload, Loader2, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Edit, X, Barcode, Briefcase, LayoutGrid } from "lucide-react";
+import { Trash2, Plus, Package, CalendarIcon, Upload, Loader2, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ChevronsUpDown, Search, Filter, Download, Edit, X, Barcode, Briefcase, LayoutGrid, RotateCcw } from "lucide-react";
 import { format } from "date-fns";
 import { exportXlsx } from "@/lib/csv";
 
@@ -642,7 +642,7 @@ export default function Products() {
                       <div className="ei g"><Search /></div>
                       <p>No products match your filters</p>
                       <span>Try a different search or remove a filter.</span>
-                      <button type="button" className="btn2" onClick={clearAllFilters}><X /> Clear filters</button>
+                      <button type="button" className="btn2" onClick={clearAllFilters}><RotateCcw /> Reset filters</button>
                     </div>
                   </td>
                 </tr>

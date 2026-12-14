@@ -456,7 +456,8 @@ export default function NewProduct() {
       {isEdit && saveAs && dirtySections[saveAs] && <span className="dirty">Unsaved changes</span>}
       {isEdit && saveAs && (
         <button type="button" className="btn-gh" onClick={() => handleSaveSection(saveAs)}>
-          <Save /> Save
+          {/* Final QC: "Save section", as on Edit company / location. Was: "Save". */}
+          <Save /> Save section
         </button>
       )}
     </div>
@@ -697,7 +698,8 @@ export default function NewProduct() {
             <div className="ph-a">
               {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
               <button type="button" className="btn2" onClick={() => confirmNavigation("/products")}>
-                {isEdit ? (<><ArrowLeft /> Back to products</>) : "Discard"}
+                {/* Final QC: "Cancel" on every Add page (Company, Location, Marketed by, Generate codes use it). Was: "Discard". */}
+                {isEdit ? (<><ArrowLeft /> Back to products</>) : "Cancel"}
               </button>
               {isEdit ? (
                 <>
