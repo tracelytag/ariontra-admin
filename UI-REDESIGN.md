@@ -1097,6 +1097,12 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 - `dashboard-ui-07-12-2026` was already fully inside this branch, so `/dashboard` shows the full dashboard; the "Coming soon" page stays in the code, off the route (`App.tsx`).
 - Nothing on `main`, `ui-redesign` or the other branches is missing from `packages-entitlements` now.
 
+### Packages & billing screens in React (owner, 14/12/2026)
+- All 29 approved v5 screens are now React pages in the app, with sample data (nothing saved): Super Master 18 at `/pkg` (sidebar "Packages (preview)", in the app layout), client view 11 at `/pkg-client` (full page with the client's own sidebar). Super Master only; a note bar says "Preview with sample data".
+- Built by the converter in `design-previews/tools/` (one JSX file per screen in `pages/pkg/admin` and `pages/pkg/client`, CSS scoped to `.pkg-a` / `.pkg-c`, the preview's clicks in `*-behaviour.ts`). In the backend phase each screen gets real data.
+- Owner: no "i" tooltips on these screens; each description shows under its title in small text (the "Needs …" line is not repeated).
+- QC of all 29 screens in the app (1366 and 1920, machine check + screenshots + every click test): descriptions now start on their own line inside headings and labels; long page subtitles no longer push "* Required" onto two lines or cut "Save machine"; "PDF" / "Open" links stay on one line; readable greys for off modules, old values, "Optional", "Not added", step numbers and initials (all were under 4.5:1); the changed-row highlight is a flat tint (was a gradient); white initials in the client sidebar avatar; "Company Registration" → "Company registration"; the "Hover the i" hint is gone; the screen switcher bar is light and compact. Fixes live in `pages/pkg/overrides.css` (hand-written, not generated).
+
 ## 8. Change log
 
 | Date | Commit | Summary |

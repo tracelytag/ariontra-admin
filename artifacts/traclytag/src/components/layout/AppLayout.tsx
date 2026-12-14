@@ -84,7 +84,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   // Pages already rebuilt in the v2 design render their own scroll area + page header inside the sheet.
-  const isV2Page = location === "/dashboard" || location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/production/summary" || location === "/mapping-code" || location === "/customer-scan" || location.startsWith("/reports") || location === "/profile" || location === "/settings" || location.startsWith("/marketed-by") || location.startsWith("/system") || location.startsWith("/users") || location.startsWith("/locations") || location.startsWith("/companies") || location === "/support";
+  const isV2Page = location === "/dashboard" || location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/production/summary" || location.startsWith("/pkg") || location === "/mapping-code" || location === "/customer-scan" || location.startsWith("/reports") || location === "/profile" || location === "/settings" || location.startsWith("/marketed-by") || location.startsWith("/system") || location.startsWith("/users") || location.startsWith("/locations") || location.startsWith("/companies") || location === "/support";
 
   const isMaster = user.role === "master" || user.role === "super_master";
   const isMasterOrAdmin = isMaster || user.role === "admin";
@@ -137,6 +137,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { title: "Profile", href: "/profile", icon: User },
     { title: "Settings", href: "/settings", icon: Settings },
     ...(user.role === "super_master" ? [{ title: "System", href: "/system", icon: Terminal }] : []),
+    // Owner (14/12/2026): packages / billing screens built in React with sample data until the backend phase. Super Master only.
+    ...(user.role === "super_master" ? [{ title: "Packages (preview)", href: "/pkg", icon: Package }] : []),
     { title: "Support", href: "/support", icon: HelpCircle },
   ].filter(item => !item.module || userModules.includes(item.module));
 
@@ -151,6 +153,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     [null, ["/dashboard"]],
     ["Master data", ["/products", "/companies", "/marketed-by", "/users", "/locations"]],
     ["Production", ["/production/batches", "/production/codes", "/mapping-code", "/customer-scan", "/production/summary", "/reports"]],
+    ["Packages", ["/pkg"]],
     ["Account", ["/profile", "/settings", "/system", "/support"]],
   ] as [string | null, string[]][])
     .map(([label, hrefs]) => ({

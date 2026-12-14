@@ -14,6 +14,8 @@ import Login from "@/pages/login";
 import ResetPassword from "@/pages/reset-password";
 import PublicVerify from "@/pages/public-verify";
 import Activate from "@/pages/activate";
+import PkgAdmin from "@/pages/pkg-admin";
+import PkgClient from "@/pages/pkg-client";
 import { BrandedPortal } from "@/components/BrandedPortal";
 // v4 dashboard replaces the old page on this route; the old file stays untouched (pages/dashboard.tsx)
 // import Dashboard from "@/pages/dashboard";
@@ -220,6 +222,9 @@ function Router() {
       <Route path="/reset-password" component={ResetPassword} />
       <Route path="/code/:serial" component={PublicVerify} />
       <Route path="/activate" component={Activate} />
+      {/* Owner (14/12/2026): client-view packages preview, full page (its own sidebar), Super Master only. */}
+      <Route path="/pkg-client" component={PkgClient} />
+      <Route path="/pkg-client/:screen" component={PkgClient} />
       <Route path="/">
         {custom ? <BrandedPortal /> : <RedirectToDashboard />}
       </Route>
@@ -259,6 +264,8 @@ function Router() {
       <Route path="/support"><ProtectedRoute component={Support} /></Route>
       <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
       <Route path="/system"><ProtectedRoute component={System} /></Route>
+      <Route path="/pkg"><ProtectedRoute component={PkgAdmin} /></Route>
+      <Route path="/pkg/:screen"><ProtectedRoute component={PkgAdmin} /></Route>
       <Route path="/system/reset"><ProtectedRoute component={SystemReset} /></Route>
       <Route component={NotFound} />
     </Switch>

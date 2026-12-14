@@ -1,0 +1,29 @@
+/* Hand-written fixes on top of the generated preview CSS (admin.css / client.css). Not generated.
+   Selectors use a doubled class (.pkg-a.pkg-a) so they win whatever order Vite loads the CSS files in. */
+/* Final QC (14/12/2026) of the packages screens: readable greys (all were under 4.5:1) and no gradients. */
+.pkg-a.pkg-a .mr.off .t b,.pkg-c.pkg-c .mr.off .t b{color:#5F6B80}
+.pkg-a.pkg-a .fl .opt,.pkg-c.pkg-c .fl .opt{color:#646E84}
+.pkg-a.pkg-a .fact .no,.pkg-c.pkg-c .fact .no{color:#646E84;font-style:italic}
+.pkg-a.pkg-a .chg s,.pkg-c.pkg-c .chg s{color:#6B7489}
+.pkg-a.pkg-a .chk .n,.pkg-c.pkg-c .chk .n,.pkg-a.pkg-a .steps3 .n,.pkg-c.pkg-c .steps3 .n{color:#55607A}
+.pkg-a.pkg-a .mr.ch,.pkg-c.pkg-c .mr.ch{background:#FFF8EC}
+.pkg-a.pkg-a .lg-art,.pkg-c.pkg-c .lg-art{background:#EEF6F5}
+.pkg-a.pkg-a .me .av,.pkg-c.pkg-c .me .av,.pkg-a.pkg-a .av,.pkg-c.pkg-c .av{color:#fff}
+.pkg-a.pkg-a .ini.g,.pkg-c.pkg-c .ini.g,.pkg-a.pkg-a .ini.ne,.pkg-c.pkg-c .ini.ne{color:#55607A}
+/* Descriptions (.dsc) always start on their own line, also inside flex headings and labels. */
+.pkg-a.pkg-a h1,.pkg-c.pkg-c h1,.pkg-a.pkg-a h3,.pkg-c.pkg-c h3,.pkg-a.pkg-a h5,.pkg-c.pkg-c h5,.pkg-a.pkg-a .fl,.pkg-c.pkg-c .fl,.pkg-a.pkg-a label,.pkg-c.pkg-c label{flex-wrap:wrap}
+.pkg-a.pkg-a .dsc,.pkg-c.pkg-c .dsc{flex-basis:100%;width:100%}
+.pkg-c.pkg-c .lg-steps i.n,.pkg-c.pkg-c i.n{color:#55607A}
+/* Page header: long descriptions wrap in the title column; the buttons never wrap or get cut. */
+.pkg-a.pkg-a .ph-r,.pkg-c.pkg-c .ph-r{display:flex;align-items:flex-start;gap:20px}
+.pkg-a.pkg-a .ph-r>div:first-child,.pkg-c.pkg-c .ph-r>div:first-child{flex:1;min-width:0}
+.pkg-a.pkg-a .ph-r h1 .dsc,.pkg-c.pkg-c .ph-r h1 .dsc{max-width:720px}
+.pkg-a.pkg-a .ph-a,.pkg-c.pkg-c .ph-a{flex:none;flex-wrap:nowrap;white-space:nowrap}
+/* Table links with an icon (PDF, Open) stay on one line. */
+.pkg-a.pkg-a td a,.pkg-c.pkg-c td a{white-space:nowrap}
+.pkg-a.pkg-a svg.i,.pkg-c.pkg-c svg.i{display:inline-block}
+/* Screen switcher (preview helper): light, compact, so the real screen gets the attention. */
+.pkg-a.pkg-a .pv,.pkg-c.pkg-c .pv{background:#F5F7FB;color:#55607A;border-bottom:1px solid #E3E8EF;padding:7px 14px;gap:5px}
+.pkg-a.pkg-a .pv b,.pkg-c.pkg-c .pv b{color:#071A38}
+.pkg-a.pkg-a .pv button,.pkg-c.pkg-c .pv button{height:26px;padding:0 9px;border-color:#DDE3EC;background:#fff;color:#3E4A62;font-size:11.5px}
+.pkg-a.pkg-a .pv button[aria-pressed=true],.pkg-c.pkg-c .pv button[aria-pressed=true]{background:#071A38;border-color:#071A38;color:#fff}
