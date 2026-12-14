@@ -9,6 +9,7 @@ import { useParams, Link } from "wouter";
 import { useGetCurrentUser } from "@workspace/api-client-react";
 import { Info, ArrowLeft, Loader2 } from "lucide-react";
 import "./pkg/client.css";
+import "./pkg/overrides.css";
 import { Sprite, Toolbar, TopScreens, ClientShell, SCREENS } from "./pkg/client-markup";
 import { attachClient } from "./pkg/client-behaviour";
 

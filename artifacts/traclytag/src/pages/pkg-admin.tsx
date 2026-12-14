@@ -9,6 +9,7 @@ import { useParams, Link } from "wouter";
 import { useGetCurrentUser } from "@workspace/api-client-react";
 import { Info } from "lucide-react";
 import "./pkg/admin.css";
+import "./pkg/overrides.css";
 import { Sprite, Toolbar, AdminScreens, Modals, SCREENS } from "./pkg/admin-markup";
 import { attachAdmin } from "./pkg/admin-behaviour";
 

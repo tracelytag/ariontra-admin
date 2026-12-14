@@ -73,6 +73,7 @@ def emit(n, ind=0):
     cls=(attr(n,'class') or '').split()
     if n.tag=='span' and 'tip' in cls and attr(n,'data-tip'):
         t=re.sub(r'\s*Needs [^.]*\.\s*$','',attr(n,'data-tip')).strip()  # the "Needs …" line is already shown under the row
+        if 'Hover the i' in t: return ''  # no tooltips any more, so this hint is dropped
         return '<span className="dsc">'+text_jsx(t)+'</span>'
     a=attrs_jsx(n)
     if n.tag=='textarea':
