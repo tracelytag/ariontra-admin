@@ -48,20 +48,21 @@ export function useDevToolsProtection() {
       }
     };
 
-    // 3. Debugger Loop to pause execution if DevTools opens
-    const debugInterval = setInterval(() => {
-      const startTime = performance.now();
-      // Execution pauses here when DevTools sources tab / debugger is active
-      (function () {
-        return false;
-      })
-      ["constructor"]("debugger")();
-      const endTime = performance.now();
-      // If execution was paused long enough by debugger, reload or redirect
-      if (endTime - startTime > 100) {
-        window.location.reload();
-      }
-    }, 1000);
+    // Removed (owner, 14/12/2026): the debugger loop paused the page with "Paused in debugger".
+    // // 3. Debugger Loop to pause execution if DevTools opens
+    // const debugInterval = setInterval(() => {
+    //   const startTime = performance.now();
+    //   // Execution pauses here when DevTools sources tab / debugger is active
+    //   (function () {
+    //     return false;
+    //   })
+    //   ["constructor"]("debugger")();
+    //   const endTime = performance.now();
+    //   // If execution was paused long enough by debugger, reload or redirect
+    //   if (endTime - startTime > 100) {
+    //     window.location.reload();
+    //   }
+    // }, 1000);
 
     document.addEventListener("contextmenu", handleContextMenu);
     document.addEventListener("keydown", handleKeyDown);
@@ -69,7 +70,7 @@ export function useDevToolsProtection() {
     return () => {
       document.removeEventListener("contextmenu", handleContextMenu);
       document.removeEventListener("keydown", handleKeyDown);
-      clearInterval(debugInterval);
+      // clearInterval(debugInterval);
     };
   }, []);
 }
