@@ -50,7 +50,7 @@ const signUpSchema = z.object({
   email: z.string().trim().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   phone: z.string().trim().regex(MOBILE_RE, "Enter a valid 10-digit mobile number"),
-  companyName: z.string().trim().min(1, "Company Name is required"),
+  companyName: z.string().trim().min(1, "Company name is required"),
   gstNumber: z.string().trim().toUpperCase().regex(GST_RE, "Enter a valid 15-character GST number"),
   companyEmail: z.string().trim().email("Invalid company email"),
   companyAddress: z.string().trim().min(1, "Company address is required"),
@@ -874,7 +874,7 @@ export default function Login() {
                     <div className="ari-otp ari-enter">
                       <div className="ari-otp-head">
                         <span className="ari-badge"><Lock /></span>
-                        <h2>Enter Verification Code</h2>
+                        <h2>Enter verification code</h2>
                         <p className="ari-hint">
                           We sent a 6-digit OTP code to <b>{maskEmail(userEmail)}</b>. It will expire in 5 minutes.
                         </p>
@@ -912,7 +912,7 @@ export default function Login() {
                             className="ari-link sm ari-resend"
                           >
                             <RefreshCw />
-                            Resend Code
+                            Resend code
                           </button>
                         </div>
 
@@ -922,7 +922,7 @@ export default function Login() {
                             disabled={isVerifyingOtp || enteredOtp.length < 6}
                             className="ari-btn"
                           >
-                            {isVerifyingOtp ? <Loader2 className="ari-spin" /> : (<><span>Verify &amp; Authenticate</span><ArrowRight className="arr" /></>)}
+                            {isVerifyingOtp ? <Loader2 className="ari-spin" /> : (<><span>Verify and sign in</span><ArrowRight className="arr" /></>)}
                           </button>
                           <button
                             type="button"
@@ -946,7 +946,7 @@ export default function Login() {
                       name="username"
                       render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">Email / Username</FormLabel>
+                          <FormLabel className="ari-lb">Email or username</FormLabel>
                           <div className="ari-fl">
                             <span className="ari-ic"><User /></span>
                             <FormControl>
@@ -976,7 +976,7 @@ export default function Login() {
                               }}
                               className="ari-link sm"
                             >
-                              Forgot Password?
+                              Forgot password?
                             </button>
                           </div>
                           <div className="ari-fl has-act">
@@ -1026,7 +1026,7 @@ export default function Login() {
                     />
 
                     <button type="submit" className="ari-btn" style={{ marginTop: 6 }} disabled={loginMutation.isPending}>
-                      {loginMutation.isPending ? <Loader2 className="ari-spin" /> : (<><span>Sign In</span><ArrowRight className="arr" /></>)}
+                      {loginMutation.isPending ? <Loader2 className="ari-spin" /> : (<><span>Sign in</span><ArrowRight className="arr" /></>)}
                     </button>
                     {!hideDevOptions && (
                       <button
@@ -1047,11 +1047,11 @@ export default function Login() {
               ) : (
                 <Form {...signUpForm}>
                   <form key="signup" onSubmit={signUpForm.handleSubmit(onSignUpSubmit)} className="ari-form ari-enter" noValidate>
-                    <div className="ari-sec"><span className="ari-stp">1</span>User Details</div>
+                    <div className="ari-sec"><span className="ari-stp">1</span>User details</div>
                     <div className="ari-g2">
                       <FormField control={signUpForm.control} name="fullName" render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">User Full Name</FormLabel>
+                          <FormLabel className="ari-lb">Your full name</FormLabel>
                           <div className="ari-fl"><span className="ari-ic"><User /></span>
                             <FormControl><Input autoFocus autoComplete="name" placeholder="Enter full name" {...field} /></FormControl>
                           </div>
@@ -1060,7 +1060,7 @@ export default function Login() {
                       )} />
                       <FormField control={signUpForm.control} name="email" render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">User Email Address</FormLabel>
+                          <FormLabel className="ari-lb">Your email address</FormLabel>
                           <div className="ari-fl"><span className="ari-ic"><Mail /></span>
                             <FormControl><Input type="email" autoComplete="email" placeholder="user@corp.com" {...field} /></FormControl>
                           </div>
@@ -1096,11 +1096,11 @@ export default function Login() {
                       )} />
                     </div>
 
-                    <div className="ari-sec"><span className="ari-stp">2</span>Company Details</div>
+                    <div className="ari-sec"><span className="ari-stp">2</span>Company details</div>
                     <div className="ari-g2">
                       <FormField control={signUpForm.control} name="companyName" render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">Company Full Name</FormLabel>
+                          <FormLabel className="ari-lb">Company full name</FormLabel>
                           <div className="ari-fl"><span className="ari-ic"><Building2 /></span>
                             <FormControl><Input autoComplete="organization" placeholder="Acme Corporation Pvt. Ltd." {...field} /></FormControl>
                           </div>
@@ -1109,7 +1109,7 @@ export default function Login() {
                       )} />
                       <FormField control={signUpForm.control} name="gstNumber" render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">GST Number</FormLabel>
+                          <FormLabel className="ari-lb">GST number</FormLabel>
                           <div className="ari-fl"><span className="ari-ic"><FileText /></span>
                             <FormControl><Input className="ari-num" maxLength={15} placeholder="22AAAAA0000A1Z5" {...field} onChange={(e) => field.onChange(e.target.value.toUpperCase().replace(/\s/g, ""))} /></FormControl>
                           </div>
@@ -1118,7 +1118,7 @@ export default function Login() {
                       )} />
                       <FormField control={signUpForm.control} name="companyEmail" render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">Company Email Address</FormLabel>
+                          <FormLabel className="ari-lb">Company email address</FormLabel>
                           <div className="ari-fl"><span className="ari-ic"><Mail /></span>
                             <FormControl><Input type="email" placeholder="info@corp.com" {...field} /></FormControl>
                           </div>
@@ -1127,7 +1127,7 @@ export default function Login() {
                       )} />
                       <FormField control={signUpForm.control} name="phone" render={({ field, fieldState }) => (
                         <FormItem className={fieldCls(fieldState)}>
-                          <FormLabel className="ari-lb">Contact Person Mobile Number</FormLabel>
+                          <FormLabel className="ari-lb">Contact person mobile number</FormLabel>
                           <div className="ari-fl pre"><span className="ari-px">+91</span>
                             <FormControl><Input type="tel" inputMode="numeric" maxLength={10} className="ari-num" autoComplete="tel-national" placeholder="98765 43210" {...field} onChange={(e) => field.onChange(digitsOnly(e.target.value))} /></FormControl>
                           </div>
@@ -1136,7 +1136,7 @@ export default function Login() {
                       )} />
                       <FormField control={signUpForm.control} name="companyAddress" render={({ field, fieldState }) => (
                         <FormItem className={`${fieldCls(fieldState)} full`}>
-                          <FormLabel className="ari-lb">Company Address</FormLabel>
+                          <FormLabel className="ari-lb">Company address</FormLabel>
                           <div className="ari-fl ta"><span className="ari-ic"><House /></span>
                             <FormControl><textarea rows={2} autoComplete="street-address" placeholder="Building, street, area, city, state" {...field} /></FormControl>
                           </div>
@@ -1175,7 +1175,7 @@ export default function Login() {
 
                     <div className="ari-row2">
                       <button type="submit" className="ari-btn" disabled={registerMutation.isPending}>
-                        {registerMutation.isPending ? <Loader2 className="ari-spin" /> : (<><span>Register Company</span><ArrowRight className="arr" /></>)}
+                        {registerMutation.isPending ? <Loader2 className="ari-spin" /> : (<><span>Register company</span><ArrowRight className="arr" /></>)}
                       </button>
                       <button
                         type="button"
@@ -1195,7 +1195,7 @@ export default function Login() {
                     </div>
                     <div className="ari-alt">
                       Already registered?{" "}
-                      <button type="button" onClick={() => setAuthMode("login")} className="ari-link">Sign In</button>
+                      <button type="button" onClick={() => setAuthMode("login")} className="ari-link">Sign in</button>
                     </div>
                   </form>
                 </Form>
@@ -1208,7 +1208,7 @@ export default function Login() {
                       variants={itemVariants}
                       className="bg-slate-50 dark:bg-slate-950 text-[9px] text-slate-500 dark:text-slate-400 flex flex-col items-start gap-1 p-2 rounded-lg border border-slate-200 dark:border-slate-850 mt-1.5"
                     >
-                      <div className="font-semibold text-slate-700 dark:text-slate-300">Demo Credentials:</div>
+                      <div className="font-semibold text-slate-700 dark:text-slate-300">Demo credentials:</div>
                       <div className="grid grid-cols-1 gap-x-3 gap-y-1 w-full text-[9px] font-mono">
                         <div>Supermaster: <code className="bg-slate-200 dark:bg-slate-900 px-1 rounded text-slate-800 dark:text-white font-medium">supermaster</code> / <code className="bg-slate-200 dark:bg-slate-900 px-1 rounded text-slate-600 dark:text-slate-300">super123</code></div>
                         <div>Master: <code className="bg-slate-200 dark:bg-slate-900 px-1 rounded text-slate-800 dark:text-white font-medium">master</code> / <code className="bg-slate-200 dark:bg-slate-900 px-1 rounded text-slate-600 dark:text-slate-300">master123</code></div>
@@ -1241,10 +1241,10 @@ export default function Login() {
                           exit={{ opacity: 0, height: 0 }}
                           className="bg-slate-50 dark:bg-slate-950 p-4 border border-slate-200 dark:border-slate-850 rounded-lg mt-3 space-y-3 flex flex-col text-left overflow-hidden"
                         >
-                          <div className="text-xs font-bold text-slate-700 dark:text-slate-300">SMTP Connection Test Panel</div>
+                          <div className="text-xs font-bold text-slate-700 dark:text-slate-300">SMTP connection test</div>
                           
                           <div className="space-y-1">
-                            <label className="text-[9px] font-bold text-slate-500 uppercase">Super Master Password</label>
+                            <label className="text-[9px] font-bold text-slate-500 uppercase">Super Master password</label>
                             <Input
                               type="password"
                               placeholder="Enter supermaster password"
@@ -1255,7 +1255,7 @@ export default function Login() {
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[9px] font-bold text-slate-500 uppercase">Test Recipient Email</label>
+                            <label className="text-[9px] font-bold text-slate-500 uppercase">Test recipient email</label>
                             <Input
                               type="email"
                               placeholder="recipient@example.com"
@@ -1325,9 +1325,9 @@ export default function Login() {
         <footer className="ari-foot">
           <span><b>ARIONTRA</b> · © 2026 ARIONTRA Industrial Intelligence. Secured by AES-256.</span>
           <nav>
-            <a href="#">Security Protocol</a>
-            <a href="#">Privacy Policy</a>
-            <a href="#">System Status</a>
+            <a href="#">Security protocol</a>
+            <a href="#">Privacy policy</a>
+            <a href="#">System status</a>
           </nav>
         </footer>
       </div>
@@ -1580,8 +1580,8 @@ export default function Login() {
               <div className="ari-dh">
                 <span className="ari-kt"><KeyRound /></span>
                 <div>
-                  <h3 id="ari-fp-title">Password Recovery</h3>
-                  <p>TracelyTag Security Protocol</p>
+                  <h3 id="ari-fp-title">Password recovery</h3>
+                  <p>ARIONTRA account security</p>
                 </div>
                 <button
                   type="button"
@@ -1610,7 +1610,7 @@ export default function Login() {
                   </p>
 
                   <div className="ari-f">
-                    <label className="ari-lb" htmlFor="ari-fp-id">Email or Username</label>
+                    <label className="ari-lb" htmlFor="ari-fp-id">Email or username</label>
                     <div className="ari-fl">
                       <span className="ari-ic"><User /></span>
                       <input
@@ -1639,7 +1639,7 @@ export default function Login() {
                       ) : (
                         <>
                           <Mail className="lead" />
-                          <span>Send Instructions</span>
+                          <span>Send instructions</span>
                         </>
                       )}
                     </button>
@@ -1656,7 +1656,7 @@ export default function Login() {
                   </div>
 
                   <div className="ari-f">
-                    <label className="ari-lb" htmlFor="ari-fp-code">6-Digit Confirmation Code</label>
+                    <label className="ari-lb" htmlFor="ari-fp-code">6-digit confirmation code</label>
                     <div className="ari-fl">
                       <input
                         id="ari-fp-code"
@@ -1674,7 +1674,7 @@ export default function Login() {
                   </div>
 
                   <div className="ari-f">
-                    <label className="ari-lb" htmlFor="ari-fp-new">New Password</label>
+                    <label className="ari-lb" htmlFor="ari-fp-new">New password</label>
                     <div className="ari-fl has-act">
                       <span className="ari-ic"><Lock /></span>
                       <input
@@ -1700,7 +1700,7 @@ export default function Login() {
                   </div>
 
                   <div className="ari-f">
-                    <label className="ari-lb" htmlFor="ari-fp-confirm">Confirm New Password</label>
+                    <label className="ari-lb" htmlFor="ari-fp-confirm">Confirm new password</label>
                     <div className="ari-fl">
                       <span className="ari-ic"><ShieldCheck /></span>
                       <input
@@ -1724,11 +1724,11 @@ export default function Login() {
                     {isSubmittingReset ? (
                       <>
                         <Loader2 className="ari-spin" />
-                        Updating Password...
+                        Updating password...
                       </>
                     ) : (
                       <>
-                        <span>Update Password &amp; Sign In</span>
+                        <span>Update password and sign in</span>
                         <ArrowRight className="arr" />
                       </>
                     )}
@@ -1740,7 +1740,7 @@ export default function Login() {
                       onClick={() => setForgotPasswordStep("request")}
                       className="ari-link mu"
                     >
-                      Didn't get code? Resend
+                      Didn't get the code? Resend
                     </button>
                     <a
                       href={`/reset-password${resetOtpCode ? `?code=${encodeURIComponent(resetOtpCode)}` : ""}`}
@@ -1748,7 +1748,7 @@ export default function Login() {
                       rel="noopener noreferrer"
                       className="ari-link sm ari-ext"
                     >
-                      Open Reset Page <ExternalLink />
+                      Open reset page <ExternalLink />
                     </a>
                   </div>
                 </form>

@@ -21,6 +21,12 @@ import "./public-verify.css";
  * admin links and "Verify another package" hidden (flags below, code kept).
  */
 
+// Final QC (14/12/2026): readable scan date ("2 Dec 2026"); anything that is not YYYY-MM-DD is shown as it is.
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayLabel = (d?: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || "");
+  return m ? `${Number(m[3])} ${MON[Number(m[2]) - 1]} ${m[1]}` : d || "";
+};
 const SHOW_ADMIN_LINKS = false;
 const SHOW_VERIFY_ANOTHER = false;
 const MIN_CHECK_MS = 1500;
@@ -96,7 +102,7 @@ const T: Record<Lang, Record<string, string>> = {
     bH: "Don’t enter your details here", bP: "This page may not belong to {CO}. Close this tab and open **{DOM}** yourself by typing it, or scan the code again.",
     bB: "Go back", bN: "The real page always opens on **{DOM}** with a lock sign before it.",
     fH: "Verify your {CS} product", fH0: "Verify your product", fP: "Takes less than a minute. Code",
-    fW: "**This code was scanned {N} times before.**", fWLast: " Last scan: {DATE} in {CITY}.", fWEnd: " If you just bought it sealed, it may be a copy.",
+    fW: "**This code was scanned {N} {TIMES} before.**", fWLast: " Last scan: {DATE} in {CITY}.", fWEnd: " If you just bought it sealed, it may be a copy.",
     nm: "Full name", nmP: "Your name", nmE: "Please enter your name",
     mb: "Mobile number", mbP: "10-digit number", mbE: "Enter a valid 10-digit mobile number",
     em: "Email", opt: "Optional", emE: "Enter a valid email or leave it empty", snd: "Send code", rsn: "Resend",
@@ -108,7 +114,7 @@ const T: Record<Lang, Record<string, string>> = {
     lH: "Checking your product", lP: "Meanwhile, look at the address bar: it should be", lP0: "This takes a few seconds.",
     l1: "Website is {DOM}", l1b: "Secure connection", l2: "Code found in the maker’s records", l3: "Batch and maker match", l4: "Checking earlier scans",
     okH: "Genuine product", okP: "This pack is registered by **{CO}**. This is its first scan.", okP0: "This pack is registered by its maker. This is its first scan.",
-    rpH: "Scanned before", rpP: "This code is real, but it has been scanned **{N} times**.", rpLast: " Last scan before yours: {DATE} in {CITY}.",
+    rpH: "Scanned before", rpP: "This code is real, but it has been scanned **{N} {TIMES}**.", rpLast: " Last scan before yours: {DATE} in {CITY}.",
     rpA: "**Bought it new and sealed?** Then it may be a copy. Check the seal and buy from a trusted shop.",
     mrp: "MRP", tax: "Incl. of all taxes", code: "Your pack’s code", batch: "Batch no.", mfg: "Mfg", bb: "Expiry",
     pd: "Product details", sku: "SKU ID", hsn: "HSN code", reg: "Registration no.", nw: "Net weight", pt: "Packaging type",
@@ -485,7 +491,8 @@ export default function PublicVerify() {
     try { return format(new Date(d), "MMM yyyy"); } catch { return d; }
   };
   const lastScanText = (ps: any, key: "fWLast" | "rpLast") =>
-    ps?.scanDate ? plain(t(key), { DATE: [ps.scanDate, ps.scanTime].filter(Boolean).join(", "), CITY: ps.city || "—" }) : "";
+    // Final QC: "2 Dec 2026, 12:30" instead of "2026-12-02, 12:30" (stored value unchanged).
+    ps?.scanDate ? plain(t(key), { DATE: [dayLabel(ps.scanDate), ps.scanTime].filter(Boolean).join(", "), CITY: ps.city || "—" }) : "";
 
   /* ---------- shared parts ---------- */
   const header = (
@@ -615,7 +622,7 @@ export default function PublicVerify() {
           {ic?.alreadyScanned && (
             <div className="wn fu d2">
               {I.warn}
-              <div>{rich(t("fW"), { N: ic.scanCount })}{lastScanText(ic.previousScan, "fWLast")}{t("fWEnd")}</div>
+              <div>{rich(t("fW"), { N: ic.scanCount, TIMES: ic.scanCount === 1 ? "time" : "times" })}{lastScanText(ic.previousScan, "fWLast")}{t("fWEnd")}</div>
             </div>
           )}
           <div className="card fm fu d2">
@@ -698,7 +705,7 @@ export default function PublicVerify() {
           <h2>{rep ? t("rpH") : t("okH")}</h2>
           <p>
             {rep
-              ? <>{rich(t("rpP"), { N: data.scanCount })}{lastScanText(data.previousScan, "rpLast")}</>
+              ? <>{rich(t("rpP"), { N: data.scanCount, TIMES: data.scanCount === 1 ? "time" : "times" })}{lastScanText(data.previousScan, "rpLast")}</>
               : co ? rich(t("okP"), { CO: co }) : t("okP0")}
           </p>
           <div className="chips">

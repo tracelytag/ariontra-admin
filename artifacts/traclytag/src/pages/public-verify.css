@@ -224,3 +224,12 @@
 .ari-cv .lng button{border:0;background:transparent;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
 .ari-cv .lng button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(18,22,31,.15)}
 .ari-cv.hi h1.t,.ari-cv.hi .rs h2,.ari-cv.hi .er h2{letter-spacing:0;line-height:1.35}
+
+/* Final QC (14/12/2026, owner: no UI issue left).
+   - Muted text was #7A7F8E (3.7:1 on the paper colour); upcoming step labels used the placeholder grey (2.1:1).
+   - The sticky "Verify product" bar faded in with a gradient; the palette has no gradients, so it is a solid bar now.
+   - "Check site" done-step green was 4.0:1. */
+.ari-cv{--muted:#5F6474}
+.ari-cv .stp{color:#6B7080}
+.ari-cv .stp i.dn{color:#0B7A3E}
+.ari-cv .cta{background:var(--paper);border-top:1px solid var(--line)}

@@ -101,7 +101,7 @@ export default function ResetPassword() {
           <section className="ari-side">
             <button type="button" onClick={() => setLocation("/login")} className="ari-back">
               <ArrowLeft />
-              Back to Sign In
+              Back to sign in
             </button>
             <div className="ari-col">
               <img
@@ -115,19 +115,19 @@ export default function ResetPassword() {
               {isSuccess ? (
                 <div key="success-screen" className="ari-done ari-enter">
                   <div className="ari-okc"><CheckCircle2 /></div>
-                  <h1 className="ari-title">Password Successfully Reset</h1>
+                  <h1 className="ari-title">Password reset</h1>
                   <p className="ari-sub">
                     Your security credentials have been updated. You can now securely access the TracelyTag terminal.
                   </p>
                   <button type="button" onClick={() => setLocation("/login")} className="ari-btn">
-                    <span>Proceed to Sign In</span>
+                    <span>Go to sign in</span>
                     <ArrowRight className="arr" />
                   </button>
                 </div>
               ) : (
                 <div key="reset-form" className="ari-enter">
-                  <span className="ari-pill"><KeyRound />Credential Recovery</span>
-                  <h1 className="ari-title">Set New Password</h1>
+                  <span className="ari-pill"><KeyRound />Credential recovery</span>
+                  <h1 className="ari-title">Set new password</h1>
                   <p className="ari-sub">Configure new authorization credentials for your account</p>
 
                   <form onSubmit={handleSubmit} className="ari-form">
@@ -142,7 +142,7 @@ export default function ResetPassword() {
                     {!token && (
                       <div className="ari-f">
                         <div className="ari-lbr">
-                          <label className="ari-lb" htmlFor="ari-rp-code">Verification Token or OTP Code</label>
+                          <label className="ari-lb" htmlFor="ari-rp-code">Verification token or OTP code</label>
                           <span className="ari-lhint">Check your email</span>
                         </div>
                         <div className="ari-fl">
@@ -163,7 +163,7 @@ export default function ResetPassword() {
 
                     {/* New Password */}
                     <div className="ari-f">
-                      <label className="ari-lb" htmlFor="ari-rp-new">New Password</label>
+                      <label className="ari-lb" htmlFor="ari-rp-new">New password</label>
                       <div className="ari-fl has-act">
                         <span className="ari-ic"><Lock /></span>
                         <input
@@ -190,7 +190,7 @@ export default function ResetPassword() {
 
                     {/* Confirm Password */}
                     <div className="ari-f">
-                      <label className="ari-lb" htmlFor="ari-rp-confirm">Confirm New Password</label>
+                      <label className="ari-lb" htmlFor="ari-rp-confirm">Confirm new password</label>
                       <div className="ari-fl has-act">
                         <span className="ari-ic"><ShieldCheck /></span>
                         <input
@@ -231,11 +231,11 @@ export default function ResetPassword() {
                       {isSubmitting ? (
                         <>
                           <Loader2 className="ari-spin" />
-                          Updating Credentials...
+                          Updating...
                         </>
                       ) : (
                         <>
-                          <span>Reset Password</span>
+                          <span>Reset password</span>
                           <ArrowRight className="arr" />
                         </>
                       )}
@@ -269,7 +269,8 @@ export default function ResetPassword() {
 
         {/* Footer */}
         <footer className="ari-foot c">
-          <span>TracelyTag Industrial Security Panel • End-to-End Cryptographic Protection</span>
+          {/* Final QC: same footer as the login page (old brand). Was: "TracelyTag Industrial Security Panel • End-to-End Cryptographic Protection" */}
+          <span><b>ARIONTRA</b> · © 2026 ARIONTRA Industrial Intelligence. Secured by AES-256.</span>
         </footer>
       </div>
     </div>
