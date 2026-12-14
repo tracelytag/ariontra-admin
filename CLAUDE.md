@@ -1,7 +1,7 @@
 # CLAUDE.md: ARIONTRA Admin Panel UI redesign
 
 ## Packages, billing and security work (branch `packages-entitlements`, owner 13/12/2026)
-This branch is NOT the UI redesign. Its source of truth, read before any packages / billing / keys / security work:
+Since 14/12/2026 this branch also holds all UI redesign work (merged from `ui-upgrade-07-12-2026` and `dashboard-ui-07-12-2026`). For packages work, the source of truth, read before any packages / billing / keys / security work:
 - `END-TO-END-FLOW.md`: the agreed flow from sign-up to billing, with every owner decision (no open questions as of 13/12/2026).
 - `MODULES-CATALOG.md`: every feature of the "Packages & Pricing" PDF (Dec 2026) mapped to a module: core (always on), toggle modules with Starter / Growth / Enterprise defaults, limits, contract / billing fields, and what each module hides when it is off.
 - `PACKAGES-PLAN.md`: code findings (security holes S1–S6, current plan gating) and the phases.
@@ -18,7 +18,8 @@ Read this file and `UI-REDESIGN.md` before doing anything in this repo.
 ## The project
 - This repo is the ARIONTRA Admin Panel (the code is still branded "TraclyTag"). We are doing a **UI/UX redesign only**.
 - **Golden rule: change how the admin panel looks, never what it does.**
-- Work only on branch **`ui-upgrade-07-12-2026`** (owner, 2026-12-07: all Design System v3 work goes here). It starts from `ui-redesign` plus the v3 commits; `ui-redesign` stays at the pushed v2 state (`eecc548`), do not commit to it. `main` is the untouched baseline: never check it out to edit, never commit to it, never merge, never deploy.
+- **Work only on branch `packages-entitlements`** (owner, 14/12/2026: everything on one branch). `ui-upgrade-07-12-2026` and `dashboard-ui-07-12-2026` were merged into it (`5c2d3df`); do not commit to them, `ui-redesign` or `main` any more. `main` is the untouched baseline: never check it out to edit, never commit to it, never merge into it, never deploy.
+- Was: work only on `ui-upgrade-07-12-2026` (owner, 2026-12-07).
 - `UI-REDESIGN.md` (repo root) is the source of truth: status per screen, per-page decisions, scope exceptions the owner approved (§3), roles (§3a), backend work for other teams (§4), things to hide (§5), test steps (§7), change log (§8).
 - Frontend: `artifacts/traclytag` (React 19, Vite, Tailwind v4, shadcn/Radix). Backend: `artifacts/api-server` (Express + Drizzle + PostgreSQL). Shared DB schema: `lib/db`.
 
