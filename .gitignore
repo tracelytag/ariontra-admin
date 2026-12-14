@@ -72,3 +72,4 @@ graphify.md
 
 # Mappls key file (never commit)
 .env.local
+design-previews/tools/__pycache__/
