@@ -31,7 +31,7 @@ This file is the single place to see what the UI redesign has changed, what is s
 | **Generate Codes form** | ✅ (same preview); v3 look | ✅ (v3: owner working mode, 2026-12-07) | ✅ `ec86f64` → v3 `2967bdb` | ⏳ not yet (typecheck only) |
 | **Mapping Code** (monitoring only) | ✅ [preview](https://claude.ai/artifact/GYHiQYUZqayCTZDRqp7YNf); v3 look | ✅ (browser-checked preview; v3: owner working mode, 2026-12-07) | ✅ `153d495` → v3 `8367f2e` | ⏳ not yet (typecheck only) |
 | **Customer Scan Log** | ✅ [preview](https://claude.ai/artifact/513mM1T9gAaA9tgfD2fz4p) | ✅ (browser-checked preview) | ✅ `c6aeff9` → v4 `113a2fc` + v4 history drawer (2026-12-09) | ⏳ page: typecheck only; drawer: mock-data screenshots at 1366×768 (4 and 12 scans) |
-| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ⏳ not yet |
+| **Customer Verify page** (public, mobile only, `/code/:serial`, white-label, English/हिंदी) | ✅ [preview](https://claude.ai/artifact/1DsCe98TGe2avxc73dWopw) + PDF | ✅ | ✅ `e8cfbfa` | ✅ mobile QC 14/12/2026 (Playwright, 320–430, mock API; real phone still to do) |
 | **Production Summary** (shipper only) | ✅ [preview](https://claude.ai/artifact/L1jqh75gbSgdfghjsFbqZ9) | ✅ design approved; **code waits for aggregation data** (§4) | ❌ | – |
 | **Reports** (3 real reports in one page; fake page and fake header hidden) | ✅ [preview](https://claude.ai/artifact/7if49C47pJivEYpU2BJoxQ) | ✅ (option A) | ✅ `b694319` → v4 `1d4825b` | ⏳ not yet (v4: typecheck only) |
 | **Companies** (list + Add / Edit / "My company" for Admin, DNS popup) | ✅ [preview](https://claude.ai/artifact/PeSN34T4tPWSyHsDAfTHd4) + `design-previews/companies-v2.html` | ✅ design approved | ✅ v4 `e28dfa6` | ⏳ mock-data screenshots only |
@@ -1076,6 +1076,22 @@ How: the real app runs in the cloud session with test data; a script checks ever
 - 404: was the template text "Did you forget to add the page to the router?" → ARIONTRA card "Page not found" with Go back / Go to dashboard.
 - Customer verify (mobile): "scanned 1 times" → "1 time"; last scan date "2026-12-02" → "2 Dec 2026"; muted text and step labels darker; the sticky Verify bar is a solid bar (was a gradient fade).
 
+### Customer verify page: full mobile QC (owner, 14/12/2026: "full mobile responsive QC, fix every issue")
+How: the page ran in Chromium (Playwright) at 320, 360, 390 and 430 px wide, English and हिंदी, with the API answers mocked so every screen could be reached: form (new code, scanned before, filled, OTP sent, empty submit errors), Check the website, Wrong website, Checking…, Genuine, Scanned before, Not found, Something went wrong. Long test data on purpose (50+ letter company and product names, long email, long domain, ₹1,00,037.50 MRP, long batch / registration no.). A script looked for sideways scroll, cut text and boxes off screen; screenshots for the rest. Look only: same fields, checks, API calls and screens.
+Fixed (`pages/public-verify.css` "Mobile QC" block, `pages/public-verify.tsx`):
+- Browser autofill painted a blue box inside the white fields (name, mobile, city, pincode). Now the field stays white.
+- "Send code" sat inside the email field and hid the end of the email. It now sits under the field, next to the hint (same button, same action).
+- City and pincode text was cut on small phones ("Ahmedaba", "3800"). Less padding, and at 320–374 px the two small icons are hidden.
+- A long company name in the header pushed the language switch off screen (sideways scroll at 320). The name is now cut with "…".
+- A long domain ran out of the "Yes, it shows …" button and the address box; long domains, emails, codes, names and addresses now wrap inside their boxes.
+- The footer ARIONTRA logo dropped to its own line on the left (Tailwind makes every image a block). Now on one line, centred.
+- Steps (Check site · Your details · Result) wrapped onto two lines at 320. On 320–374 px only the current step keeps its label.
+- 6 OTP boxes: a code filled in by the phone (keyboard / autofill suggestion) was cut to its first digit (`maxLength=1`). The first box now takes the whole code and spreads it; typing still moves box to box.
+- With the keyboard open, a focused field is scrolled above the sticky Verify bar instead of under it.
+- Language switch taps: 28 → 32 px high. MRP "₹ 45.00" → "₹45.00" (as in the admin).
+- "Your scan" boxes on 320–374 px: Scan no. + Time on one row, City full width (the city was cut).
+Not changed: the bouncing arrow at the top (points at the address bar on a company domain) still sits over the header for a moment; it is meant to. Check once on a real Android and iPhone (Safari) before go-live: autofill colour, keyboard + sticky bar, OTP autofill from Mail / Messages.
+
 ### Branches merged (owner, 14/12/2026: "everything on the latest branch so no issues later")
 - `ui-upgrade-07-12-2026` merged into `packages-entitlements`: Customer scan history drawer v4, `BACKEND-CHANGES-README.md`, and the Dashboard "Coming soon" page. Conflicts resolved by keeping both sides (Customer scan: new drawer + readable dates; CSS: both blocks).
 - `dashboard-ui-07-12-2026` was already fully inside this branch, so `/dashboard` shows the full dashboard; the "Coming soon" page stays in the code, off the route (`App.tsx`).
@@ -1154,3 +1170,4 @@ How: the real app runs in the cloud session with test data; a script checks ever
 | 2026-12-08 | (see git log) | New file `BACKEND-CHANGES-README.md` (dated): every backend / DB / printer / infrastructure change needed outside the Dashboard (security, roles, unsaved data, scans, codes, reports). The Dashboard list is in `DASHBOARD-README.md` on its own branch |
 | 2026-12-09 | (see git log) | Customer scan history drawer moved to v4 (header band, QR chip, 3 KPI cards, timeline cards); fixed the drawer's page padding and the cut-off close button. Look only |
 | 2026-12-14 | b6f48f9 | DevTools protection: the `debugger` loop in `hooks/useDevToolsProtection.ts` is commented out (owner): it froze the page with "Paused in debugger" when DevTools was open. Right-click / shortcut blocking unchanged. The `index.html` DevTools checks are still on |
+| 2026-12-14 | (see git log) | Customer verify page: full mobile QC (320–430, English + हिंदी, all screens). Autofill colour, Send code under the email, city / pincode cut, long names / domains wrap, footer logo, steps on small phones, OTP autofill, keyboard + sticky bar. Look only |

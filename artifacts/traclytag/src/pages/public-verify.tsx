@@ -234,11 +234,14 @@ function OtpBoxes({ value, onChange, invalid }: { value: string; onChange: (v: s
           className={invalid ? "er" : undefined}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
-          maxLength={1}
+          // Mobile QC (14/12/2026): was maxLength={1}, which cut a code filled in by the phone's keyboard / autofill to its first digit.
+          maxLength={i === 0 ? 6 : 1}
           value={d}
           aria-label={`Digit ${i + 1}`}
           onChange={(e) => {
-            const v = e.target.value.replace(/\D/g, "");
+            let v = e.target.value.replace(/\D/g, "");
+            // Typing over a filled first box: keep only the new digit.
+            if (v.length === 2 && d && (v[0] === d || v[1] === d)) v = v[0] === d ? v[1] : v[0];
             if (v.length > 1) {
               onChange(v.slice(0, 6));
               refs.current[Math.min(v.length, 5)]?.focus();
@@ -592,7 +595,7 @@ export default function PublicVerify() {
           </div>
         </main>
         <div className="cta">
-          <button type="button" className="bt" onClick={() => setStep("form")}>{I.check}{plain(t("uY"), { DOM: host })}</button>
+          <button type="button" className="bt" onClick={() => setStep("form")}>{I.check}<span>{plain(t("uY"), { DOM: host })}</span></button>
           <button type="button" className="bt2" onClick={() => setStep("bad")}>{t("uN")}</button>
         </div>
       </>
@@ -644,16 +647,21 @@ export default function PublicVerify() {
               <div className={errs.email ? "in er" : "in"}>
                 {I.mail}
                 <input id="cv-email" placeholder="you@example.com" inputMode="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (otpSent) { setOtpSent(false); setOtp(""); } }} />
-                {showOtp && (
+                {/* Mobile QC (14/12/2026): "Send code" sat inside the field and hid the end of the email; it now sits under the field (same button, same action). */}
+              </div>
+              {showOtp ? (
+                <div className="oh">
+                  {errs.email ? (
+                    <div className="ferr">{errs.email}</div>
+                  ) : (
+                    <div className={otpSent ? "h ok" : "h"}>{otpSent ? plain(t("sent"), { X: email.trim() }) : t("willSend")}</div>
+                  )}
                   <button type="button" className="ob" onClick={handleSendOtp} disabled={isSendingOtp}>
                     {isSendingOtp ? "…" : otpSent ? t("rsn") : t("snd")}
                   </button>
-                )}
-              </div>
-              {errs.email ? (
+                </div>
+              ) : errs.email ? (
                 <div className="ferr">{errs.email}</div>
-              ) : showOtp ? (
-                <div className={otpSent ? "h ok" : "h"}>{otpSent ? plain(t("sent"), { X: email.trim() }) : t("willSend")}</div>
               ) : null}
             </div>
             {showOtp && otpSent && (
@@ -729,7 +737,7 @@ export default function PublicVerify() {
             </div>
           </div>
           {data.mrp != null && (
-            <div className="mrp"><span>{t("mrp")}</span><div><b>₹ {Number(data.mrp).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b><small>{t("tax")}</small></div></div>
+            <div className="mrp"><span>{t("mrp")}</span><div><b>₹{Number(data.mrp).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b><small>{t("tax")}</small></div></div>
           )}
           <div className="cert">
             <div className="cl">{t("code")}</div>
