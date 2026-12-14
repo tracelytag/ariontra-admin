@@ -403,8 +403,13 @@ export default function Products() {
   ];
   // v4 tile colour per category (presentation only)
   const toneOf = (cat: string) => "t" + ((Array.from(cat || "").reduce((a, c) => a + c.charCodeAt(0), 0) % 3) + 1);
-  const initials = (name: string) =>
-    name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "-";
+  // Final QC (14/12/2026): initials from words that start with a letter ("Paracetamol 500mg" → "PA", "Calcium + D3" → "CD").
+  // Was: first letter of the first two words, which gave "P5" and "C+".
+  const initials = (name: string) => {
+    const w = name.split(/\s+/).filter((x) => /^[A-Za-z]/.test(x));
+    const s = w.length >= 2 ? w[0][0] + w[1][0] : (w[0] || name.trim()).slice(0, 2);
+    return s.toUpperCase() || "-";
+  };
   const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
@@ -529,7 +534,7 @@ export default function Products() {
                 <div className="pf">
                   {advancedCount > 0 ? (
                     <button type="button" className="lnk" onClick={clearAdvanced}>
-                      <X /> Clear All Filters
+                      <X /> Clear all filters
                     </button>
                   ) : (
                     <span />
@@ -576,12 +581,14 @@ export default function Products() {
         <div className="tw3">
           <table className="tbl tbl3">
             <colgroup>
-              <col style={{ width: "32%" }} />
+              {/* Final QC (14/12/2026): MRP 12% → 14% so lakh values (₹1,00,000.00) are not cut; last column 4% → 6% so the
+                  chevron fits without a stray "…". Was: 32 / 21 / 12 / 12 / 19 / 4. */}
+              <col style={{ width: "29%" }} />
               <col style={{ width: "21%" }} />
-              <col style={{ width: "12%" }} />
-              <col style={{ width: "12%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "14%" }} />
               <col style={{ width: "19%" }} />
-              <col style={{ width: "4%" }} />
+              <col style={{ width: "6%" }} />
             </colgroup>
             <thead>
               <tr>
@@ -672,7 +679,7 @@ export default function Products() {
                         </div>
                       </td>
                       <td>{cat ? <span className="catc" title={cat}>{cat}</span> : <span className="muted">—</span>}</td>
-                      <td className="r mrp">₹{inr.format(Number(product.mrp))}</td>
+                      <td className="r mrp" title={`₹${inr.format(Number(product.mrp))}`}>₹{inr.format(Number(product.mrp))}</td>
                       {/* v4: packing spelled out. l1Size = QR per shipper, shipperSize = shippers per pallet. Was "l1 / shipper". */}
                       <td className="r pkc">
                         <div className="pk2">

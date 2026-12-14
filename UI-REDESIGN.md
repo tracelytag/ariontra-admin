@@ -893,6 +893,9 @@ Found while redesigning. Reported here for the dev team.
   - The impersonation banner says "client admin" while the badge says "manager".
 - **Customer verify page (existing):** "Verify Another Package" re-opens the form for the same code and logs another scan; footer links (Contact Support, Privacy Policy, Report Issue) go to `#`; "SCAN SESSION #TT-…" and "AES-256 BIT" lines are decoration; "Location Access" toggle is not sent anywhere; the result screen says "Verified dynamically via TraclyTag GS1 Registry".
 - **Login status line:** "GLOBAL SYSTEM STATUS: NOMINAL" and "TZ: UTC+00:00" are hard-coded text, not real status.
+- **Fresh database (found 14/12/2026, final QC):** the start-up migration (`lib/db/drizzle/0000_*.sql`) has no `marketed_by` table, so on a new empty database `/api/marketed-by` returns 500 until `drizzle-kit push` is run.
+- **Leaflet PDF (Add product):** the upload never reached the product (no field for it), so it showed "uploaded successfully" and was then lost. Hidden in the UI (commented out) until the backend stores it.
+- **Add product caution logo:** a new product starts with "Flammable" chosen. Kept as it is (it is the saved default); owner to decide if it should start with none.
 
 ---
 
@@ -1026,6 +1029,25 @@ Found while redesigning. Reported here for the dev team.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
 
 ---
+
+## 9. Final QC (owner, 14/12/2026, branch `packages-entitlements`)
+
+Owner: "fix every UI issue, Admin and Super Master, 10/10, this is the final version; then give every page a number."
+How: the real app runs in the cloud session with test data; a script checks every page and popup at 1366 and 1920 (sideways scroll, cut text, overlaps, contrast, native select, sentence case, number format, console / API errors), plus screenshots where eyes are needed. Fixes are UI only; where a fix touches data, the option that changes no data is used and noted here.
+
+### Products (list, Add, Edit)
+- List: MRP column 12% → 14% (lakh values were cut, e.g. "₹1,00,037…") + full value on hover; last column 4% → 6% (stray "…" next to the chevron); "Clear All Filters" → "Clear all filters"; initials skip numbers / symbols ("P5" → "PA", "C+" → "CD").
+- Pager (shared, every list): the current page turned teal-on-navy under the mouse right after a click. Fixed in `ari-v2.css`.
+- Add / Edit: Label PDF row overlapped the Product logo box and spilled out of the card. Cause: the Users module-tile style `.mt` also matched the spacing class `.mt`; the tile rules are now scoped to `.mtl .mt` (Users / Add user / Edit user tiles look the same).
+- Add: Weight / volume and MRP sat ~7px apart (shadcn `FormLabel` is `leading-none`); every `.fl` label now has one line height.
+- Add: side steps highlight the section on screen.
+- Add / Edit: caution tiles read "Eco hazard", "Cold chain" (saved values unchanged).
+- Edit: a product with no caution logo showed "Flammable" as chosen, and "Save all changes" wrote Flammable into it. Now empty shows no tile and stays empty.
+- Edit: top button "Update product" → "Save all changes" (same submit) and subtitle "Save one section, or all at once", so the per-section Save buttons make sense.
+- Edit: "Not set" text darker (#A3ABB8 → #646E84, was 2.2:1); "Uploaded" green darker (#0B7A3E).
+- Edit: MRP "₹ 45.00" → "₹45.00" (as in the list).
+- Leaflet PDF upload and its "Not set" line: hidden (see §6).
+- Shared: "Leave without saving?" is now a styled confirm (`components/ari/LeaveConfirm.tsx`) instead of the browser's `window.confirm`, on Edit product, Edit batch, Edit company, Edit location. Same rule (asks only with unsaved edits).
 
 ## 8. Change log
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
+import { useLeaveConfirm } from "@/components/ari/LeaveConfirm";
 import {
   useCreateBatch,
   getListBatchesQueryKey,
@@ -80,12 +81,13 @@ export default function NewBatch() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isEdit, hasAnyDirtySection]);
 
+  // Final QC (14/12/2026): styled confirm instead of the browser's window.confirm. Same rule: asks only when a section has unsaved edits.
+  // Was: window.confirm("You have unconfirmed changes in one or more sections! Are you sure you want to leave without saving?")
+  const leave = useLeaveConfirm();
   const confirmNavigation = (targetPath: string) => {
     if (isEdit && hasAnyDirtySection) {
-      const confirmLeave = window.confirm(
-        "You have unconfirmed changes in one or more sections! Are you sure you want to leave without saving?"
-      );
-      if (!confirmLeave) return;
+      leave.ask(() => setLocation(targetPath));
+      return;
     }
     setLocation(targetPath);
   };
@@ -207,6 +209,7 @@ export default function NewBatch() {
 
   return (
     <Form {...form}>
+      {leave.dialog}
       <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
         <span className="glow a" aria-hidden="true"></span>
         <span className="glow b" aria-hidden="true"></span>

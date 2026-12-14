@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
+import { useLeaveConfirm } from "@/components/ari/LeaveConfirm";
 import {
   useGetCurrentUser,
   useGetMyCompany,
@@ -114,6 +115,23 @@ export default function NewProduct() {
   // Local/UI Mock States for layout alignment
   const [antidote, setAntidote] = useState("");
   const [leafletPdf, setLeafletPdf] = useState<{ name: string; url: string } | null>(null);
+  // Final QC (14/12/2026): the side steps show which section is on screen (presentation only).
+  const [activeSec, setActiveSec] = useState("ident");
+  useEffect(() => {
+    const keys = ["ident", "reg", "pack", "assets"];
+    const onScroll = (e?: Event) => {
+      const els = keys.map((k) => document.getElementById(`pf-${k}`)).filter(Boolean) as HTMLElement[];
+      if (!els.length) return;
+      const sc = e?.target instanceof HTMLElement ? e.target : null;
+      // At the bottom of the page the last section is the current one, even if it is short.
+      if (sc && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) return setActiveSec(els[els.length - 1].id.replace("pf-", ""));
+      let cur = els[0];
+      for (const el of els) if (el.getBoundingClientRect().top < 220) cur = el;
+      setActiveSec(cur.id.replace("pf-", ""));
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
   const [shipperQty, setShipperQty] = useState("");
   const [palletQty, setPalletQty] = useState("");
   const [uploadingField, setUploadingField] = useState<string | null>(null);
@@ -145,12 +163,13 @@ export default function NewProduct() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isEdit, hasAnyDirtySection]);
 
+  // Final QC (14/12/2026): styled confirm instead of the browser's window.confirm. Same rule: asks only when a section has unsaved edits.
+  // Was: window.confirm("You have unconfirmed changes in one or more sections! Are you sure you want to leave without saving?")
+  const leave = useLeaveConfirm();
   const confirmNavigation = (targetPath: string) => {
     if (isEdit && hasAnyDirtySection) {
-      const confirmLeave = window.confirm(
-        "You have unconfirmed changes in one or more sections! Are you sure you want to leave without saving?"
-      );
-      if (!confirmLeave) return;
+      leave.ask(() => setLocation(targetPath));
+      return;
     }
     setLocation(targetPath);
   };
@@ -209,7 +228,9 @@ export default function NewProduct() {
         l1Size: product.l1Size ?? 0,
         l2Size: product.l2Size ?? 100,
         shipperSize: product.shipperSize ?? 0,
-        cautionLogoUrl: product.cautionLogoUrl || "Flammable",
+        // Final QC (14/12/2026): a product with no caution logo showed "Flammable" as chosen, and saving the page wrote
+        // "Flammable" into it. Now an empty value shows no tile chosen and stays empty. Was: product.cautionLogoUrl || "Flammable"
+        cautionLogoUrl: product.cautionLogoUrl || "",
         productLogoUrl: product.productLogoUrl || "",
         labelPdfUrl: product.labelPdfUrl || "",
         expiryDate: product.expiryDate ? new Date(product.expiryDate) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
@@ -394,11 +415,12 @@ export default function NewProduct() {
   const UNIT_OPTIONS: [string, string][] = [["Piece", "Piece (Pc)"], ["Box", "Box (Bx)"], ["Bottle", "Bottle (Bt)"], ["Pack", "Pack (Pk)"], ["Can", "Can (Cn)"], ["Drum", "Drum (Dr)"], ["Bag", "Bag (Bg)"], ["Carton", "Carton (Ct)"]];
   const WEIGHT_OPTIONS: [string, string][] = [["g", "Grams (g)"], ["kg", "Kilograms (kg)"], ["ml", "Millilitres (ml)"], ["l", "Litres (L)"], ["mg", "Milligrams (mg)"]];
   const CAUTION_OPTIONS = [
-    { name: "N/A", icon: Ban, cls: "ban" },
-    { name: "Flammable", icon: Flame, cls: "flame" },
-    { name: "Toxic", icon: Skull, cls: "skull" },
-    { name: "Eco-Hazard", icon: Leaf, cls: "leaf" },
-    { name: "Cold Chain", icon: Snowflake, cls: "snow" },
+    { name: "N/A", label: "N/A", icon: Ban, cls: "ban" },
+    { name: "Flammable", label: "Flammable", icon: Flame, cls: "flame" },
+    { name: "Toxic", label: "Toxic", icon: Skull, cls: "skull" },
+    // Final QC: sentence-case labels on screen; the saved value (name) is unchanged.
+    { name: "Eco-Hazard", label: "Eco hazard", icon: Leaf, cls: "leaf" },
+    { name: "Cold Chain", label: "Cold chain", icon: Snowflake, cls: "snow" },
   ];
   const nfmt = new Intl.NumberFormat("en-IN");
   const toPos = (v: any) => {
@@ -454,7 +476,7 @@ export default function NewProduct() {
               return (
                 <button key={logo.name} type="button" role="radio" aria-checked={isActive} className={cn("ct", isActive && "on")} onClick={() => field.onChange(logo.name)}>
                   <span className={cn("cti", logo.cls)}><Icon /></span>
-                  <span>{logo.name}</span>
+                  <span>{logo.label}</span>
                 </button>
               );
             })}
@@ -643,6 +665,7 @@ export default function NewProduct() {
 
   return (
     <Form {...form}>
+      {leave.dialog}
       <form onSubmit={form.handleSubmit(onSubmit)} className="ari-pg f3 sheet-sc" noValidate>
         <span className="glow a" aria-hidden="true"></span>
         <span className="glow b" aria-hidden="true"></span>
@@ -667,7 +690,7 @@ export default function NewProduct() {
                   "Populate GS1 compliant product specifications for unique serialization tagging." */}
               <p>
                 {isEdit
-                  ? "Only a few details can change after creation. Each section saves on its own."
+                  ? "Only a few details can change. Save one section, or all at once."
                   : "The details printed on labels and used when you generate codes."}
               </p>
             </div>
@@ -677,7 +700,10 @@ export default function NewProduct() {
                 {isEdit ? (<><ArrowLeft /> Back to products</>) : "Discard"}
               </button>
               {isEdit ? (
-                <button type="submit" className="btn"><Save /> Update product</button>
+                <>
+                  {/* Final QC (14/12/2026): label says what it does next to the per-section "Save" buttons (same submit). Was: "Update product". */}
+                  <button type="submit" className="btn"><Save /> Save all changes</button>
+                </>
               ) : (
                 <button type="submit" className="btn" disabled={createProduct.isPending}>
                   {createProduct.isPending ? <span className="spin lt" /> : <Save />} Save product
@@ -957,7 +983,9 @@ export default function NewProduct() {
                       {logoUpload}
                       <div className="grid2 mt">
                         {labelRow}
-                        {leafletRow}
+                        {/* Final QC (14/12/2026): hidden. The Leaflet PDF upload said "uploaded successfully" but was never saved
+                            to the product (no field for it), so it was gone after saving. Comes back when the backend stores it.
+                        {leafletRow} */}
                       </div>
                     </div>
                   </section>
@@ -1015,8 +1043,8 @@ export default function NewProduct() {
                           {dd("SKU ID", form.watch("skuId"), { mono: true })}
                           {dd("Packaging type", optLabel(UNIT_OPTIONS, form.watch("unit")))}
                           {dd("Weight / volume", form.watch("weightValue") ? `${form.watch("weightValue")} ${form.watch("weightUnit") || ""}` : "")}
-                          {/* v3 QC: Indian number format (1,00,000.00). Was: `₹ ${Number(form.watch("mrp")).toFixed(2)}` */}
-                          {dd("MRP (unit price)", form.watch("mrp") ? `₹ ${new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(form.watch("mrp")))}` : "")}
+                          {/* v3 QC: Indian number format (1,00,000.00). Was: `₹ ${Number(form.watch("mrp")).toFixed(2)}`. Final QC: no space after ₹, as in the list. */}
+                          {dd("MRP (unit price)", form.watch("mrp") ? `₹${new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(form.watch("mrp")))}` : "")}
                         </dl>
                       </div>
                       <div className="dlg">
@@ -1031,7 +1059,8 @@ export default function NewProduct() {
                         <h5>Tax &amp; documents</h5>
                         <dl>
                           {dd("HSN code", form.watch("hsnCode"), { mono: true })}
-                          {dd("Leaflet PDF", leafletPdf?.name)}
+                          {/* Final QC: hidden with the Leaflet PDF upload (never saved, always "Not set").
+                          {dd("Leaflet PDF", leafletPdf?.name)} */}
                         </dl>
                       </div>
                     </div>
@@ -1055,7 +1084,7 @@ export default function NewProduct() {
               ) : (
                 <nav className="card steps" aria-label="Form sections">
                   {SECTIONS.map(([key, title], i) => (
-                    <a key={key} href={`#pf-${key}`} className={cn("st", sectionDone[key] && "done")} onClick={(e) => { e.preventDefault(); goTo(key); }}>
+                    <a key={key} href={`#pf-${key}`} className={cn("st", sectionDone[key] && "done", activeSec === key && "on")} aria-current={activeSec === key ? "step" : undefined} onClick={(e) => { e.preventDefault(); goTo(key); }}>
                       <span className="sn">{sectionDone[key] ? <Check /> : i + 1}</span>
                       {title}
                     </a>

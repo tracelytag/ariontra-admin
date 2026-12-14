@@ -188,6 +188,8 @@
 .ari-pg .pgn{min-width:34px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;display:grid;place-items:center}
 .ari-pg .pgn:hover:not([disabled]){border-color:var(--int);color:var(--int)}
 .ari-pg .pgn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* Final QC (14/12/2026): the hover rule above turned the current page teal-on-navy (unreadable) right after a click. */
+.ari-pg .pgn.on:hover:not([disabled]){border-color:var(--navy);color:#fff}
 .ari-pg .pgn[disabled]{opacity:.4;cursor:not-allowed}
 .ari-pg .pgn svg{width:15px;height:15px}
 @media (max-height:820px){.ari-pg .ph{padding:18px 28px 14px}
@@ -228,6 +230,8 @@
 .ari-pg .ff{display:grid;gap:6px;align-content:start}
 .ari-pg .ff.full{grid-column:1/-1}
 .ari-pg .fl{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink)}
+/* Final QC (14/12/2026): shadcn FormLabel adds "leading-none" (13px tall) while plain labels are 20px, so fields side by side sat ~7px apart. One line height for every label. */
+.ari-pg .fl{line-height:1.5}
 .ari-pg .rq{font-style:normal;color:var(--bad)}
 .ari-pg .lki{display:inline-grid;place-items:center;color:#9AA3B2;margin-left:2px}
 .ari-pg .lki svg{width:12px;height:12px}
@@ -343,6 +347,8 @@
 .ari-pg .fn{display:grid;gap:1px}
 .ari-pg .fn b{font:500 12.5px var(--mono);color:var(--ink)}
 .ari-pg .fn small{font-family:var(--sans);font-size:11.5px;color:var(--ok)}
+/* Final QC: #12A150 on white is 3.4:1; same darker green as the GS1 chip. */
+.ari-pg .fn small{color:#0B7A3E}
 .ari-pg .frow.busy .fn{color:var(--int);font-weight:500}
 .ari-pg .dz .nm{font:600 13px var(--sans);letter-spacing:0;text-transform:none}
 .ari-pg .dz.busy{border-color:var(--teal);background:#F2F9F8}
@@ -354,6 +360,9 @@
 .ari-pg .st:hover{background:#F5F7FA;color:var(--ink)}
 .ari-pg .sn{width:22px;height:22px;border-radius:50%;border:1.5px solid #C9D2DD;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted);flex:none}
 .ari-pg .st.done .sn{background:var(--int);border-color:var(--int);color:#fff}
+/* Final QC: the section on screen */
+.ari-pg .st.on{background:#F2F9F8;color:var(--navy);font-weight:600}
+.ari-pg .st.on:not(.done) .sn{border-color:var(--int);color:var(--int)}
 .ari-pg .sn svg{width:12px;height:12px}
 .ari-pg .rc{padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px}
 .ari-pg .rc-h{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -380,7 +389,8 @@
 .ari-pg .dd dt{font-size:12px;color:var(--muted)}
 .ari-pg .dd dd{margin:0;font-size:13.5px;color:var(--ink);font-weight:500}
 .ari-pg .dd dd.mono{font-family:var(--mono);font-size:12.5px}
-.ari-pg .nil{color:#A3ABB8;font-weight:400}
+/* Final QC: was #A3ABB8 (2.2:1, too faint to read). */
+.ari-pg .nil{color:#646E84;font-weight:400}
 @media (max-width:1400px){.ari-pg .flay{grid-template-columns:minmax(0,1fr) 250px;gap:18px}
 .ari-pg .fgrid{grid-template-columns:1fr}}
 .ari-pg .rc .rl.win b{color:var(--int)}
@@ -876,6 +886,8 @@
 .ari-pg .tbl3 td.mrp{font-weight:600;color:var(--navy)}
 .ari-pg .tbl3 td.pkc{color:#3E4A62}
 .ari-pg .tbl3 td.go-c{padding:0 16px 0 0;text-align:right}
+/* Final QC: no "…" next to the row chevron. */
+.ari-pg .tbl3 td.go-c,.ari-pg.v4 .tbl3 td.go-c{padding:0 12px 0 0;text-overflow:clip}
 .ari-pg .tbl3 .srt.on svg{color:var(--int)}
 .ari-pg .ini{width:36px;height:36px;border-radius:10px;background:#EEF2F8;color:var(--navy);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
 .ari-pg .tbl3 .nm .lg{border-radius:10px}
@@ -1074,15 +1086,15 @@
 .ari-pg .opt{margin-left:6px;font-size:11px;font-weight:500;color:var(--muted)}
 .ari-pg .mods{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--line2)}
 .ari-pg .mtl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ari-pg .mt{display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;user-select:none}
-.ari-pg .mt:hover{border-color:#C9D2DD}
-.ari-pg .mt.on{border-color:var(--teal);background:#F2F9F8;color:var(--int)}
-.ari-pg .mt input{position:absolute;opacity:0;pointer-events:none}
+.ari-pg .mtl .mt{display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;user-select:none}
+.ari-pg .mtl .mt:hover{border-color:#C9D2DD}
+.ari-pg .mtl .mt.on{border-color:var(--teal);background:#F2F9F8;color:var(--int)}
+.ari-pg .mtl .mt input{position:absolute;opacity:0;pointer-events:none}
 .ari-pg .mtc{width:16px;height:16px;border-radius:5px;border:1.5px solid #C2CBD7;display:grid;place-items:center;flex:none;background:#fff;color:#fff}
 .ari-pg .mtc svg{width:11px;height:11px;opacity:0}
-.ari-pg .mt.on .mtc{background:var(--int);border-color:var(--int)}
-.ari-pg .mt.on .mtc svg{opacity:1}
-.ari-pg .mt:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
+.ari-pg .mtl .mt.on .mtc{background:var(--int);border-color:var(--int)}
+.ari-pg .mtl .mt.on .mtc svg{opacity:1}
+.ari-pg .mtl .mt:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
 .ari-pg .dgp .tgr{padding:8px 0 14px}
 
 /* ---- Locations (v4) ---- */
@@ -1184,8 +1196,8 @@
 .ari-pg.v4 .codeb .cp + pre{padding-top:46px}
 
 /* ---- Users: module boxes (v4) ---- */
-.ari-pg .mt.dis{opacity:.5;cursor:not-allowed;background:#F5F7FB}
-.ari-pg .mt.dis:hover{border-color:var(--line)}
+.ari-pg .mtl .mt.dis{opacity:.5;cursor:not-allowed;background:#F5F7FB}
+.ari-pg .mtl .mt.dis:hover{border-color:var(--line)}
 .ari-pg .mods .hlp{margin:2px 0 0}
 .ari-pg.f3 .mods.nb{border-top:0;padding-top:0}
 
@@ -1199,9 +1211,9 @@
 
 /* Module boxes: name + one line of what it opens; switches: On / Off word next to the switch */
 .ari-pg .mods .mt{height:auto;min-height:54px;padding:8px 12px}
-.ari-pg .mt .mtx{display:grid;gap:1px;min-width:0;line-height:1.3}
-.ari-pg .mt .mtx b{font-size:12.5px;font-weight:600}
-.ari-pg .mt .mtx small{font-size:11px;font-weight:400;color:#646E84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ari-pg .mtl .mt .mtx{display:grid;gap:1px;min-width:0;line-height:1.3}
+.ari-pg .mtl .mt .mtx b{font-size:12.5px;font-weight:600}
+.ari-pg .mtl .mt .mtx small{font-size:11px;font-weight:400;color:#646E84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ari-pg .swt{display:flex;align-items:center;gap:10px;flex:none}
 .ari-pg .swt em{font-style:normal;font-size:12px;font-weight:600;color:#646E84;min-width:22px;text-align:right}
 .ari-pg .swt em.on{color:#056b69}
