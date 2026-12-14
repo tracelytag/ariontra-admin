@@ -1081,6 +1081,11 @@ How: the real app runs in the cloud session with test data; a script checks ever
 - `dashboard-ui-07-12-2026` was already fully inside this branch, so `/dashboard` shows the full dashboard; the "Coming soon" page stays in the code, off the route (`App.tsx`).
 - Nothing on `main`, `ui-redesign` or the other branches is missing from `packages-entitlements` now.
 
+### Packages & billing screens in React (owner, 14/12/2026)
+- All 29 approved v5 screens are now React pages in the app, with sample data (nothing saved): Super Master 18 at `/pkg` (sidebar "Packages (preview)", in the app layout), client view 11 at `/pkg-client` (full page with the client's own sidebar). Super Master only; a note bar says "Preview with sample data".
+- Built by the converter in `design-previews/tools/` (one JSX file per screen in `pages/pkg/admin` and `pages/pkg/client`, CSS scoped to `.pkg-a` / `.pkg-c`, the preview's clicks in `*-behaviour.ts`). In the backend phase each screen gets real data.
+- Owner: no "i" tooltips on these screens; each description shows under its title in small text (the "Needs …" line is not repeated).
+
 ## 8. Change log
 
 | Date | Commit | Summary |
