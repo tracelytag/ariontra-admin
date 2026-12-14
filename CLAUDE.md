@@ -77,7 +77,7 @@ Old list (kept for reference):
 7. Support (`pages/support.tsx`): admin-pages preview → Support
 8. Dashboard (`pages/dashboard.tsx`): last. Its date filter needs backend `from`/`to`.
 
-On hold (do not touch until the owner says): Passkey + Device Code, Activate Device page, Feature Locked popup. (Impersonation banner, Production summary and the 404 page were redesigned in the final QC, 14/12/2026, owner.)
+On hold (do not touch until the owner says): Passkey + Device Code, Feature Locked popup. (Impersonation banner, Production summary, the 404 page and the Activate device page were redesigned in the final QC, 14/12/2026, owner.)
 
 ## The owner's machine (Windows, 8 GB RAM)
 - Repo at `C:\ariontra-admin`. The terminal is PowerShell, where `pnpm` is blocked, so always use **`pnpm.cmd`**.

@@ -1065,6 +1065,7 @@ How: the real app runs in the cloud session with test data; a script checks ever
 - **Impersonation banner redesigned** (`AppLayout.tsx`, `.imp-bar` in `ari-v2.css`): warning tint with dark text and a white "Return to …" button (was bright amber with 2.4:1 text). Role shown with the app's names (Manager, not "client admin"). Same condition and Return action. Old markup kept in a comment.
 - **Add product: no caution logo chosen at the start** (was "Flammable").
 - **Edit product: typed edits count as unsaved** (SAP description, caution logo, packing, logo / label), so "Leave without saving?" protects them too. A section save sends the whole product (unchanged PUT), so after it every section shows as saved.
+- **Activate device page redesigned** (`pages/activate.tsx`; old page kept as `activate-legacy.tsx`, not routed): ARIONTRA logo and palette (was indigo, "TraclyTag"), 3-step line (Enter code → Approve → Done), sentence case, Enter key submits the code. Same login redirect, code format, API calls (verify-code, authorize), toasts and states. The hard-coded "Requested By: Smart Terminal Simulator" line is commented out (it was not the real device; see §6).
 
 
 ### Sign in, reset password, 404, customer verify page

@@ -1739,3 +1739,38 @@
 .imp-bar .imp-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:9px;border:1px solid #E7C27E;background:#fff;color:#071A38;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .imp-bar .imp-btn:hover{border-color:#B45309}
 .imp-bar .imp-btn svg{width:14px;height:14px;color:#B45309}
+
+/* Owner (14/12/2026): Activate device page (pages/activate.tsx) in the app look. */
+.actv{min-height:100vh;display:grid;place-items:center;padding:28px;background:var(--bg)}
+.actv-spin{width:28px;height:28px;color:var(--int);animation:ari-sp 1s linear infinite}
+.actv-in{width:100%;max-width:440px}
+.actv-logo{display:flex;justify-content:center;margin-bottom:18px}.actv-logo img{height:34px}
+.actv-steps{display:flex;justify-content:center;gap:18px;margin:0 0 16px;padding:0;list-style:none;font-size:12.5px;font-weight:600;color:#646E84}
+.actv-steps li{display:flex;align-items:center;gap:7px}
+.actv-steps li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #C9D2DD;font-size:11px;background:#fff}
+.actv-steps li.on{color:var(--navy)}.actv-steps li.on span{border-color:var(--navy);background:var(--navy);color:#fff}
+.actv-steps li.done{color:#0B7A3E}.actv-steps li.done span{border:0;background:transparent;color:#0B7A3E}.actv-steps li.done svg{width:20px;height:20px}
+.actv-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 28px 24px;text-align:center;box-shadow:0 1px 2px rgba(7,26,56,.04),0 12px 32px rgba(7,26,56,.06)}
+.actv-ic{width:52px;height:52px;margin:0 auto 14px;border-radius:15px;display:grid;place-items:center;background:var(--tint);color:var(--int)}
+.actv-ic svg{width:24px;height:24px}.actv-ic.ok{background:#E7F7EE;color:#0B7A3E}
+.actv-card h1{margin:0;font-size:21px;font-weight:700;color:var(--navy);letter-spacing:-.2px}
+.actv-sub{margin:6px auto 0;max-width:330px;font-size:13.5px;line-height:1.5;color:#55607A}
+.actv-lbl{display:block;margin:22px 0 8px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.actv-code{width:100%;height:56px;border:1px solid var(--line);border-radius:14px;text-align:center;font:600 24px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--navy);background:#fff;outline:0}
+.actv-code:focus{border-color:var(--int);box-shadow:0 0 0 3px rgba(5,107,105,.12)}
+.actv-code::placeholder{color:#B6BDC9}
+.actv-full{width:100%;justify-content:center;margin-top:12px;height:44px}
+.actv-card .btn2.actv-full{margin-top:8px}
+.actv-sp{width:15px;height:15px;animation:ari-sp 1s linear infinite}
+.actv-dl{margin:18px 0 0;padding:4px 14px;border:1px solid var(--line);border-radius:12px;background:#F8FAFC;text-align:left}
+.actv-dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:13px}
+.actv-dl div+div{border-top:1px solid #EEF1F5}
+.actv-dl dt{color:#646E84}.actv-dl dd{margin:0;font-weight:600;color:var(--ink);text-align:right;word-break:break-word}
+.actv-dl dd.mono{font-family:var(--mono);color:var(--navy)}
+.actv-warn{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:11px 13px;border:1px solid #F4D9A6;border-radius:12px;background:#FFF6E5;text-align:left}
+.actv-warn svg{width:17px;height:17px;flex:none;color:#B45309;margin-top:1px}
+.actv-warn p{margin:0;font-size:12.5px;line-height:1.5;color:#5B3A06}
+.actv-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.actv-two .btn,.actv-two .btn2{justify-content:center;height:44px}
+.actv-foot{margin:14px 0 0;text-align:center;font-size:12px;color:#646E84}
+.ari-pg .actv-code{color:var(--navy);font:600 24px var(--mono);letter-spacing:.18em}
