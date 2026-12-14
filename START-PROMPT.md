@@ -7,7 +7,8 @@ You are working on the ARIONTRA Admin Panel (repo tracelytag/ariontra-admin).
 
 BEFORE YOU DO ANYTHING
 1. Read CLAUDE.md and UI-REDESIGN.md. For packages / billing / keys / security work also read
-   END-TO-END-FLOW.md, MODULES-CATALOG.md and PACKAGES-PLAN.md.
+   BACKEND-HANDOFF.md (start here for backend), END-TO-END-FLOW.md, MODULES-CATALOG.md and PACKAGES-PLAN.md.
+   Do NOT add, edit or delete anything (code, database, files) until I approve it in the chat.
 2. Work ONLY on branch `packages-entitlements`. It holds all the latest code. Never touch `main`.
 3. Tell me in 3-5 short lines what you understood and what you plan to do. Then start.
 

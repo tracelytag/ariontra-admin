@@ -1,0 +1,84 @@
+# Backend handoff: packages & billing (written 14/12/2026)
+
+For the next session that builds the backend for the 29 packages / billing screens.
+Read this file, `START-PROMPT.md`, `CLAUDE.md`, `END-TO-END-FLOW.md`, `MODULES-CATALOG.md`, `PACKAGES-PLAN.md`
+and `BACKEND-CHANGES-README.md` before anything else.
+
+## Owner rules (do not break)
+1. **No add, edit or delete of anything (code, database, files) without the owner's approval in the chat.**
+   First explain the step in simple Hinglish (what, why, risk, how you test it), then wait for "yes".
+2. **The existing backend is not changed.** Old API routes, middleware, tables and columns stay exactly as they are.
+   Only ADD: new tables, new API routes (e.g. under `/api/pkg/...`), and wiring the new screens to them.
+3. **Nothing that works today may stop working** (login, products, batches, generate codes, mapping,
+   scans, reports, users, companies, mobile app, printer EXE).
+4. **One source of truth.** The new API reads and writes the SAME existing tables where the thing already exists
+   (companies, users, products, batches, codes, scans, `subscription_*`, `users.enabled_modules`, `users.is_active`).
+   New tables only for things that do not exist yet. Old screens and new screens must always show the same data.
+5. Think like a senior backend / full-stack developer (10+ years). Think three times before every decision.
+6. After every phase: run the whole app and re-test the old flows and the new screens, every role, 1366 and 1920.
+7. Commit per phase; push only when the owner writes "push".
+
+## What the backend looks like (read on 14/12/2026)
+- Express API: `artifacts/api-server/src/routes/*.ts` (14 files, ~60 routes), registered in `routes/index.ts`.
+- PostgreSQL + Drizzle. Table definitions: `lib/db/src/schema/*.ts`. OpenAPI spec `lib/api-spec/openapi.yaml`
+  → generated client `lib/api-client-react` (frontend hooks) and `lib/api-zod`.
+- Login: signed cookie `connect.sid` = user id (`middlewares/loadUser.ts`). Bearer fallback maps any token to a
+  demo user (`supermaster` / `master` / `admin` / else `demo_op`). **The mobile app uses this, so do not touch it.**
+- Roles: super_master, master, admin, client_admin (shown as "Manager"), operator.
+- `requireModule(name)` (lib/session.ts) blocks a user whose `users.enabled_modules` does not contain the module.
+  Master / Super Master bypass. This is REAL server enforcement that already exists.
+- `loadUser` ignores users with `is_active = false` (cookie cleared, cannot log in).
+- `companies` already has `subscription_plan` (free / standard / enterprise), `subscription_status`,
+  `subscription_expires_at`, `api_key`. Old `POST /api/subscription/set` (master only) sets them.
+  The old frontend locks pages by `subscription_plan` (App.tsx / AppLayout.tsx `getRequiredPlan`): free blocks
+  Batches, Generate codes, Customer scan; only enterprise opens Generate codes, Summary, Reports.
+- `POST /api/auth/register` creates the company + an Admin user and logs them in immediately (no pending state).
+- `POST /api/codes`: one press inserts all codes with the SAME `created_at` (one `generationTime`) for one batch
+  and level. Unknown-code scans on the public page insert placeholder rows whose serial / raw string starts with
+  `INVALID_` on the first product in the database (any company). `codes` has no `company_id`
+  (code → product → company).
+- Schema on real databases is made with `pnpm --filter db push` (`scripts/post-merge.sh`). Docker start runs the old
+  migration folder (only `0000`, no `marketed_by`), which fails on an existing database and is skipped with a warning.
+  `bootstrap.ts` already creates `password_resets` with `CREATE TABLE IF NOT EXISTS`.
+
+## Plan agreed so far (each phase needs its own "yes")
+- **Phase 0 – foundation:** new tables defined in `lib/db/src/schema/pkg*.ts` (so `db push` creates them) AND created
+  by the new API module at start with `CREATE TABLE IF NOT EXISTS` (so Docker works too). Only additive.
+  One added line in `routes/index.ts` to register the new router (adding, not changing). A test database with
+  sample companies and an automatic test of the old flows.
+- **Phase 1 – tables:** package templates (modules, limits, sign-up name, most chosen), company package
+  (package, validity, status pending / active / rejected, module and limit overrides, reason), deal (rates with
+  "from" date), machines, station keys (hash only), mobile devices, statements, payments, adjustments,
+  history (who, when, what, why), email log. Everything linked by `company_id`.
+- **Phase 2 – read API:** the 29 screens show real data instead of sample data (read only).
+- **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
+  machines, keys, devices, templates. Every change with a reason goes to history.
+- **Phase 4 – enforcement using only existing mechanisms (data, not code):**
+  - modules off in the package → removed from the company users' `enabled_modules` (old server blocks them);
+  - "stop codes" and expiry → remove `generate_codes` from those users; give it back on renew;
+  - approval → write `subscription_status` / `subscription_expires_at`; write `subscription_plan = 'enterprise'`
+    for every approved package so the OLD frontend lock never blocks a paying company (the real package lives in
+    the new tables);
+  - existing companies stay "Legacy" (nothing changes) until the Super Master gives them a package.
+- **Phase 5 – billing:** monthly statement from the codes per press (group `codes` by batch + `created_at` + level,
+  skip `INVALID_` rows), software / station / extras / adjustments, payments and balance, 1st-of-month email,
+  80% pack alert.
+
+## Known limits (because old code is not changed) — tell the owner, do not work around
+- Limits (products / SKUs / users / plants) can be shown and alerted, but not blocked.
+- A company Admin can re-tick modules for its users in the old Users page; the new system re-applies the package
+  on every package change and on a daily check.
+- Security holes S1–S5 (`PACKAGES-PLAN.md`) stay open; they live in old code. Owner decides separately.
+
+## Open questions for the owner (ask before the phase that needs them)
+1. Sign-up "pending": (a) new sign-ups' users set inactive until Approve (recommended, matches the agreed flow),
+   or (b) login stays open and the company only shows in Requests.
+2. Is the app live on the internet now (makes S1–S5 urgent)?
+3. Is `subscription_plan = 'enterprise'` for every approved package OK (recommended)?
+
+## Where the screens are
+- React screens with sample data: `artifacts/traclytag/src/pages/pkg-admin.tsx` (`/pkg`, 18 screens) and
+  `pkg-client.tsx` (`/pkg-client`, 11 screens); markup per screen in `pages/pkg/admin|client/*.tsx`,
+  clicks in `pages/pkg/*-behaviour.ts`, fixes in `pages/pkg/overrides.css`.
+- Generated from `design-previews/packages-*-v5.html` by `design-previews/tools/`. Once a screen gets real data,
+  edit its React file directly and stop regenerating it.
