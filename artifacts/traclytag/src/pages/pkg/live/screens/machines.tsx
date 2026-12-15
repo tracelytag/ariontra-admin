@@ -37,7 +37,7 @@ export function Machines({ id }: { id: number }) {
                   return (
                     <tr key={x.id} style={x.status !== "active" ? { background: "var(--soft)" } : undefined}>
                       <td style={{ whiteSpace: "nowrap" }}><div className="nm"><span className="ini"><I n="prn" s={false} /></span><div>
-                        <b>{x.name}<span className="dsc">{[TYPE[x.type] ?? x.type, x.serialNo ? `serial ${x.serialNo}` : null, x.installedOn ? `installed ${date(x.installedOn)}` : null, x.machinePrice !== null ? `machine price ${inr(x.machinePrice)}, one time` : null].filter(Boolean).join(" · ")}</span></b>
+                        <b>{x.name}<span className="dsc">{[x.serialNo ? `serial ${x.serialNo}` : null, x.installedOn ? `installed ${date(x.installedOn)}` : null, x.machinePrice !== null ? `machine price ${inr(x.machinePrice)}, one time` : null].filter(Boolean).join(" · ")}</span></b>
                         <span>{[TYPE[x.type] ?? x.type, x.plant?.name].filter(Boolean).join(" · ")}{x.status !== "active" ? ` · removed ${date(x.removedOn)}` : ""}</span>
                       </div></div></td>
                       <td className="money" style={{ whiteSpace: "nowrap" }}>{x.stationMonthly === null ? "—" : `${inr(x.stationMonthly)} / month`}</td>

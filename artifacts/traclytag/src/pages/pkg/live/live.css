@@ -1,0 +1,6 @@
+/* Packages (live) only: fixes on top of the preview CSS for the real screens. Not generated. */
+/* The preview had a 44px screen switcher above the header; the real screens do not, so the header sticks at 0. */
+.pkg-a.pkg-live .ph{top:0}
+/* Links styled as buttons (Add company, Review, Record payment …) keep the button look. */
+.pkg-a.pkg-live a.btn,.pkg-a.pkg-live a.btn2,.pkg-a.pkg-live a.btn3{text-decoration:none}
+.pkg-a.pkg-live a.btn,.pkg-a.pkg-live a.btn:hover{color:#fff}

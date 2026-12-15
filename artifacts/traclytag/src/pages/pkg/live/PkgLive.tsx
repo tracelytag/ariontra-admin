@@ -8,6 +8,7 @@ import { useGetCurrentUser } from "@workspace/api-client-react";
 import { Info } from "lucide-react";
 import "../admin.css";
 import "../overrides.css";
+import "./live.css";
 import { Sprite } from "../admin-markup";
 import { Toast } from "./ui";
 import { AllCompanies, Requests } from "./screens/companies";
@@ -46,7 +47,7 @@ export default function PkgLive() {
   if (!user) return null;
 
   return (
-    <div className="pkg-a sheet-sc">
+    <div className="pkg-a pkg-live sheet-sc">
       <Sprite />
       <div className="sheet">
         <Switch>
