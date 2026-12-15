@@ -105,6 +105,14 @@ export type BillingResp = {
   payments: { id: number; receivedOn: string; amount: number; mode: string; reference: string | null; note: string | null; by: string | null }[];
   adjustments: { id: number; month: string; amount: number; reason: string; createdAt: string }[];
   billed: number; paid: number; balance: number;
+  current: CurrentMonth;
+};
+/** This month so far (live, worked out on each load; becomes final on the 1st of next month). */
+export type CurrentMonth = {
+  month: string; status: "no_package" | "no_deal" | "not_started" | "ok"; expired: boolean;
+  lines: { label: string; amount: number; detail?: string }[]; subtotal: number; gst: number; total: number;
+  codes: number; presses: number; packSize: number | null; extraCodes: number; packUsedPct: number | null;
+  deal: { id: number; codeMode: string; from: string } | null;
 };
 export type StatementResp = {
   id: number; month: string; status: string; lines: { label: string; amount: number; detail?: string }[];
@@ -125,7 +133,9 @@ export type HistoryItem = { id: number; area: string; action: string; before: un
 export type HistoryResp = Paged<HistoryItem> & { total: number };
 export type BillingOverviewResp = {
   totals: { billed: number; paid: number; due: number };
-  companies: { id: number; name: string; package: PkgRef; state: PkgState; daysLeft: number | null; validTo: string | null; dealSet: boolean; codesStopped: boolean; billed: number; paid: number; balance: number }[];
+  month: string;
+  companies: { id: number; name: string; package: PkgRef; state: PkgState; daysLeft: number | null; validTo: string | null; dealSet: boolean; codesStopped: boolean; billed: number; paid: number; balance: number;
+    thisMonth: { subtotal: number; codes: number; packSize: number | null; packUsedPct: number | null } | null }[];
   amcDueThisMonth: { companyId: number; machineId: number; machine: string; amount: number; due: string; company: string }[];
   endingSoon: { id: number; name: string; validTo: string; daysLeft: number }[];
 };

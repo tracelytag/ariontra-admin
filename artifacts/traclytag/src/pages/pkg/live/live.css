@@ -4,5 +4,7 @@
 /* Links styled as buttons (Add company, Review, Record payment …) keep the button look. */
 .pkg-a.pkg-live a.btn,.pkg-a.pkg-live a.btn2,.pkg-a.pkg-live a.btn3{text-decoration:none}
 .pkg-a.pkg-live a.btn,.pkg-a.pkg-live a.btn:hover{color:#fff}
+/* …except on the dark balance card, where the button is white with navy text (as in the preview). */
+.pkg-a.pkg-live .bal a.btn,.pkg-a.pkg-live .bal a.btn:hover{color:var(--navy)}
 /* Shared pickers inside the packages screens (see PDate / PCombo in ui.tsx): fill the field width. */
 .pkg-a.pkg-live .pkg-pick{display:block;width:100%;background:transparent;padding:0;margin:0}

@@ -15,7 +15,8 @@ import { db } from "@workspace/db";
 import { requireAuth, requireRole } from "../lib/session.js";
 import { Check, todayIST, monthStartIST } from "../lib/pkg-validate.js";
 import { PKG_MODULES } from "../lib/pkg-catalog.js";
-import { approvedMail, rejectedMail, sendPkgMail } from "../lib/pkg-mail.js";
+import { approvedMail, rejectedMail, sendPkgMail, newRequestMail } from "../lib/pkg-mail.js";
+import { emailStatement } from "../lib/pkg-billing-jobs.js";
 import { applyPackage } from "../lib/pkg-enforce.js";
 import { runHourlyCheck } from "../lib/pkg-jobs.js";
 
@@ -58,6 +59,8 @@ const idParam = (v: unknown, what = "id") => {
   if (!Number.isInteger(n) || n <= 0) throw new HttpError(400, `Invalid ${what}`);
   return n;
 };
+/** ₹1,23,456.5 / ₹0.0905 in Indian format for History. */
+const rs = (v: unknown) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 4 })}`;
 const dmy = (d: string | null | undefined) => (d ? String(d).split("-").reverse().join("/") : "—");
 const MOD_NAME = Object.fromEntries(PKG_MODULES.map((m) => [m.key, m.name]));
 const LIMIT_NAME: Record<string, string> = { products: "Products", skus: "SKUs", users: "Users", plants: "Plants" };
@@ -145,7 +148,7 @@ async function insertDeal(tx: Tx, req: Request, companyId: number, from: string,
   return r!.id as number;
 }
 const dealText = (d: ReturnType<typeof dealRates>) =>
-  `software ₹${d.softwareMonthly}/month, ` + (d.codeMode === "pack" ? `pack ${d.packSize} codes = ₹${d.packPrice}/month + ₹${d.extraCodeRate} extra` : `₹${d.perCodeRate} per code`);
+  `software ${rs(d.softwareMonthly)}/month, ` + (d.codeMode === "pack" ? `pack ${Number(d.packSize).toLocaleString("en-IN")} codes = ${rs(d.packPrice)}/month + ${rs(d.extraCodeRate)} extra` : `${rs(d.perCodeRate)} per code`);
 
 // ============================================================================================
 // Requests
@@ -168,9 +171,12 @@ router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
     await tx.execute(sql`insert into pkg_company_packages (company_id, requested_template_id, status) values (${u.companyId}, ${t.id}, 'pending')`);
     await history(tx, req, { companyId: u.companyId, area: "request", action: `${u.username} asked for ${t.name}`, after: { requested: t.name } });
     await applyPackage(tx, u.companyId!, { id: u.id, username: u.username }); // Phase 4: sign-in off until approved
-    return { status: "pending", requested: t.name };
+    const sms = (await tx.execute(sql`select email from users where role = 'super_master' and is_active and email <> ''`)).rows as Row[];
+    return { status: "pending", requested: t.name, company: co.name, superMasters: sms.map((x) => String(x.email)) };
   });
-  res.status(201).json(out);
+  // Phase 5: tell the Super Master (after the save; never undoes it).
+  for (const to of out.superMasters) sendPkgMail(newRequestMail({ companyId: u.companyId!, to, company: out.company, person: u.username, pkg: out.requested }));
+  res.status(201).json({ status: out.status, requested: out.requested });
 }));
 
 /** 2. Approve a request. */
@@ -428,7 +434,7 @@ router.post("/pkg/companies/:id/extras", superMaster, handle(async (req, res) =>
     await requireApproved(tx, companyId);
     const r = await one(tx, sql`insert into pkg_extras (company_id, label, amount, frequency, start_date, note, created_by_user_id)
       values (${companyId}, ${label}, ${amount}, ${frequency}, ${startDate}, ${note}, ${req.user!.id}) returning id`);
-    await history(tx, req, { companyId, area: "billing", action: `${label} added: ₹${amount} ${frequency} from ${dmy(startDate)}`, after: { id: r!.id, label, amount, frequency, startDate } });
+    await history(tx, req, { companyId, area: "billing", action: `${label} added: ${rs(amount)} ${frequency} from ${dmy(startDate)}`, after: { id: r!.id, label, amount, frequency, startDate } });
   });
   res.status(201).json({ saved: true });
 }));
@@ -468,7 +474,7 @@ router.post("/pkg/companies/:id/payments", superMaster, handle(async (req, res) 
     await requireApproved(tx, companyId);
     const r = await one(tx, sql`insert into pkg_payments (company_id, received_on, amount, mode, reference, note, created_by_user_id)
       values (${companyId}, ${receivedOn}, ${amount}, ${mode}, ${reference}, ${note}, ${req.user!.id}) returning id`);
-    await history(tx, req, { companyId, area: "billing", action: `Payment recorded · ₹${amount}`, after: { id: r!.id, receivedOn, amount, mode, reference } });
+    await history(tx, req, { companyId, area: "billing", action: `Payment recorded · ${rs(amount)}`, after: { id: r!.id, receivedOn, amount, mode, reference } });
   });
   res.status(201).json({ saved: true });
 }));
@@ -487,7 +493,7 @@ router.post("/pkg/companies/:id/adjustments", superMaster, handle(async (req, re
     const st = await one(tx, sql`select status from pkg_statements where company_id = ${companyId} and month = ${month}`);
     if (st?.status === "final") throw new HttpError(409, "This month's statement is already final");
     const r = await one(tx, sql`insert into pkg_adjustments (company_id, month, amount, reason, created_by_user_id) values (${companyId}, ${month}, ${amount}, ${reason}, ${req.user!.id}) returning id`);
-    await history(tx, req, { companyId, area: "billing", action: `${amount! < 0 ? "Discount" : "Extra charge"} ₹${Math.abs(amount!)} on ${month.slice(0, 7)}`, after: { id: r!.id, amount, month }, reason });
+    await history(tx, req, { companyId, area: "billing", action: `${amount! < 0 ? "Discount" : "Extra charge"} ${rs(Math.abs(amount!))} on ${month.slice(0, 7)}`, after: { id: r!.id, amount, month }, reason });
   });
   res.status(201).json({ saved: true, month: month.slice(0, 7) });
 }));
@@ -725,6 +731,18 @@ router.put("/pkg/my/billing-visibility", requireAuth, handle(async (req, res) =>
     await history(tx, req, { companyId: u.companyId, area: "billing", action: `Billing ${visible ? "shown to" : "hidden from"} the company's other users` });
   });
   res.json({ visible });
+}));
+
+/** Email a final statement again to the company Admin. */
+router.post("/pkg/companies/:id/statements/:month/email", superMaster, handle(async (req, res) => {
+  const companyId = idParam(req.params.id, "company id");
+  const month = String(req.params.month);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, "Month must look like 2027-01");
+  await company(db, companyId);
+  const to = await emailStatement(companyId, month);
+  if (!to) throw new HttpError(404, "No final statement for this month, or the company has no Admin email");
+  await db.transaction((tx) => history(tx, req, { companyId, area: "billing", action: `Statement ${month} emailed again to ${to}` }));
+  res.json({ emailTo: to });
 }));
 
 /** Run the hourly package check now (Super Master). Same as the hourly run; safe to repeat. */

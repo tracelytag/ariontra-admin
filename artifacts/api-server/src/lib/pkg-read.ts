@@ -61,6 +61,7 @@ async function moneyByCompany(companyId?: number): Promise<Map<number, { billed:
 }
 
 /** Use of each limit, counted from the old tables. products = distinct product names, skus = product rows,
+ *  SKUs = distinct SKU IDs (owner 15/12/2026: the SKU ID is stored, so spaces in names do not matter),
  *  users = ACTIVE users only (owner 15/12/2026: a switched-off user does not use the limit), plants = locations. */
 async function usageByCompany(companyId?: number): Promise<Map<number, { products: number; skus: number; users: number; plants: number }>> {
   const f = (col: string) => (companyId ? sql`where ${sql.raw(col)} = ${companyId}` : sql`where ${sql.raw(col)} is not null`);
@@ -69,7 +70,7 @@ async function usageByCompany(companyId?: number): Promise<Map<number, { product
       coalesce(p.products, 0) as products, coalesce(p.skus, 0) as skus,
       coalesce(u.users, 0) as users, coalesce(l.plants, 0) as plants
     from companies c
-    left join (select company_id, count(distinct lower(trim(name))) as products, count(*) as skus from products ${f("company_id")} group by company_id) p on p.company_id = c.id
+    left join (select company_id, count(distinct lower(trim(name))) as products, count(distinct lower(trim(sku_id))) as skus from products ${f("company_id")} group by company_id) p on p.company_id = c.id
     left join (select company_id, count(*) as users from users ${f("company_id")} and is_active group by company_id) u on u.company_id = c.id
     left join (select company_id, count(*) as plants from locations ${f("company_id")} group by company_id) l on l.company_id = c.id
     ${companyId ? sql`where c.id = ${companyId}` : sql``}`);

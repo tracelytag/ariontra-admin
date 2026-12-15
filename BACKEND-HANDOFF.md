@@ -163,6 +163,20 @@ and `BACKEND-CHANGES-README.md` before anything else.
   expiry/renew, pending/approve, Admin-switched-off user stays off, re-ticked module taken again, Legacy and demo
   untouched, release-all), read 81/81, write 114/114, old flows 107 checks 0 changed, browser flows 25/25,
   two check-now at once → one runs, the hourly check ran by itself after 1 minute, schema same (154 columns).
+- **Phase 5 status: done 15/12/2026** (owner "1 tarikh wali deal, Phase 5 shuru kar"). Owner rules: billed QR codes =
+  Generate codes with a batch, levels unit / L1 / L2 (GS1 and non-GS1); NOT shipper / pallet SSCC labels and NOT the
+  public scan page's `INVALID_` rows; code import is a later, separate feature. A month uses the deal in force on its 1st
+  (a mid-month deal starts next month), except a company's FIRST deal, which counts from its own date. SKUs are counted
+  by SKU ID; products by name. `lib/pkg-billing.ts` `computeStatement()` (pack + extra / per code, software, station
+  software full month from install, machine price once, AMC when due, extras monthly / yearly, adjustments, GST 18%
+  approx; package ended → software, pack and stations stop from the next month). `lib/pkg-billing-jobs.ts` in the hourly
+  check: final statement for every ended month (once, never changed; last 12 caught up) + statement email to the company
+  Admin; ending-soon emails 30 / 7 / 1 day (each once per end date); 80% pack email once a month (Admin + Super Master);
+  new-request email to the Super Master; `POST /pkg/companies/:id/statements/:month/email` (Email again). Read API:
+  `current` (this month live) on company billing and `/pkg/my/billing`, `thisMonth` per company on `/pkg/billing`.
+  Screens: "Month so far" card, overview "QR this month" / "Month so far" + "Pack 80%+" filter, Email again, deal date
+  hint. Tests: billing 32/32 (exact rupee amounts over three months), enforce 42/42, read 81/81, write 115/115, old flows
+  107 checks 0 changed, browser flows 25/25. Not done: statement PDF.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

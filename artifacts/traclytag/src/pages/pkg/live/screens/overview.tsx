@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { usePkg, type BillingOverviewResp, type EmailsResp } from "../api";
-import { date, dateTime, inr, EMAIL_KINDS } from "../fmt";
+import { date, dateTime, inr, num, monthName, EMAIL_KINDS } from "../fmt";
 import { CompaniesHeader, Ini, PackageChip, Pager, RowsState } from "../ui";
 
-const BILL_FILTERS: [string, string][] = [["", "All"], ["due", "Balance due"], ["amc", "AMC due"], ["ending", "Ending soon"], ["nodeal", "No deal"]];
+const BILL_FILTERS: [string, string][] = [["", "All"], ["due", "Balance due"], ["pack", "Pack 80%+"], ["amc", "AMC due"], ["ending", "Ending soon"], ["nodeal", "No deal"]];
 
 export function BillingAll() {
   const { data, isLoading, error } = usePkg<BillingOverviewResp>("/pkg/billing");
@@ -13,7 +13,7 @@ export function BillingAll() {
   const amcBy = new Map<number, BillingOverviewResp["amcDueThisMonth"]>();
   for (const a of data?.amcDueThisMonth ?? []) amcBy.set(a.companyId, [...(amcBy.get(a.companyId) ?? []), a]);
   const rows = (data?.companies ?? []).filter((c) =>
-    f === "due" ? c.balance > 0 : f === "amc" ? amcBy.has(c.id) : f === "ending" ? c.state === "ending" : f === "nodeal" ? !c.dealSet : true);
+    f === "due" ? c.balance > 0 : f === "pack" ? (c.thisMonth?.packUsedPct ?? 0) >= 80 : f === "amc" ? amcBy.has(c.id) : f === "ending" ? c.state === "ending" : f === "nodeal" ? !c.dealSet : true);
 
   return (
     <section className="scr on">
@@ -25,22 +25,23 @@ export function BillingAll() {
         </div>
         <div>
           <div className="tw"><table style={{ minWidth: 1000 }}>
-            <thead><tr><th>Company</th><th>Package</th><th className="money">Billed</th><th className="money">Paid</th><th className="money">Balance due</th><th>Attention</th><th /></tr></thead>
+            <thead><tr><th>Company</th><th>Package</th><th className="money">QR this month</th><th className="money">{data ? `${monthName(data.month).split(" ")[0]} so far` : "This month"}</th><th className="money">Balance due</th><th>Attention</th><th /></tr></thead>
             <tbody>
               {rows.map((c) => {
                 const amc = amcBy.get(c.id);
                 return (
                   <tr key={c.id}>
-                    <td><div className="nm"><Ini name={c.name} /><div><b>{c.name}</b><span>{c.validTo ? `Valid till ${date(c.validTo)}` : ""}</span></div></div></td>
+                    <td style={{ whiteSpace: "nowrap" }}><div className="nm"><Ini name={c.name} /><div><b>{c.name}</b><span>{c.validTo ? `Valid till ${date(c.validTo)}` : ""}</span></div></div></td>
                     <td><PackageChip p={c.package} /></td>
-                    <td className="money">{c.dealSet ? inr(c.billed) : "—"}</td>
-                    <td className="money">{c.dealSet ? inr(c.paid) : "—"}</td>
+                    <td className="money">{c.thisMonth ? <>{num(c.thisMonth.codes)}{c.thisMonth.packUsedPct !== null ? <div className="hlp" style={c.thisMonth.packUsedPct >= 80 ? { color: "var(--wa)" } : undefined}>{c.thisMonth.packUsedPct}% of pack</div> : null}</> : "—"}</td>
+                    <td className="money">{c.thisMonth ? inr(c.thisMonth.subtotal) : "—"}</td>
                     <td className="money">{!c.dealSet ? "—" : c.balance > 0 ? <b style={{ color: "var(--wa)" }}>{inr(c.balance)}</b> : inr(c.balance)}</td>
                     <td>
                       {!c.dealSet ? <span className="chip c-bad">No deal</span>
                         : c.state === "expired" ? <span className="chip c-bad">Expired</span>
                         : c.codesStopped ? <span className="chip c-bad">Codes stopped</span>
                         : c.state === "ending" ? <span className="chip c-wa">Ends {date(c.validTo)}</span>
+                        : (c.thisMonth?.packUsedPct ?? 0) >= 80 ? <span className="chip c-wa">Pack {c.thisMonth!.packUsedPct}%</span>
                         : amc ? <span className="chip c-wa">AMC due {date(amc[0]!.due).slice(0, 5)}</span>
                         : <span className="chip c-ne">—</span>}
                     </td>

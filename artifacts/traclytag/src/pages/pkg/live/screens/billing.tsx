@@ -1,7 +1,7 @@
 /** Packages (live): 6. Billing (+ statement), 7. Record payment, 8. Add adjustment, 9. Change deal. Saving in Phase 3. */
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { usePkg, usePkgSave, type BillingResp, type StatementResp, type Deal, type PackageResp, isoOf, dateOf, todayIso, parseAmount } from "../api";
+import { usePkg, usePkgSave, type BillingResp, type StatementResp, type Deal, type PackageResp, type CurrentMonth, isoOf, dateOf, todayIso, parseAmount, errorText } from "../api";
 import { date, inr, monthName, rate, num, PAY_MODES } from "../fmt";
 import { CompanyHeader, FormHeader, I, PageState, RowsState, SaveError, toast, PDate } from "../ui";
 
@@ -45,10 +45,7 @@ export function Billing({ id, open }: { id: number; open?: string }) {
               {legacy ? (
                 <section className="card"><div className="fs-h"><div className="fs-t"><h3>Legacy company<span className="dsc">No package and no deal yet, so no statement is made. Billing starts when you give it a package and set the deal.</span></h3></div></div></section>
               ) : (
-                <section className="card">
-                  <div className="fs-h"><div className="fs-t"><h3>{monthName(thisMonth)} so far<span className="dsc">The running bill for this month is worked out from Generate codes, the deal and the machines once monthly statements start (billing phase). Nothing is counted yet.</span></h3></div><span className="chip c-ne" style={{ marginLeft: "auto" }}>{data.dealSet ? "Not counted yet" : "Deal not set"}</span></div>
-                  {!data.dealSet ? <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>Set the deal first. Until then the company shows “Deal not set” and no statement is made.</p></div> : null}
-                </section>
+                <MonthSoFar c={data.current} dealSet={data.dealSet} month={thisMonth} />
               )}
               <section className="card">
                 <div className="fs-h"><div className="fs-t"><h3>Statements<span className="dsc">One per calendar month. Unused pack codes do not carry over. The GST invoice is issued separately by Unique Techno Mech.</span></h3></div>{legacy ? null : <Link className="btn2 sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/billing/adjustment`}><I n="plus" />Add adjustment</Link>}</div>
@@ -119,12 +116,13 @@ export function Billing({ id, open }: { id: number; open?: string }) {
 
 function StatementPanel({ id, month }: { id: number; month: string }) {
   const s = usePkg<StatementResp>(`/pkg/companies/${id}/statements/${month}`);
+  const again = usePkgSave("POST", `/pkg/companies/${id}/statements/${month}/email`);
   return (
     <div className="fs-b" style={{ borderTop: "1px solid var(--line2)" }}>
       {!s.data ? <p className="hlp">{s.isLoading ? "Loading…" : "Could not load this statement."}</p> : (
         <>
           <div className="ph-r" style={{ alignItems: "center" }}><h3 style={{ margin: "0 0 4px", fontSize: 14, color: "var(--navy)" }}>{monthName(month)}</h3><span className="hlp">{s.data.emailedAt ? `Emailed ${date(s.data.emailedAt)}` : "Not emailed yet"}</span><span style={{ flex: 1 }} />
-            <button className="btn2 sm" disabled title="Statement emails come with monthly statements (billing phase)."><I n="mail" />Email again</button><button className="btn2 sm" disabled title="PDF comes with the billing phase."><I n="dl" />PDF</button></div>
+            {s.data.status === "final" ? <button className="btn2 sm" disabled={again.isPending} onClick={() => again.mutateAsync({}).then((r: any) => toast(`Statement emailed again to ${r?.emailTo ?? "the company Admin"}.`), (e) => toast(errorText(e)))}><I n="mail" />{again.isPending ? "Sending…" : "Email again"}</button> : null}</div>
           <table className="stl"><tbody>
             {s.data.lines.map((l, i) => <tr key={i}><td>{l.label}{l.detail ? <small>{l.detail}</small> : null}</td><td className="money">{inr(l.amount)}</td></tr>)}
             {s.data.adjustments.map((a) => <tr key={`a${a.id}`}><td>Adjustment<small>{a.reason}</small></td><td className="money">{inr(a.amount)}</td></tr>)}
@@ -228,6 +226,9 @@ function DealForm({ id, d }: { id: number; d: Deal | null }) {
   const [reason, setReason] = useState("");
   const save = usePkgSave("POST", `/pkg/companies/${id}/deals`);
   const effective = from === "next" ? nextFirst : isoOf(pick);
+  // Which month's bill the new rates reach: that month if they start on its 1st (or it is the first deal), else the next.
+  const billFrom = !effective ? null : effective.endsWith("-01") || !d ? effective.slice(0, 7)
+    : (() => { const [y, m] = effective.split("-").map(Number) as [number, number]; return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; })();
   const n = (k: keyof typeof f) => parseAmount(f[k]);
   const filled = n("softwareMonthly") !== null && (mode === "pack" ? n("packSize") !== null && n("packPrice") !== null && n("extraCodeRate") !== null : n("perCodeRate") !== null);
   const ok = filled && !!effective && !!reason.trim();
@@ -261,16 +262,46 @@ function DealForm({ id, d }: { id: number; d: Deal | null }) {
               <div className="ff"><span className="fl">New rates start <i className="rq">*</i></span><div className="seg"><button className={from === "next" ? "on" : undefined} onClick={() => setFrom("next")}>1st of next month</button><button className={from === "date" ? "on" : undefined} onClick={() => setFrom("date")}>Pick a date</button></div></div>
               {from === "next"
                 ? <div className="ff"><span className="fl">Start date</span><div className="in trg" style={{ background: "var(--soft2)" }}><b className="num">{date(nextFirst)}</b><span className="hlp">{monthName(nextMonth).split(" ")[0]} statement</span></div></div>
-                : <div className="ff"><span className="fl">Start date<span className="dsc">Today or later. Statements already made never change.</span></span><PDate value={pick} onChange={setPick} ariaLabel="Start date" isDisabled={(x) => isoOf(x)! < todayIso()} disabledMessage="The start date cannot be in the past" /></div>}
+                : <div className="ff"><span className="fl">Start date<span className="dsc">Today or later. A month is billed with the deal in force on its 1st, so a date after the 1st starts on the next month's statement (a company's first deal starts on its own date).</span></span><PDate value={pick} onChange={setPick} ariaLabel="Start date" isDisabled={(x) => isoOf(x)! < todayIso()} disabledMessage="The start date cannot be in the past" /></div>}
               <div className="ff full"><span className="fl">Reason <i className="rq">*</i></span><div className="in"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Volume deal for 2027-28" /></div></div>
             </div></div>
           </section>
         </div>
         <aside className="rail"><div className="card rc"><h5>What changes<span className="dsc">The company sees the new rates in Settings → Billing. It is written to History.</span></h5>
           <div className="sumr"><span>{monthName(thisMonth)}</span><b>{d ? "Old rates" : "No deal"}</b></div>
-          <div className="sumr"><span>{effective ? `From ${date(effective)}` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New rates</b></div>
+          <div className="sumr"><span>{billFrom ? `${monthName(billFrom)} on` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New rates</b></div>
+          {effective && d && !effective.endsWith("-01") ? <p className="hlp" style={{ marginTop: 8 }}>Starts {date(effective)}; a month is billed with the deal in force on its 1st, so the bill changes from {monthName(billFrom)}.</p> : null}
         </div></aside>
       </div></div>
+    </section>
+  );
+}
+
+/** "This month so far": live bill from Generate codes, the deal on the 1st, machines, extras and adjustments. */
+function MonthSoFar({ c, dealSet, month }: { c: CurrentMonth; dealSet: boolean; month: string }) {
+  const ok = c.status === "ok";
+  const pct = c.packUsedPct;
+  return (
+    <section className="card">
+      <div className="fs-h"><div className="fs-t"><h3>{monthName(month)} so far<span className="dsc">Live. Becomes the final statement on the 1st of next month and is emailed to the company Admin. Codes counted from Generate codes only (unit, L1, L2; not shipper / pallet labels).</span></h3></div>
+        <span className={ok && c.expired ? "chip c-bad" : "chip c-ne"} style={{ marginLeft: "auto" }}>{!dealSet ? "Deal not set" : ok ? (c.expired ? "Expired" : "Running") : c.status === "not_started" ? "Starts later" : "Not billed"}</span></div>
+      {!dealSet ? <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>Set the deal first. Until then the company shows “Deal not set” and no statement is made.</p></div> : !ok ? (
+        <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>{c.status === "not_started" ? "The package starts after this month." : "No deal applies to this month yet (a new deal starts on the 1st after its date)."}</p></div>
+      ) : (
+        <div className="fs-b">
+          <div className="kv">
+            <div className="hl"><small>QR codes made</small><b className="num">{num(c.codes)}</b>
+              <span>{c.packSize ? `of ${num(c.packSize)} pack · ${pct}% used` : `${num(c.presses)} Generate press${c.presses === 1 ? "" : "es"}`}</span>
+              {c.packSize ? <div className={pct! >= 100 ? "bar b" : pct! >= 80 ? "bar w" : "bar"} style={{ marginTop: 8 }}><i style={{ width: `${Math.min(100, pct ?? 0)}%` }} /></div> : null}</div>
+            <div><small>Extra codes</small><b className="num">{num(c.extraCodes)}</b><span>{c.packSize ? "above the pack" : "per-code deal"}</span></div>
+            <div><small>Bill so far, before GST</small><b className="num">{inr(c.subtotal)}</b><span>≈ {inr(c.total)} with GST</span></div>
+          </div>
+          <table className="stl" style={{ marginTop: 16 }}><tbody>
+            {c.lines.map((l, i) => <tr key={i}><td>{l.label}{l.detail ? <small>{l.detail}</small> : null}</td><td className="money">{inr(l.amount)}</td></tr>)}
+            <tr className="gr"><td>Total so far</td><td className="money">{inr(c.subtotal)}</td></tr>
+          </tbody></table>
+        </div>
+      )}
     </section>
   );
 }

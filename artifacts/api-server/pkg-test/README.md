@@ -21,6 +21,9 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   extras, machines, station keys, templates, billing visibility). Safe to run again on the same test database.
 - `pkg-enforce-test.ts` (Phase 4): 42 checks that the old app follows the packages and Legacy companies do not change.
   Run it on a FRESH test database with the API started with `PKG_JOBS=off` (so the hourly check does not run first).
+- `pkg-billing-test.ts` (Phase 5): 32 checks with exact amounts over three months (pack / extra / per code, machine,
+  AMC, extras, discount, first-deal rule, expiry, final statements, ending-soon and 80% emails once, SKU count by ID).
+  Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`. `billing-test-helpers.ts` is used by it.
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
   `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
   `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").

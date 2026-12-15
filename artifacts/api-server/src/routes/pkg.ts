@@ -19,6 +19,7 @@ import {
   billingOverview, listEmails, listTemplates, getTemplate, signupPackages, myPackage, stateOf,
 } from "../lib/pkg-read.js";
 import writeRouter from "./pkg-write.js";
+import { computeStatement, thisMonthIST } from "../lib/pkg-billing.js";
 
 const router: IRouter = Router();
 const superMaster = requireRole("super_master");
@@ -83,7 +84,7 @@ router.get("/pkg/companies/:id/package", superMaster, handle(async (req, res) =>
 
 router.get("/pkg/companies/:id/billing", superMaster, handle(async (req, res) => {
   const id = await companyFromUrl(req, res);
-  if (id) res.json(await getBilling(id));
+  if (id) res.json({ ...(await getBilling(id)), current: await computeStatement(db, id, thisMonthIST()) });
 }));
 
 router.get("/pkg/companies/:id/statements/:month", superMaster, handle(async (req, res) => {
@@ -110,7 +111,14 @@ router.get("/pkg/companies/:id/history", superMaster, handle(async (req, res) =>
 }));
 
 router.get("/pkg/billing", superMaster, handle(async (_req, res) => {
-  res.json(await billingOverview());
+  const o = await billingOverview();
+  const m = thisMonthIST();
+  // This month so far, per company (live, not saved).
+  const companies = await Promise.all(o.companies.map(async (c) => {
+    const s = await computeStatement(db, c.id, m);
+    return { ...c, thisMonth: s.status === "ok" ? { subtotal: s.subtotal, codes: s.codes, packSize: s.packSize, packUsedPct: s.packUsedPct } : null };
+  }));
+  res.json({ ...o, month: m, companies });
 }));
 
 router.get("/pkg/emails", superMaster, handle(async (req, res) => {
@@ -164,6 +172,10 @@ router.get("/pkg/my/billing", requireAuth, handle(async (req, res) => {
     extras: b.extras.filter((e) => e.active).map(({ note: _n, ...e }) => e),
     statements: b.statements, payments: b.payments.map(({ by: _b, note: _n, ...p }) => p),
     billed: b.billed, paid: b.paid, balance: b.balance,
+    current: await (async () => {
+      const s = await computeStatement(db, companyId, thisMonthIST());
+      return s.status === "ok" ? { month: s.month, lines: s.lines, subtotal: s.subtotal, gst: s.gst, total: s.total, codes: s.codes, packSize: s.packSize, extraCodes: s.extraCodes, packUsedPct: s.packUsedPct } : null;
+    })(),
     machines: m.machines.filter((x) => x.status === "active").map((x) => ({
       id: x.id, name: x.name, type: x.type, plant: x.plant, amcAmount: x.amcAmount, amcNextDue: x.amcNextDue, amcDueThisMonth: x.amcDueThisMonth,
     })),

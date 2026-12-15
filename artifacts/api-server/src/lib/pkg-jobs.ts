@@ -9,12 +9,13 @@
 import { pool } from "@workspace/db";
 import { logger } from "./logger.js";
 import { applyAll } from "./pkg-enforce.js";
+import { runBillingTasks } from "./pkg-billing-jobs.js";
 
 const LOCK_KEY = 74_201_526; // any fixed number, the same on every server copy
 const HOUR = 60 * 60 * 1000;
 let started = false;
 
-export async function runHourlyCheck(): Promise<{ ran: boolean; companies?: number; changed?: number }> {
+export async function runHourlyCheck(): Promise<{ ran: boolean; companies?: number; changed?: number; billing?: unknown }> {
   const client = await pool.connect();
   try {
     const got = (await client.query("select pg_try_advisory_lock($1) as ok", [LOCK_KEY])).rows[0]?.ok;
@@ -23,7 +24,10 @@ export async function runHourlyCheck(): Promise<{ ran: boolean; companies?: numb
       const results = await applyAll();
       const changed = results.filter((r) => r.changes.length);
       if (changed.length) logger.info({ changed: changed.map((r) => ({ companyId: r.companyId, changes: r.changes })) }, "pkg: hourly check changed access");
-      return { ran: true, companies: results.length, changed: changed.length };
+      // Phase 5: final statements, ending-soon and 80% pack emails.
+      const billing = await runBillingTasks().catch((err) => { logger.warn({ err }, "pkg: billing check failed"); return null; });
+      if (billing && (billing.statements || billing.endingEmails || billing.packEmails)) logger.info({ billing }, "pkg: hourly billing check");
+      return { ran: true, companies: results.length, changed: changed.length, billing };
     } finally {
       await client.query("select pg_advisory_unlock($1)", [LOCK_KEY]);
     }
