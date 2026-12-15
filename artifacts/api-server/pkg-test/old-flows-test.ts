@@ -83,7 +83,8 @@ async function main() {
   }
   await check("login wrong password", "POST", "/auth/login", undefined, { username: "demo_admin", password: "wrong" });
 
-  // Mobile app / EXE path today: Bearer header without cookie (must keep working, see BACKEND-HANDOFF.md).
+  // Mobile app / EXE path (old): Bearer header without cookie. Phase S (owner approved 15/12/2026) closed it on
+  // purpose (S1), so these 3 checks must now answer 401; see EXPECTED below. The baseline is NOT re-saved.
   for (const url of ["/auth/me", "/products", "/codes"]) {
     const res = await fetch(API + url, { headers: { authorization: "Bearer demo_op" } });
     const text = await res.text();
@@ -128,13 +129,17 @@ async function main() {
   } else {
     const base: Record<string, Result> = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
     const diffs: string[] = [];
+    const expected: string[] = [];
     for (const name of new Set([...Object.keys(base), ...Object.keys(results)])) {
       const a = base[name], b = results[name];
+      // Phase S: the Bearer shortcut is closed on purpose; 401 is the expected answer now.
+      if (name.startsWith("bearer GET ") && b && b.status === 401) { expected.push(name); continue; }
       if (!a || !b || a.status !== b.status || a.shape !== b.shape) {
         diffs.push(`  ${name}\n    before: ${a ? `${a.status} ${a.shape}` : "-"}\n    now:    ${b ? `${b.status} ${b.shape}` : "-"}`);
       }
     }
     console.log(`Old flows: ${Object.keys(base).length} checks, ${diffs.length} changed.`);
+    if (expected.length) console.log(`Changed on purpose by Phase S (Bearer shortcut closed, now 401): ${expected.length}`);
     if (diffs.length) console.log(diffs.join("\n"));
     for (const c of newChecks) console.log(`${c.ok ? "PASS" : "FAIL"} ${c.name} (${c.detail})`);
     if (diffs.length || newChecks.some((c) => !c.ok)) process.exit(1);

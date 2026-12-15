@@ -5,6 +5,10 @@ import { db, usersTable } from "@workspace/db";
 export const loadUser: RequestHandler = async (req, res, next) => {
   let userIdRaw = req.signedCookies?.["connect.sid"];
 
+  // Phase S / S1 (owner approved 15/12/2026): the Bearer fallback below is switched off. It mapped ANY
+  // "Bearer <text>" to a real user (text containing "supermaster" = Super Master) with no password.
+  // The mobile app and EXE are work in progress and do not use it; they will get proper keys later.
+  /*
   // Fallback for API clients sending Bearer Token
   if (!userIdRaw) {
     const authHeader = req.headers.authorization;
@@ -45,6 +49,7 @@ export const loadUser: RequestHandler = async (req, res, next) => {
       }
     }
   }
+  */
 
   const userId = userIdRaw ? parseInt(userIdRaw, 10) : undefined;
   if (!userId || Number.isNaN(userId)) {

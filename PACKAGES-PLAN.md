@@ -10,6 +10,8 @@ Status: **backend / database approval abhi NAHI hai.** Is file ke kisi bhi phase
 
 ### 🔴 Bahut urgent (aaj ki live problem)
 
+> **15/12/2026: S1–S5 (and S7) closed by Phase S on branch `packages-entitlements`** (see BACKEND-HANDOFF.md). Live `main` still has them until this branch is deployed.
+
 | # | Problem | File | Asar |
 |---|---|---|---|
 | S1 | Bearer bypass: cookie na ho to `Authorization: Bearer <kuch bhi>` se login. Token mein `supermaster` likha ho to Super Master ban jaata hai | `api-server/src/middlewares/loadUser.ts` | Koi bhi internet se Super Master ban sakta hai |

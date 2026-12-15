@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { requireAuth, requireRole } from '../lib/session.js';
 import { resetAndSeedDatabase } from '../lib/db-reset.js';
+import { requireDbResetAllowed, safeEnv } from '../lib/security.js';
 import { systemConfigsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 
@@ -197,7 +198,7 @@ router.post("/system-config", requireAuth, requireRole("super_master"), async (r
 // Apply auth and role protection to all routes under /system
 router.use("/system", requireAuth, requireRole("super_master"));
 
-router.post("/system/reset-database", async (req, res): Promise<void> => {
+router.post("/system/reset-database", requireDbResetAllowed, async (req, res): Promise<void> => {
   try {
     const { seedData } = req.body;
     req.log.info("Supermaster database reset requested...");
@@ -210,7 +211,7 @@ router.post("/system/reset-database", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/system/reset-id-sequence", async (req, res): Promise<void> => {
+router.post("/system/reset-id-sequence", requireDbResetAllowed, async (req, res): Promise<void> => {
   try {
     const { sql } = await import("drizzle-orm");
     await db.execute(sql`
@@ -232,7 +233,8 @@ router.post("/system/reset-id-sequence", async (req, res): Promise<void> => {
 router.get("/system/info", async (req, res): Promise<void> => {
   try {
     res.json({
-      env: process.env,
+      // Phase S / S2: secret values (passwords, database URL, session secret, keys) are hidden.
+      env: safeEnv(),
       nodeVersion: process.version,
       platform: process.platform,
       arch: process.arch,

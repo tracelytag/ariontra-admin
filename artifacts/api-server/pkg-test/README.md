@@ -11,7 +11,7 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   sample package / deal / machine / statement / payment / history rows, and `test_starter_op` (Operator).
 - `old-flows-test.ts`: calls the running API as all 5 roles. It checks login, wrong password, no-login 401s,
   every list (companies, users, products, batches, locations, marketed by, codes, scans, all reports, system
-  config), the mobile Bearer path, and the write flow (add product, add batch, generate codes as Admin and as
+  config), the old mobile Bearer path (closed by Phase S: those 3 checks must now be 401), and the write flow (add product, add batch, generate codes as Admin and as
   Operator, public scan, check). It saves or compares the HTTP status + answer shape of each check.
 - `pkg-read-test.ts` (Phase 2a): 81 checks on the read-only `/api/pkg` routes: who may call them (401 / 403 / 200),
   the data, a company sees only its own data, and no secret (station key hash, deal reason, stop reason) leaks.
@@ -26,6 +26,9 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`. `billing-test-helpers.ts` is used by it.
 - `pkg-client-api-test.ts` (client screens backend): 22 checks on contract, blocked old modules, pack banners and the
   client statement detail. Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`.
+- `security-test.ts` (Phase S): 35 checks that S1–S5, S7, CORS and the sign-in limit are closed and normal cookie
+  sign-in / OTP still work. Test database, API without `ALLOW_DB_RESET`; restart the API before running it again
+  (the sign-in limit lives in memory for 15 minutes). Needs the built server (`dist/index.mjs`) for the S4 check.
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
   `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
   `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").

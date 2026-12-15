@@ -520,9 +520,10 @@ export default function Login() {
           setOtpRequired(true);
           setTempUserId(data.userId);
           setUserEmail(data.email);
-          setSimulatedOtp(data.otpCode);
+          setSimulatedOtp(data.otpCode ?? "");
           setTimer(300);
-          toast.info(`OTP sent! (Simulated: ${data.otpCode})`);
+          // Phase S / S7: the server no longer sends the OTP back; show the simulated code only if it does.
+          toast.info(data.otpCode ? `OTP sent! (Simulated: ${data.otpCode})` : "OTP sent to your email.");
           return;
         }
         if (values.location) {

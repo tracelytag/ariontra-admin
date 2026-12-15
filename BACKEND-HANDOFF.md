@@ -140,7 +140,7 @@ and `BACKEND-CHANGES-README.md` before anything else.
   (repeat 114/114), old flows 107 checks 0 changed, browser flows 25/25, all routes without script errors.
   Still open (old code, Phase S): S1 Bearer bypass also reaches the /api/pkg routes ("Bearer supermaster" = full
   packages and billing access); CORS reflects any origin with credentials; no rate limit on sign-in; S7 OTP in the
-  login answer. Do not put this branch on a public server before Phase S.
+  login answer. Do not put this branch on a public server before Phase S. (Closed by Phase S, see below.)
 - **Owner decisions 15/12/2026:** Phase S (security) is done LAST: order now Phase 4 → Phase 5 → client screens →
   Phase S → station / mobile keys. Until Phase S this branch must NOT go on a public server (S1 Bearer bypass reaches
   /api/pkg). Sign-up pending = sign-in off until approved (option a). Approve writes `subscription_plan = enterprise`.
@@ -210,6 +210,23 @@ and `BACKEND-CHANGES-README.md` before anything else.
   (Edit location never blocked); Add / Edit user rights: modules not in the package are greyed out with the reason
   and never sent. Legacy, Master and Super Master unchanged. **Limits are checked in the screens only**: the old
   server routes do not check them (server-side checks are a later, separate step). Browser 17/17.
+- **Phase S (security): done 15/12/2026** (owner "Phase S shuru kar"; owner: admin panel is live on `main` with no
+  clients yet, mobile app and EXE are work in progress). New `lib/security.ts`. Old API answers changed ON PURPOSE
+  (owner-approved exception): S1 Bearer shortcut commented out in `middlewares/loadUser.ts` (any "Bearer x" = 401;
+  sign-in only by cookie; app / EXE get proper keys later); S2 `/system/info` hides secret values ("(hidden on
+  server)": passwords, keys, database URL, session secret; harmless values stay); S3 `reset-database` and
+  `reset-id-sequence` answer 403 unless `ALLOW_DB_RESET=on`; S4 in production the server does not start without a
+  `SESSION_SECRET` of 24+ characters (not the dev default); S5 `/codes/debug/recent` Super Master only; S7 login no
+  longer returns `otpCode` (login page shows "OTP sent to your email."; the OTP is still printed in the server log);
+  CORS only `ALLOWED_ORIGINS` + localhost (requests without Origin unchanged); sign-in limit on `/auth/login` and
+  `/auth/verify-otp`: 10 failed tries per address + account, 100 per address, in 15 minutes, then 429 (in memory).
+  Tests: security 35/35; old flows 107, 0 changed (+3 Bearer checks now 401 on purpose); read 81, write 119,
+  enforce 42, billing 32, client API 22. **The live `main` is NOT fixed by this**: it gets these fixes only when
+  this branch is deployed (owner decides). Until then, on the live server: set a long random `SESSION_SECRET` and
+  block `/api/system/*` and `/api/codes/debug/*` at the server / proxy if possible.
+  **Server settings needed when deploying this branch:** `SESSION_SECRET` (24+ random characters, required in
+  production), `ALLOWED_ORIGINS` (only if the admin panel and the API are on different web addresses, e.g.
+  `https://admin.example.com`), `ALLOW_DB_RESET=on` only on test machines.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**
@@ -227,16 +244,16 @@ and `BACKEND-CHANGES-README.md` before anything else.
 - Limits (products / SKUs / users / plants) can be shown and alerted, but not blocked.
 - A company Admin can re-tick modules for its users in the old Users page; the new system re-applies the package
   on every package change and on a daily check.
-- Security holes S1–S5 (`PACKAGES-PLAN.md`) stay open; they live in old code. Owner decides separately.
+- Security holes S1–S5 and S7: closed by Phase S on this branch (15/12/2026); still open on the live `main`.
 
-## New finding (Phase 0, 15/12/2026) — not fixed, old code
+## New finding (Phase 0, 15/12/2026) — fixed by Phase S on this branch
 - **S7:** `POST /api/auth/login` sends the OTP back in the answer (`otpCode`, "fallback for developer/offline
   testing", `routes/auth.ts`). Anyone with a user's password can skip the email OTP. Owner decides (with Phase S).
 
 ## Open questions for the owner (ask before the phase that needs them)
 1. Sign-up "pending": (a) new sign-ups' users set inactive until Approve (recommended, matches the agreed flow),
    or (b) login stays open and the company only shows in Requests.
-2. Is the app live on the internet now (makes S1–S5 urgent)?
+2. ~~Is the app live on the internet now?~~ Answered 15/12/2026: the admin panel is live (no clients yet); app and EXE are work in progress.
 3. Is `subscription_plan = 'enterprise'` for every approved package OK (recommended)?
 
 ## Where the screens are

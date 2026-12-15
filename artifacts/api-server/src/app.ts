@@ -5,6 +5,10 @@ import cookieParser from "cookie-parser";
 import router from './routes/index.js';
 import { logger } from './lib/logger.js';
 import { loadUser } from './middlewares/loadUser.js';
+import { assertSessionSecret, corsOrigin } from './lib/security.js';
+
+// Phase S / S4: in production the server will not start without a real SESSION_SECRET.
+assertSessionSecret();
 import path from "path";
 import fs from "fs";
 
@@ -33,7 +37,9 @@ app.use(
 );
 app.use(
   cors({
-    origin: true,
+    // Phase S: was `origin: true` (any website could call the API with the user's cookies).
+    // Now only ALLOWED_ORIGINS and localhost; same-origin requests are unchanged.
+    origin: corsOrigin,
     credentials: true,
   }),
 );

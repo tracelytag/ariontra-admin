@@ -5,6 +5,7 @@ import { db, usersTable, companiesTable, passkeysTable, deviceCodesTable, system
 import { LoginBody, LoginResponse, RegisterBody } from "@workspace/api-zod";
 import crypto from "crypto";
 import { sendOtpEmail, sendPasswordResetEmail } from '../lib/mail.js';
+import { signInLimit } from '../lib/security.js';
 
 const router: IRouter = Router();
 
@@ -109,7 +110,7 @@ router.post("/auth/register", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/auth/login", async (req, res): Promise<void> => {
+router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void> => {
   const parsed = LoginBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -199,7 +200,8 @@ router.post("/auth/login", async (req, res): Promise<void> => {
       otpRequired: true,
       userId: user.id,
       email: user.email,
-      otpCode, // Fallback for developer/offline testing
+      // Phase S / S7: the OTP is no longer sent back here (it is emailed, and printed in the server log).
+      // otpCode, // Fallback for developer/offline testing
     });
     return;
   }
@@ -230,7 +232,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/auth/verify-otp", async (req, res): Promise<void> => {
+router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<void> => {
   const { otp } = req.body;
   const tempOtpPayload = req.signedCookies?.["temp_otp"];
 

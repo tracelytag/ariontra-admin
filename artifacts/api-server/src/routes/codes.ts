@@ -12,13 +12,14 @@ import {
   counterTable,
 } from "@workspace/db";
 import { GenerateCodesBody, MapCodeBody } from "@workspace/api-zod";
-import { requireAuth, requireModule } from '../lib/session.js';
+import { requireAuth, requireModule, requireRole } from '../lib/session.js';
 import { generateUnitCode, generateSsccCode, parseGs1Code, isValidGtin } from '../lib/gs1.js';
 
 const router: IRouter = Router();
 
 // Debug endpoint - shows recent codes in database
-router.get("/codes/debug/recent", async (_req, res): Promise<void> => {
+// Phase S / S5: was open without sign-in; now Super Master only.
+router.get("/codes/debug/recent", requireAuth, requireRole("super_master"), async (_req, res): Promise<void> => {
   try {
     const codes = await db
       .select({
