@@ -1,10 +1,10 @@
-/** Packages (live): 3. Review request (2 steps), 4. Reject request. Approve / Reject are saved in Phase 3. */
+/** Packages (live): 3. Review request (2 steps) with Approve, 4. Reject request. Phase 3b: saves to /api/pkg. */
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
-import { usePkg, type RequestsResp, type TemplatesResp, type CompanyResp } from "../api";
+import { Link, useLocation } from "wouter";
+import { usePkg, usePkgSave, type RequestsResp, type TemplatesResp, type CompanyResp, isoOf, dateOf, todayIso, endOf, parseAmount } from "../api";
 import { date, dateTime, initials, waited } from "../fmt";
 import { useDraft, PackageCards, LimitsEditor, ModulesEditor, ChangeList, onCount, type Draft } from "../editor";
-import { I, LaterNote, PageState, SAVE_LATER } from "../ui";
+import { I, PageState, SaveError, toast, PDate } from "../ui";
 
 function useRequest(id: number) {
   const r = usePkg<RequestsResp>("/pkg/requests");
@@ -30,21 +30,68 @@ export function ReviewRequest({ id }: { id: number }) {
   const { req, company, templates, loading, error, ready } = useRequest(id);
   if (!ready) return <section className="scr on"><PageState loading={loading} error={error} /></section>;
   if (!req || req.status !== "pending") return <section className="scr on"><NotWaiting name={company?.name} /></section>;
-  return <ReviewForm req={req} company={company!} templates={templates} />;
+  return <ReviewForm req={req} company={company!} templates={templates.filter((t) => t.isActive)} />;
+}
+
+const LENGTHS: [string, number][] = [["1 month", 1], ["3 months", 3], ["6 months", 6], ["1 year", 12]];
+
+/** Validity: start date + length (or a custom end date). Shared with "Give a package". */
+export function useValidity() {
+  const [start, setStart] = useState<Date | null>(dateOf(todayIso()));
+  const [months, setMonths] = useState<number | "custom">(12);
+  const [customEnd, setCustomEnd] = useState<Date | null>(null);
+  const from = isoOf(start);
+  const to = months === "custom" ? isoOf(customEnd) : from ? endOf(from, months) : null;
+  const ok = !!from && !!to && to >= from;
+  return { start, setStart, months, setMonths, customEnd, setCustomEnd, from, to, ok };
+}
+export type Validity = ReturnType<typeof useValidity>;
+
+export function ValidityFields({ v }: { v: Validity }) {
+  return (
+    <div className="grid2">
+      <div className="ff"><span className="fl">Start date <i className="rq">*</i></span><PDate value={v.start} onChange={v.setStart} ariaLabel="Start date" /></div>
+      <div className="ff full"><span className="fl">Length</span><div className="seg">
+        {LENGTHS.map(([l, m]) => <button key={l} className={v.months === m ? "on" : undefined} onClick={() => v.setMonths(m)}>{l}</button>)}
+        <button className={v.months === "custom" ? "on" : undefined} onClick={() => v.setMonths("custom")}>Custom</button>
+      </div></div>
+      {v.months === "custom"
+        ? <div className="ff"><span className="fl">End date <i className="rq">*</i></span><PDate value={v.customEnd} onChange={v.setCustomEnd} ariaLabel="End date" isDisabled={(d) => !!v.start && d < v.start} disabledMessage="The end date cannot be before the start date" /></div>
+        : <div className="ff"><span className="fl">End date</span><div className="in trg" style={{ background: "var(--soft2)" }}><b className="num">{date(v.to)}</b><span className="hlp">{v.from && v.to ? `${Math.round((Date.parse(v.to) - Date.parse(v.from)) / 86400000) + 1} days` : ""}</span></div></div>}
+    </div>
+  );
 }
 
 function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<typeof useRequest>["req"]>; company: CompanyResp; templates: TemplatesResp["templates"] }) {
+  const [, go] = useLocation();
   const asked = req.requested?.templateId ?? templates.find((t) => t.mostChosen)?.id ?? templates[0]?.id ?? null;
   const initial: Draft = useMemo(() => {
     const t = templates.find((x) => x.id === asked);
     return { templateId: asked, modules: t ? [...t.modules] : [], limits: { products: t?.limits.products ?? null, skus: t?.limits.skus ?? null, users: t?.limits.users ?? null, plants: t?.limits.plants ?? null } };
   }, [asked, templates]);
   const dr = useDraft(initial, templates);
+  const v = useValidity();
   const [step, setStep] = useState<1 | 2>(1);
   const [why, setWhy] = useState("");
-  const [length, setLength] = useState("1 year");
   const [codeMode, setCodeMode] = useState<"pack" | "per_code">("pack");
+  const [deal, setDeal] = useState({ softwareMonthly: "", packSize: "", packPrice: "", extraCodeRate: "", perCodeRate: "" });
+  const setD = (k: keyof typeof deal) => (e: React.ChangeEvent<HTMLInputElement>) => setDeal({ ...deal, [k]: e.target.value });
+  const save = usePkgSave("POST", `/pkg/requests/${req.companyId}/approve`);
   const person = req.signupBy;
+  const dealGiven = Object.values(deal).some((x) => x.trim());
+  const needWhy = dr.changes.length > 0;
+  const canApprove = v.ok && (!needWhy || !!why.trim()) && !save.isPending;
+
+  const approve = () => {
+    const n = (s: string) => parseAmount(s);
+    save.mutateAsync({
+      templateId: dr.d.templateId, modules: dr.d.modules, limits: dr.d.limits, validFrom: v.from, validTo: v.to,
+      ...(needWhy ? { reason: why.trim() } : {}),
+      ...(dealGiven ? { deal: codeMode === "pack"
+        ? { softwareMonthly: n(deal.softwareMonthly), codeMode, packSize: n(deal.packSize), packPrice: n(deal.packPrice), extraCodeRate: n(deal.extraCodeRate) }
+        : { softwareMonthly: n(deal.softwareMonthly), codeMode, perCodeRate: n(deal.perCodeRate) } } : {}),
+    }).then((r: any) => { toast(r?.emailTo ? `${req.name} approved. Email sent to ${r.emailTo}.` : `${req.name} approved.`); go(`/pkg/company/${req.companyId}/package`); }, () => {});
+  };
 
   return (
     <section className="scr on">
@@ -62,7 +109,6 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
       <div className="body pad">
         <div className="flay">
           <div className="fcol">
-            <LaterNote />
             <div className="stepbar" role="tablist" aria-label="Steps">
               <button className={step === 1 ? "sb-st on" : "sb-st"} onClick={() => setStep(1)}><b>1</b>Package and access</button><span className="ln" />
               <button className={step === 2 ? "sb-st on" : "sb-st"} onClick={() => setStep(2)}><b>2</b>Validity and deal</button>
@@ -98,42 +144,43 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
               <>
                 <section className="card">
                   <div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Validity<span className="dsc">After the end date: sign-in and data stay, new codes stop.</span></h3></div></div>
-                  <div className="fs-b"><div className="grid2">
-                    <div className="ff"><span className="fl">Start date <i className="rq">*</i></span><div className="in trg"><input className="num" placeholder="DD/MM/YYYY" aria-label="Start date" /><I n="cal" style={{ color: "var(--muted)" }} /></div></div>
-                    <div className="ff full"><span className="fl">Length</span><div className="seg">{["1 month", "3 months", "6 months", "1 year", "Custom"].map((x) => <button key={x} className={length === x ? "on" : undefined} onClick={() => setLength(x)}>{x}</button>)}</div></div>
-                  </div></div>
+                  <div className="fs-b"><ValidityFields v={v} /></div>
                 </section>
                 <section className="card">
                   <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Billing deal <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional now</span><span className="dsc">The price you agreed. You can also fill it after approval in the Billing tab. Machines, station software and AMC are added on the Machines tab.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
-                    <div className="ff"><span className="fl">Software, per month</span><div className="in"><span className="hlp">₹</span><input placeholder="As agreed with this company" /></div></div>
+                    <div className="ff"><span className="fl">Software, per month</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
                     <div className="ff"><span className="fl">QR codes</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
                     {codeMode === "pack" ? (
                       <>
-                        <div className="ff"><span className="fl">Pack size (codes per month)</span><div className="in"><input placeholder="e.g. 50,000" /></div></div>
-                        <div className="ff"><span className="fl">Pack price, per month</span><div className="in"><span className="hlp">₹</span><input placeholder="As agreed" /></div></div>
-                        <div className="ff"><span className="fl">Extra code rate</span><div className="in"><span className="hlp">₹</span><input placeholder="Per code above the pack" /></div></div>
+                        <div className="ff"><span className="fl">Pack size (codes per month)</span><div className="in"><input inputMode="numeric" value={deal.packSize} onChange={setD("packSize")} placeholder="e.g. 50,000" /></div></div>
+                        <div className="ff"><span className="fl">Pack price, per month</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.packPrice} onChange={setD("packPrice")} placeholder="As agreed" /></div></div>
+                        <div className="ff"><span className="fl">Extra code rate</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.extraCodeRate} onChange={setD("extraCodeRate")} placeholder="Per code above the pack" /></div></div>
                       </>
                     ) : (
-                      <div className="ff"><span className="fl">Rate per code</span><div className="in"><span className="hlp">₹</span><input placeholder="As agreed" /></div></div>
+                      <div className="ff"><span className="fl">Rate per code</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.perCodeRate} onChange={setD("perCodeRate")} placeholder="As agreed" /></div></div>
                     )}
-                  </div></div>
+                  </div>
+                  {dealGiven ? <p className="hlp" style={{ margin: "10px 0 0" }}>The deal starts on the start date. Fill all its fields, or leave all empty to set it later.</p> : null}
+                  </div>
                 </section>
+                <SaveError error={save.error} />
                 <div className="step-nav"><button className="btn2" onClick={() => setStep(1)}><I n="back" />Back to package and access</button></div>
               </>
             )}
           </div>
           <aside className="rail">
             <div className="card rc">
-              <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email and can sign in. Until the deal is set the company shows "Deal not set" and no statement is made.</span></h5>
+              <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email. Until the deal is set the company shows "Deal not set" and no statement is made.</span></h5>
               <div className="sumr"><span>Package</span><b>{dr.base?.name ?? "—"}</b></div>
-              <div className="sumr"><span>Valid</span><b className="num">{length}</b></div>
-              <div className="sumr"><span>Billing deal</span><b style={{ color: "var(--wa)" }}>Not set</b></div>
+              <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div>
+              <div className="sumr"><span>Billing deal</span><b style={dealGiven ? undefined : { color: "var(--wa)" }}>{dealGiven ? "Set" : "Not set"}</b></div>
               <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span><ChangeList changes={dr.changes} /></div>
-              {dr.changes.length ? <div className="ff" style={{ marginTop: 14 }}><span className="fl">Why the changes? <i className="rq">*</i></span><div className="in ta"><textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. 3 shifts, no warranty for Ayurveda" /></div></div> : null}
+              {needWhy ? <div className="ff" style={{ marginTop: 14 }}><span className="fl">Why the changes? <i className="rq">*</i></span><div className="in ta"><textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. 3 shifts, no warranty for Ayurveda" /></div></div> : null}
               {step === 1
                 ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => setStep(2)}>Next: validity and deal<I n="chev" /></button>
-                : <button className="btn wide" style={{ marginTop: 14 }} disabled title={SAVE_LATER}><I n="chk" />Approve company</button>}
+                : <button className="btn wide" style={{ marginTop: 14 }} disabled={!canApprove} onClick={approve}><I n="chk" />{save.isPending ? "Approving…" : "Approve company"}</button>}
+              {step === 2 && needWhy && !why.trim() ? <p className="hlp" style={{ marginTop: 8 }}>Write why the package differs from {dr.base?.name} to approve.</p> : null}
             </div>
             <div className="card rc"><h5>Not this company?<span className="dsc">Rejecting asks for a reason; {person?.username ?? "the person"} gets it by email.</span></h5><Link className="btn3 wide" href={`/pkg/requests/${req.companyId}/reject`}><I n="x" />Reject request</Link></div>
           </aside>
@@ -150,20 +197,24 @@ function Fact({ k, v, mono }: { k: string; v: string | null | undefined; mono?: 
 export function RejectRequest({ id }: { id: number }) {
   const { req, company, loading, error, ready } = useRequest(id);
   const [reason, setReason] = useState("");
+  const [, go] = useLocation();
+  const save = usePkgSave("POST", `/pkg/requests/${id}/reject`);
   if (!ready) return <section className="scr on"><PageState loading={loading} error={error} /></section>;
   if (!req || req.status !== "pending") return <section className="scr on"><NotWaiting name={company?.name} /></section>;
   const who = req.signupBy?.username ?? "The person who signed up";
+  const reject = () => save.mutateAsync({ reason: reason.trim() })
+    .then((r: any) => { toast(r?.emailTo ? `Request rejected. Email sent to ${r.emailTo}.` : "Request rejected."); go("/pkg/requests"); }, () => {});
   return (
     <section className="scr on">
       <header className="ph pad">
         <nav className="bc" aria-label="Breadcrumb"><span>Master data</span><I n="chev" s={false} /><Link href="/pkg/requests">Requests</Link><I n="chev" s={false} /><Link href={`/pkg/requests/${id}`}>{req.name}</Link><I n="chev" s={false} /><span>Reject request</span></nav>
         <div className="ph-r"><div><h1>Reject request<span className="dsc">{req.name} will not be able to sign in. {who} gets your reason by email.</span></h1></div>
-          <div className="ph-a"><span className="rqn" style={{ fontSize: 12.5, color: "var(--muted)" }}><i className="rq">*</i> Required</span><Link className="btn2" href={`/pkg/requests/${id}`}>Cancel</Link><button className="btn3" disabled title={SAVE_LATER}><I n="x" />Reject request</button></div></div>
+          <div className="ph-a"><span className="rqn" style={{ fontSize: 12.5, color: "var(--muted)" }}><i className="rq">*</i> Required</span><Link className="btn2" href={`/pkg/requests/${id}`}>Cancel</Link><button className="btn3" disabled={!reason.trim() || save.isPending} onClick={reject}><I n="x" />{save.isPending ? "Rejecting…" : "Reject request"}</button></div></div>
       </header>
       <div className="body pad">
         <div className="flay">
           <div className="fcol">
-            <LaterNote />
+            <SaveError error={save.error} />
             <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Reason<span className="dsc">Shown in the email exactly as you write it. Keep it polite and short.</span></h3></div></div>
               <div className="fs-b"><div className="ff"><span className="fl">Why are you rejecting? <i className="rq">*</i><span className="dsc">The Reject button turns on once a reason is written.</span></span><div className="in ta"><textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. We could not confirm the GSTIN. Please sign up again with the correct GSTIN." /></div></div></div>
             </section>
@@ -175,7 +226,7 @@ export function RejectRequest({ id }: { id: number }) {
           <aside className="rail"><div className="card rc"><h5>What happens<span className="dsc">No package, no codes and no bill for this company.</span></h5><ul className="chk">
             <li><span className="b n"><I n="x" s={false} /></span>Sign-in stays blocked</li>
             <li><span className="b y"><I n="mail" s={false} /></span>Email with your reason</li>
-            <li><span className="b y"><I n="clock" s={false} /></span>Stays in Requests as Rejected for 30 days</li></ul>
+            <li><span className="b y"><I n="clock" s={false} /></span>Stays in Requests as Rejected</li></ul>
             <p className="hlp" style={{ marginTop: 10 }}>Sent {dateTime(req.requestedAt)}</p>
           </div></aside>
         </div>

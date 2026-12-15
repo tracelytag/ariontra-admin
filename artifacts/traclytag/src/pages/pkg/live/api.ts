@@ -2,7 +2,7 @@
  * Packages (live): reads the new /api/pkg routes (Phase 2a, read only).
  * Uses the same customFetch as the generated client (same cookies / auth), without touching the generated client.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 
 export function usePkg<T>(path: string | null) {
@@ -14,6 +14,40 @@ export function usePkg<T>(path: string | null) {
     retry: (count, err: any) => count < 1 && !(err?.status >= 400 && err?.status < 500),
   });
 }
+
+/**
+ * Phase 3b: save to /api/pkg. On success every /pkg screen reloads its data, so lists, headers and history agree.
+ * `errorText(e)` gives the server's plain message ("Reason is required", "Someone else saved this…").
+ */
+export function usePkgSave<TBody = unknown, TResp = any>(method: "POST" | "PUT", path: string) {
+  const qc = useQueryClient();
+  return useMutation<TResp, unknown, TBody>({
+    mutationFn: (body) => customFetch<TResp>(`/api${path}`, { method, body: JSON.stringify(body ?? {}), headers: { "content-type": "application/json" } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["pkg"] }),
+  });
+}
+export function errorText(e: unknown): string {
+  const any = e as { status?: number; data?: { error?: string } } | null;
+  if (any?.data?.error) return any.data.error;
+  if (any?.status === 403) return "You are not allowed to do this.";
+  return "Could not save. Please check your connection and try again.";
+}
+
+/** Date <-> "YYYY-MM-DD" (calendar dates, no time zone shift). */
+export const isoOf = (d: Date | null | undefined) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : null);
+export const dateOf = (iso: string | null | undefined) => { if (!iso) return null; const [y, m, d] = iso.split("-").map(Number); return new Date(y!, m! - 1, d!); };
+export const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+/** End date of a length that starts on `from` (inclusive): 1 year from 01/03/2027 = 29/02/2028. */
+export function endOf(from: string, months: number): string {
+  const [y, m, d] = from.split("-").map(Number) as [number, number, number];
+  const t = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, last));
+  t.setUTCDate(t.getUTCDate() - 1);
+  return t.toISOString().slice(0, 10);
+}
+/** "1,23,456.50" -> 123456.5; "" -> null. */
+export const parseAmount = (s: string): number | null => { const t = s.replace(/[,\s₹]/g, ""); return t === "" ? null : Number(t); };
 
 // ---- Response types (match artifacts/api-server/src/lib/pkg-read.ts) ----
 
@@ -45,6 +79,7 @@ export type CompanyResp = CompanyRow & {
     iecCode: string | null; companyPrefix: string | null; companyUrl: string | null; createdAt: string;
   };
   admin: Person;
+  contract: { gs1Consulting: string | null; dataRetentionYears: number | null; hosting: string | null; updatedAt: string } | null;
 };
 export type LimitKey = "products" | "skus" | "users" | "plants";
 export type LimitUse = { limit: number | null; used: number; templateLimit: number | null; full: boolean };
@@ -52,7 +87,7 @@ export type ModuleRow = { key: string; code: string; name: string; group: string
 export type PackageResp =
   | { legacy: true; state: "legacy"; used: Record<LimitKey, number> }
   | {
-      legacy: false; state: PkgState; daysLeft: number | null; status: string;
+      legacy: false; state: PkgState; daysLeft: number | null; status: string; updatedAt: string;
       package: NonNullable<PkgRef>; requested: { templateId: number; name: string } | null;
       validFrom: string | null; validTo: string | null; codesStopped: boolean; codesStoppedReason: string | null;
       rejectReason: string | null; billingVisibleToUsers: boolean;

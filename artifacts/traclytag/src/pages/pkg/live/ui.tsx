@@ -3,6 +3,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
+import { DateField, ComboBox } from "@/components/ari/pickers";
 import { usePkg, type CompaniesResp, type CompanyResp, type PkgRef, type PkgState } from "./api";
 import { date, initials, inr, num } from "./fmt";
 
@@ -201,8 +202,9 @@ export function LaterNote() {
 }
 
 /** Header for a form page: breadcrumb, title + description, Cancel and the (Phase 3) save button. */
-export function FormHeader({ id, section, sectionHref, title, dsc, saveLabel }: {
+export function FormHeader({ id, section, sectionHref, title, dsc, saveLabel, onSave, canSave = true, busy }: {
   id: number; section: string; sectionHref: string; title: string; dsc: ReactNode; saveLabel: string;
+  onSave?: () => void; canSave?: boolean; busy?: boolean;
 }) {
   const { data: c } = useCompany(id);
   return (
@@ -217,9 +219,85 @@ export function FormHeader({ id, section, sectionHref, title, dsc, saveLabel }: 
         <div className="ph-a">
           <span className="rqn" style={{ fontSize: 12.5, color: "var(--muted)" }}><i className="rq">*</i> Required</span>
           <Link className="btn2" href={sectionHref}>Cancel</Link>
-          <button className="btn" disabled title={SAVE_LATER}><I n="chk" />{saveLabel}</button>
+          <button className="btn" disabled={!onSave || !canSave || busy} title={onSave ? undefined : SAVE_LATER} onClick={onSave}><I n="chk" />{busy ? "Saving…" : saveLabel}</button>
         </div>
       </div>
     </header>
   );
+}
+
+/**
+ * Small confirm popup (allowed: confirms only). Optional reason field; the OK button waits for it when required.
+ * `onOk` returns a promise; the popup shows the server's message if it fails.
+ */
+export function Confirm({ title, text, okLabel, okIcon = "chk", danger, reason, reasonPlaceholder, onOk, onClose }: {
+  title: string; text: ReactNode; okLabel: string; okIcon?: string; danger?: boolean;
+  reason?: "required" | "optional"; reasonPlaceholder?: string;
+  onOk: (reason: string) => Promise<unknown>; onClose: () => void;
+}) {
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onClose(); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [busy, onClose]);
+  const go = async () => {
+    setBusy(true); setErr(null);
+    try { await onOk(why.trim()); onClose(); } catch (e) { setErr(errorTextOf(e)); setBusy(false); }
+  };
+  return (
+    <div className="mdl-bg" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className="mdl" role="dialog" aria-modal="true" aria-label={title}>
+        <h3>{title}</h3><p>{text}</p>
+        {reason ? (
+          <div className="ff"><span className="fl">Reason {reason === "required" ? <i className="rq">*</i> : <span className="opt">Optional</span>}</span>
+            <div className="in"><input autoFocus value={why} onChange={(e) => setWhy(e.target.value)} placeholder={reasonPlaceholder ?? "e.g. Payment overdue since January"} /></div></div>
+        ) : null}
+        {err ? <p style={{ color: "var(--bad)", margin: "10px 0 0", fontSize: 13 }}>{err}</p> : null}
+        <div className="acts">
+          <button className="btn2" disabled={busy} onClick={onClose}>Cancel</button>
+          <button className={danger ? "btn3" : "btn"} disabled={busy || (reason === "required" && !why.trim())} onClick={go}><I n={okIcon} />{busy ? "Saving…" : okLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Read-only popup that shows a new station key once, with Copy. */
+export function KeyShown({ title, keyText, onClose }: { title: string; keyText: string; onClose: () => void }) {
+  return (
+    <div className="mdl-bg">
+      <div className="mdl" role="dialog" aria-modal="true" aria-label={title}>
+        <h3>{title}</h3><p>Copy it into the station software now. It is not shown again. The old key of this machine has stopped working.</p>
+        <div className="keybox" style={{ userSelect: "all", wordBreak: "break-all" }}>{keyText}</div>
+        <div className="acts">
+          <button className="btn2" onClick={() => { void navigator.clipboard?.writeText(keyText).then(() => toast("Key copied."), () => toast("Could not copy. Select the key and copy it.")); }}><I n="key" />Copy key</button>
+          <button className="btn" onClick={onClose}>Done</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Red line under a form for a save error from the server. */
+export function SaveError({ error }: { error: unknown }) {
+  if (!error) return null;
+  return <div className="note n-wa" role="alert"><I n="warn" /><span>{errorTextOf(error)}</span></div>;
+}
+function errorTextOf(e: unknown) {
+  const any = e as { status?: number; data?: { error?: string } } | null;
+  return any?.data?.error || (any?.status === 403 ? "You are not allowed to do this." : "Could not save. Please check your connection and try again.");
+}
+
+/**
+ * The shared pickers (components/ari/pickers.tsx) are styled under `.ari-pg` (ari-v2.css). These wrappers put them
+ * inside that scope so the calendar and the dropdown look the same as on every other page. Pickers are not changed.
+ */
+export function PDate(props: React.ComponentProps<typeof DateField>) {
+  return <div className="ari-pg pkg-pick"><DateField {...props} /></div>;
+}
+export function PCombo(props: React.ComponentProps<typeof ComboBox>) {
+  return <div className="ari-pg pkg-pick"><ComboBox {...props} /></div>;
 }

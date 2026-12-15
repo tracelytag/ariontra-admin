@@ -1,9 +1,11 @@
 /** Packages (live): 10. Machines & devices, 11. Add machine, 12. Edit machine + station key. Saving in Phase 3. */
 import { useState } from "react";
-import { usePkg, type MachinesResp, type PackageResp } from "../api";
+import { usePkg, usePkgSave, type MachinesResp, type PackageResp, isoOf, dateOf, todayIso, parseAmount } from "../api";
 import { date, dateTime, inr, num } from "../fmt";
-import { CompanyHeader, FormHeader, I, LaterNote, PageState, RowsState, SAVE_LATER } from "../ui";
-import { Link } from "wouter";
+import { CompanyHeader, Confirm, FormHeader, I, KeyShown, PageState, RowsState, SaveError, toast, PDate, PCombo } from "../ui";
+import { Link, useLocation } from "wouter";
+
+type Machine = MachinesResp["machines"][number];
 
 const TYPE: Record<string, string> = { print: "Print station", aggregation: "Aggregation station" };
 const val = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
@@ -78,66 +80,113 @@ export function Machines({ id }: { id: number }) {
   );
 }
 
-/** Add machine (no machineId) or Edit machine. */
+/** Add machine (no machineId) or Edit machine (+ station key, remove). */
 export function MachineForm({ id, machineId }: { id: number; machineId?: number }) {
   const m = usePkg<MachinesResp>(machineId ? `/pkg/companies/${id}/machines` : null);
-  const x = machineId ? m.data?.machines.find((y) => y.id === machineId) : undefined;
-  const [type, setType] = useState<"print" | "aggregation">("print");
-  const [amc, setAmc] = useState<boolean | null>(null);
-  const amcOn = amc ?? (x ? x.amcAmount !== null : true);
   const back = `/pkg/company/${id}/machines`;
   const edit = !!machineId;
-
+  const x = machineId ? m.data?.machines.find((y) => y.id === machineId) : undefined;
   if (edit && !m.data) return <section className="scr on"><FormHeader id={id} section="Machines & devices" sectionHref={back} title="Edit machine" dsc="" saveLabel="Save machine" /><PageState loading={m.isLoading} error={m.error} /></section>;
   if (edit && !x) return <section className="scr on"><FormHeader id={id} section="Machines & devices" sectionHref={back} title="Edit machine" dsc="" saveLabel="Save machine" /><PageState error={{ status: 404, data: { error: "This machine was not found for this company." } }} /></section>;
+  return <MachineFields key={x?.id ?? 0} id={id} x={x} />;
+}
+
+type Loc = { id: number; name: string; city: string | null; type: string | null };
+
+function MachineFields({ id, x }: { id: number; x?: Machine }) {
+  const edit = !!x;
+  const back = `/pkg/company/${id}/machines`;
+  const [, go] = useLocation();
+  const locs = usePkg<Loc[]>(`/pkg/companies/${id}/locations`);
+  const s = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
+  const [name, setName] = useState(x?.name ?? "");
+  const [type, setType] = useState<"print" | "aggregation">(x?.type ?? "print");
+  const [plant, setPlant] = useState(x?.plant ? String(x.plant.id) : "");
+  const [serial, setSerial] = useState(x?.serialNo ?? "");
+  const [installed, setInstalled] = useState<Date | null>(x ? dateOf(x.installedOn) : dateOf(todayIso()));
+  const [price, setPrice] = useState("");
+  const [station, setStation] = useState(s(x?.stationMonthly));
+  const [amc, setAmc] = useState(x ? x.amcAmount !== null : true);
+  const [amcAmount, setAmcAmount] = useState(s(x?.amcAmount));
+  const [amcDue, setAmcDue] = useState<Date | null>(x?.amcNextDue ? dateOf(x.amcNextDue) : null);
+  const [ask, setAsk] = useState<null | "key" | "revoke" | "remove">(null);
+  const [shownKey, setShownKey] = useState<string | null>(null);
+  const save = usePkgSave(edit ? "PUT" : "POST", edit ? `/pkg/companies/${id}/machines/${x!.id}` : `/pkg/companies/${id}/machines`);
+  const keySave = usePkgSave("POST", edit ? `/pkg/companies/${id}/machines/${x!.id}/keys` : "/none");
   const k = x?.keys[0];
+  const activeKey = x?.keys.find((y) => !y.revokedAt);
+  const revoke = usePkgSave("POST", activeKey ? `/pkg/companies/${id}/keys/${activeKey.id}/revoke` : "/none");
+  const remove = usePkgSave("PUT", edit ? `/pkg/companies/${id}/machines/${x!.id}` : "/none");
+  const n = parseAmount;
+  const ok = !!name.trim() && (edit || !!installed) && (!amc || (n(amcAmount) !== null && !!amcDue));
+
+  const submit = () => {
+    const amcPart = amc ? { amcAmount: n(amcAmount), amcFirstDue: isoOf(amcDue) } : { amcAmount: null, amcFirstDue: null };
+    const body = edit
+      ? { name: name.trim(), locationId: plant ? Number(plant) : null, serialNo: serial.trim() || null, stationMonthly: n(station), ...amcPart }
+      : { name: name.trim(), type, locationId: plant ? Number(plant) : null, serialNo: serial.trim() || null, installedOn: isoOf(installed), machinePrice: n(price), stationMonthly: n(station), ...amcPart };
+    save.mutateAsync(body).then(() => { toast(edit ? "Machine saved." : "Machine added."); go(back); }, () => {});
+  };
 
   return (
     <section className="scr on">
       <FormHeader
-        id={id} section="Machines & devices" sectionHref={back} title={edit ? "Edit machine" : "Add machine"} saveLabel="Save machine"
+        id={id} section="Machines & devices" sectionHref={back} title={edit ? "Edit machine" : "Add machine"} saveLabel="Save machine" onSave={submit} canSave={ok} busy={save.isPending}
         dsc={edit ? `${x!.name}${x!.installedOn ? ` · installed ${date(x!.installedOn)}` : ""}. Price changes apply from the next statement. Make a new key when the PC is replaced. The old key stops at once; other machines keep working.`
           : "Added to this month's statement. Station software is charged for the full month it is installed in."}
       />
       <div className="body pad"><div className="flay" style={{ gridTemplateColumns: "minmax(0px, 1fr)" }}>
-        <div className="fcol" key={x?.id ?? 0}>
-          <LaterNote />
+        <div className="fcol">
+          <SaveError error={save.error} />
           <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Machine</h3></div></div>
             <div className="fs-b"><div className="grid2">
-              <div className="ff full"><span className="fl">Name <i className="rq">*</i></span><div className="in"><input defaultValue={x?.name ?? ""} placeholder="e.g. Line 1 printer" /></div></div>
+              <div className="ff full"><span className="fl">Name <i className="rq">*</i></span><div className="in"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Line 1 printer" /></div></div>
               {edit ? <div className="ff"><span className="fl">Type</span><div className="in trg" style={{ background: "var(--soft2)" }}><b>{TYPE[x!.type] ?? x!.type}</b><span className="hlp">Locked</span></div></div>
                 : <div className="ff"><span className="fl">Type <i className="rq">*</i></span><div className="seg"><button className={type === "print" ? "on" : undefined} onClick={() => setType("print")}>Print station</button><button className={type === "aggregation" ? "on" : undefined} onClick={() => setType("aggregation")}>Aggregation station</button></div></div>}
-              <div className="ff"><span className="fl">Plant <i className="rq">*</i></span><div className="in trg" style={{ background: "var(--soft2)" }}><span>{x?.plant?.name ?? "Picked from the company's locations"}</span><I n="down" /></div></div>
-              <div className="ff"><span className="fl">Serial no. <span className="opt">Optional</span></span><div className="in"><input className="mono" defaultValue={x?.serialNo ?? ""} placeholder="e.g. ATM-24-0117" /></div></div>
+              <div className="ff"><span className="fl">Plant <span className="opt">Optional</span><span className="dsc">From the company's locations.</span></span>
+                <PCombo options={(locs.data ?? []).map((l) => ({ value: String(l.id), label: l.name, sub: l.city ?? undefined }))} value={plant} onChange={setPlant}
+                  placeholder={locs.data && !locs.data.length ? "No locations yet" : "Pick a plant"} searchPlaceholder="Search plant" countNoun="plants" countNounOne="plant" emptyText="No plant found" ariaLabel="Plant" />
+              </div>
+              <div className="ff"><span className="fl">Serial no. <span className="opt">Optional</span></span><div className="in"><input className="mono" value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="e.g. ATM-24-0117" /></div></div>
               {edit ? <div className="ff"><span className="fl">Installed on</span><div className="in trg" style={{ background: "var(--soft2)" }}><b className="num">{date(x!.installedOn)}</b><span className="hlp">Locked, already billed</span></div></div>
-                : <div className="ff"><span className="fl">Installed on <i className="rq">*</i></span><div className="in trg"><input className="num" placeholder="DD/MM/YYYY" aria-label="Installed on" /><I n="cal" style={{ color: "var(--muted)" }} /></div></div>}
+                : <div className="ff"><span className="fl">Installed on <i className="rq">*</i></span><PDate value={installed} onChange={setInstalled} ariaLabel="Installed on" /></div>}
             </div></div>
           </section>
           <section className="card"><div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Price and AMC<span className="dsc">{edit ? "The machine price was billed once and cannot change here; use an adjustment if needed." : "As agreed with this company. 0 is allowed."}</span></h3></div></div>
             <div className="fs-b"><div className="grid2">
               {edit ? <div className="ff"><span className="fl">Machine price, one time</span><div className="in trg" style={{ background: "var(--soft2)" }}><b className="num">{inr(x!.machinePrice)}</b><span className="hlp">Locked</span></div></div>
-                : <div className="ff"><span className="fl">Machine price, one time</span><div className="in"><span className="hlp">₹</span><input placeholder="As agreed" /></div></div>}
-              <div className="ff"><span className="fl">Station software, per month</span><div className="in"><span className="hlp">₹</span><input defaultValue={val(x?.stationMonthly)} placeholder="As agreed" /></div></div>
-              <div className="ff"><span className="fl">AMC</span><div className="seg"><button className={amcOn ? "on" : undefined} onClick={() => setAmc(true)}>Taken</button><button className={!amcOn ? "on" : undefined} onClick={() => setAmc(false)}>Not taken</button></div></div>
-              {amcOn ? (
+                : <div className="ff"><span className="fl">Machine price, one time</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="As agreed" /></div></div>}
+              <div className="ff"><span className="fl">Station software, per month</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={station} onChange={(e) => setStation(e.target.value)} placeholder="As agreed" /></div></div>
+              <div className="ff"><span className="fl">AMC</span><div className="seg"><button className={amc ? "on" : undefined} onClick={() => setAmc(true)}>Taken</button><button className={!amc ? "on" : undefined} onClick={() => setAmc(false)}>Not taken</button></div></div>
+              {amc ? (
                 <>
-                  <div className="ff"><span className="fl">Amount, per year</span><div className="in"><span className="hlp">₹</span><input defaultValue={val(x?.amcAmount)} placeholder="As agreed" /></div></div>
-                  <div className="ff"><span className="fl">{edit ? "Next AMC due on" : "First AMC due on"}</span><div className="in trg"><input className="num" defaultValue={x?.amcNextDue ? date(x.amcNextDue) : ""} placeholder="DD/MM/YYYY" aria-label="AMC due on" /><I n="cal" style={{ color: "var(--muted)" }} /></div></div>
+                  <div className="ff"><span className="fl">Amount, per year <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={amcAmount} onChange={(e) => setAmcAmount(e.target.value)} placeholder="As agreed" /></div></div>
+                  <div className="ff"><span className="fl">{edit ? "Next AMC due on" : "First AMC due on"} <i className="rq">*</i></span><PDate value={amcDue} onChange={setAmcDue} ariaLabel="AMC due on" /></div>
                 </>
               ) : null}
             </div></div>
           </section>
           {edit ? (
-            <section className="card"><div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>Station key<span className="dsc">The station software signs in with this key. It is shown only once, when it is made.</span></h3></div></div>
+            <section className="card"><div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>Station key<span className="dsc">The station software signs in with this key. It is shown only once, when it is made. Checking the key on the station comes with the new station software.</span></h3></div></div>
               <div className="fs-b"><div className="mr" style={{ padding: 0 }}>
-                <div className="t"><b>{!k ? "No key yet" : k.revokedAt ? "Key revoked" : "Key active"}</b><span>{k ? `Made ${date(k.createdAt)} · starts ${k.prefix}… · ${k.lastUsedAt ? `last used ${dateTime(k.lastUsedAt)}` : "not used yet"}` : "Make a key so the station software can sign in."}</span></div>
-                <button className="btn2 sm" disabled title={SAVE_LATER}><I n="refresh" />Make new key</button>
-                <button className="btn3 sm" disabled title={SAVE_LATER}><I n="x" />Revoke key</button>
+                <div className="t"><b>{!k ? "No key yet" : activeKey ? "Key active" : "Key revoked"}</b><span>{k ? `Made ${date(k.createdAt)} · starts ${k.prefix}… · ${k.lastUsedAt ? `last used ${dateTime(k.lastUsedAt)}` : "not used yet"}${k.revokedAt ? ` · revoked ${date(k.revokedAt)}` : ""}` : "Make a key so the station software can sign in."}</span></div>
+                <button className="btn2 sm" onClick={() => setAsk("key")}><I n="refresh" />{k ? "Make new key" : "Make key"}</button>
+                {activeKey ? <button className="btn3 sm" onClick={() => setAsk("revoke")}><I n="x" />Revoke key</button> : null}
               </div></div>
             </section>
           ) : null}
+          {edit ? (
+            <section className="card"><div className="fs-h"><div className="fs-t"><h3>Remove machine<span className="dsc">For a machine taken back. Its station key stops at once. Its history and past statements stay.</span></h3></div><button className="btn3 sm" style={{ marginLeft: "auto" }} onClick={() => setAsk("remove")}><I n="x" />Remove machine</button></div></section>
+          ) : null}
         </div>
       </div></div>
+      {ask === "key" ? <Confirm title={`${k ? "Make a new key" : "Make a key"} for ${x!.name}?`} text={k ? "The old key stops at once. The new key is shown once; copy it into the station software." : "The key is shown once; copy it into the station software."} okLabel="Make key" okIcon="key"
+        onOk={() => keySave.mutateAsync({}).then((r: any) => setShownKey(r.key))} onClose={() => setAsk(null)} /> : null}
+      {ask === "revoke" ? <Confirm title="Revoke this key?" text="The station using it stops signing in at once. You can make a new key later." okLabel="Revoke key" okIcon="x" danger reason="optional" reasonPlaceholder="e.g. PC replaced"
+        onOk={(why) => revoke.mutateAsync(why ? { reason: why } : {}).then(() => toast("Key revoked."))} onClose={() => setAsk(null)} /> : null}
+      {ask === "remove" ? <Confirm title={`Remove ${x!.name}?`} text="Station software stops being billed from next month and its key stops now. This cannot be undone here." okLabel="Remove machine" okIcon="x" danger reason="optional" reasonPlaceholder="e.g. Machine taken back"
+        onOk={(why) => remove.mutateAsync({ remove: true, ...(why ? { reason: why } : {}) }).then(() => { toast("Machine removed."); go(back); })} onClose={() => setAsk(null)} /> : null}
+      {shownKey ? <KeyShown title={`New station key · ${x!.name}`} keyText={shownKey} onClose={() => setShownKey(null)} /> : null}
     </section>
   );
 }

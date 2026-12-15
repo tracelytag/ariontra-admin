@@ -1,10 +1,10 @@
 /** Packages (live): 17. Packages (templates), 18. Edit / New package. Saving templates comes in Phase 3. */
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { usePkg, type TemplatesResp, type TemplateResp, type Template } from "../api";
+import { usePkg, usePkgSave, type TemplatesResp, type TemplateResp, type Template } from "../api";
 import { date, num } from "../fmt";
 import { useDraft, LimitsEditor, ModulesEditor, onCount, templateBase, LIMIT_KEYS, LIMIT_LABEL, MODULES, type Draft } from "../editor";
-import { CompaniesHeader, I, LaterNote, PageState, RowsState, SAVE_LATER } from "../ui";
+import { CompaniesHeader, I, PageState, RowsState, SaveError, toast } from "../ui";
 
 const limitsText = (t: Template) => {
   if (LIMIT_KEYS.every((k) => (t.limits[k] ?? null) === null)) return null;
@@ -77,7 +77,18 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
   const [perCompany, setPerCompany] = useState(t ? LIMIT_KEYS.every((k) => (t.limits[k] ?? null) === null) : false);
   const [reason, setReason] = useState("");
   const other = templates.find((x) => x.mostChosen && x.id !== t?.id);
-  const unsaved = dr.unsaved + (t ? Number(name !== t.name) + Number(shown !== t.showOnSignup) + Number(popular !== t.mostChosen) : 0);
+  const tplPerCompany = (x: Template) => LIMIT_KEYS.every((k) => (x.limits[k] ?? null) === null);
+  const unsavedCount = (x: Template) => dr.unsaved + Number(name !== x.name) + Number(shown !== x.showOnSignup) + Number(popular !== x.mostChosen) + Number(perCompany !== tplPerCompany(x));
+  const unsaved = t ? unsavedCount(t) : 0;
+  const [, go] = useLocation();
+  const save = usePkgSave(t ? "PUT" : "POST", t ? `/pkg/templates/${t.id}` : "/pkg/templates");
+  const nameTaken = templates.some((x) => x.id !== t?.id && x.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const canSave = !!name.trim() && !nameTaken && !!reason.trim() && (!t || unsavedCount(t) > 0) && !save.isPending;
+  const submit = () => save.mutateAsync({
+    name: name.trim(), showOnSignup: shown, mostChosen: popular, modules: dr.d.modules,
+    limits: perCompany ? { products: null, skus: null, users: null, plants: null } : dr.d.limits,
+    reason: reason.trim(), ...(t ? { expectedUpdatedAt: t.updatedAt } : {}),
+  }).then((r: any) => { toast(t ? `${name.trim()} saved. New approvals use it.` : `${name.trim()} added.`); go(t ? "/pkg/packages" : `/pkg/packages/${r?.id ?? ""}`); }, () => {});
 
   return (
     <section className="scr on">
@@ -88,14 +99,14 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
       </header>
       <div className="body pad"><div className="flay">
         <div className="fcol" key={from}>
-          <LaterNote />
+          <SaveError error={save.error} />
           {!t ? (
             <section className="card"><div className="fs-h"><span className="fs-n">0</span><div className="fs-t"><h3>Start from<span className="dsc">Copies modules and limits from an existing package. You can change everything after.</span></h3></div></div>
               <div className="fs-b"><div className="seg">{templates.map((x) => <button key={x.id} className={from === x.id ? "on" : undefined} onClick={() => setFrom(x.id)}>{x.name}</button>)}<button className={from === 0 ? "on" : undefined} onClick={() => setFrom(0)}>Empty</button></div></div></section>
           ) : null}
           <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Package<span className="dsc">Name and how it shows on the sign-up page. Prices are not shown; they are agreed per company.</span></h3></div></div>
             <div className="fs-b"><div className="grid2">
-              <div className="ff"><span className="fl">Name <i className="rq">*</i></span><div className="in"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Growth plus" /></div></div>
+              <div className="ff"><span className="fl">Name <i className="rq">*</i>{nameTaken ? <span className="dsc" style={{ color: "var(--bad)" }}>A package with this name already exists.</span> : null}</span><div className="in"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Growth plus" /></div></div>
               <div className="ff"><span className="fl">On the sign-up page</span><div className="seg"><button className={shown ? "on" : undefined} onClick={() => setShown(true)}>Shown</button><button className={!shown ? "on" : undefined} onClick={() => setShown(false)}>Hidden</button></div></div>
               <div className="ff"><span className="fl">Most chosen tag<span className="dsc">Only one package can have it.{other ? ` Turning it on here removes it from ${other.name}.` : ""}</span></span><div className="seg"><button className={popular ? "on" : undefined} onClick={() => setPopular(true)}>On</button><button className={!popular ? "on" : undefined} onClick={() => setPopular(false)}>Off</button></div></div>
             </div></div>
@@ -111,8 +122,8 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
             <div className="savebar" role="region" aria-label="Unsaved changes">
               <span className="msg"><i />{t ? `${unsaved} unsaved change${unsaved > 1 ? "s" : ""}` : "New package"}</span>
               <label className="rsn"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (required), e.g. Growth now includes SMS verification" /></label>
-              {t ? <button className="btn2" onClick={() => { dr.discard(); setName(t.name); setShown(t.showOnSignup); setPopular(t.mostChosen); setReason(""); }}>Discard</button> : null}
-              <button className="btn" disabled title={SAVE_LATER}>Save package</button>
+              {t ? <button className="btn2" disabled={save.isPending} onClick={() => { dr.discard(); setName(t.name); setShown(t.showOnSignup); setPopular(t.mostChosen); setPerCompany(tplPerCompany(t)); setReason(""); save.reset(); }}>Discard</button> : <button className="btn2" onClick={() => go("/pkg/packages")}>Cancel</button>}
+              <button className="btn" disabled={!canSave} onClick={submit}>{save.isPending ? "Saving…" : "Save package"}</button>
             </div>
           ) : null}
         </div>

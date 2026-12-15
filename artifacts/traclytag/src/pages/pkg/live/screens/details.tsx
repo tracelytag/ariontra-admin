@@ -1,18 +1,89 @@
 /** Packages (live): 13. Company details (from the existing companies table), 14. History. Editing in Phase 3. */
 import { useState } from "react";
-import { usePkg, type HistoryResp } from "../api";
+import { usePkg, usePkgSave, type HistoryResp, type CompanyResp } from "../api";
 import { date, HISTORY_AREAS } from "../fmt";
-import { CompanyHeader, I, LaterNote, PageState, Pager, SAVE_LATER, useCompany } from "../ui";
+import { CompanyHeader, I, PageState, Pager, SaveError, toast, useCompany } from "../ui";
 
 function Fact({ k, v, mono }: { k: string; v: string | null | undefined; mono?: boolean }) {
   return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined}>{v}</b> : <b className="no">Not added</b>}</div>;
 }
-function CardHead({ title, dsc }: { title: string; dsc?: string }) {
+
+type Field = { key: string; label: string; required?: boolean; mono?: boolean; full?: boolean; placeholder?: string; dsc?: string; upper?: boolean };
+type Details = CompanyResp["details"];
+
+/** One card of facts with its own Edit / Cancel / Save section (writes only this card's fields). */
+function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; title: string; dsc?: string; fields: Field[]; d: Details; empty?: React.ReactNode; addLabel?: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const val = (k: string) => ((d as Record<string, unknown>)[k] as string | null) ?? "";
+  const [f, setF] = useState<Record<string, string>>({});
+  const save = usePkgSave("PUT", `/pkg/companies/${id}/details`);
+  const start = () => { setF(Object.fromEntries(fields.map((x) => [x.key, val(x.key)]))); save.reset(); setEditing(true); };
+  const changed = fields.filter((x) => (f[x.key] ?? "").trim() !== val(x.key));
+  const ok = changed.length > 0 && fields.every((x) => !x.required || (f[x.key] ?? "").trim());
+  const submit = () => save.mutateAsync(Object.fromEntries(changed.map((x) => [x.key, (f[x.key] ?? "").trim() || null]))).then(() => { toast(`${title} saved.`); setEditing(false); }, () => {});
+  const isEmpty = fields.every((x) => !val(x.key));
   return (
-    <div className="fs-h">
-      <div className="fs-t"><h3>{title}{dsc ? <span className="dsc">{dsc}</span> : null}</h3></div>
-      <button className="btn2 sm" style={{ marginLeft: "auto" }} disabled title={SAVE_LATER}><I n="pen" />Edit</button>
-    </div>
+    <section className={editing ? "card editing" : "card"}>
+      <div className="fs-h">
+        <div className="fs-t"><h3>{title}{dsc ? <span className="dsc">{dsc}</span> : null}</h3></div>
+        {editing ? <span className="chip c-wa" style={{ marginLeft: "auto" }}>Editing</span>
+          : <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={start}><I n={addLabel && isEmpty ? "plus" : "pen"} />{addLabel && isEmpty ? "Add" : "Edit"}</button>}
+      </div>
+      {!editing ? (
+        <div className="fs-b">{isEmpty && empty ? empty : <div className="facts">{fields.map((x) => <Fact key={x.key} k={x.label} v={val(x.key)} mono={x.mono} />)}</div>}</div>
+      ) : (
+        <div className="fs-b">
+          <div className="grid2">
+            {fields.map((x) => (
+              <div key={x.key} className={x.full ? "ff full" : "ff"}>
+                <span className="fl">{x.label} {x.required ? <i className="rq">*</i> : <span className="opt">Optional</span>}{x.dsc ? <span className="dsc">{x.dsc}</span> : null}</span>
+                <div className="in"><input className={x.mono ? "mono" : undefined} value={f[x.key] ?? ""} placeholder={x.placeholder} onChange={(e) => setF({ ...f, [x.key]: x.upper ? e.target.value.toUpperCase() : e.target.value })} /></div>
+              </div>
+            ))}
+          </div>
+          {save.error ? <div style={{ marginTop: 12 }}><SaveError error={save.error} /></div> : null}
+          <div className="ed-acts" style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
+            <button className="btn2" disabled={save.isPending} onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn" disabled={!ok || save.isPending} onClick={submit}><I n="chk" />{save.isPending ? "Saving…" : "Save section"}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const GS1C: [string, string][] = [["none", "None"], ["basic", "Basic"], ["full", "Full"]];
+const YEARS = [1, 3, 5, 10];
+const HOST: [string, string][] = [["shared", "Shared cloud"], ["dedicated", "Dedicated"]];
+
+function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
+  const [editing, setEditing] = useState(false);
+  const [gs1, setGs1] = useState(c?.gs1Consulting ?? "");
+  const [years, setYears] = useState<number | null>(c?.dataRetentionYears ?? null);
+  const [host, setHost] = useState(c?.hosting ?? "");
+  const save = usePkgSave("PUT", `/pkg/companies/${id}/contract`);
+  const label = (list: [string, string][], v: string | null | undefined) => list.find(([k]) => k === v)?.[1] ?? null;
+  return (
+    <section className={editing ? "card editing" : "card"}>
+      <div className="fs-h"><div className="fs-t"><h3>Contract<span className="dsc">GS1 consulting, data retention and hosting from the agreement. Shown to the company in Settings → Your package.</span></h3></div>
+        {editing ? <span className="chip c-wa" style={{ marginLeft: "auto" }}>Editing</span> : <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={() => { save.reset(); setEditing(true); }}><I n="pen" />Edit</button>}</div>
+      {!editing ? (
+        <div className="fs-b"><div className="facts"><Fact k="GS1 consulting" v={label(GS1C, c?.gs1Consulting)} /><Fact k="Data retention" v={c?.dataRetentionYears ? `${c.dataRetentionYears} year${c.dataRetentionYears > 1 ? "s" : ""}` : null} /><Fact k="Hosting" v={label(HOST, c?.hosting)} /></div></div>
+      ) : (
+        <div className="fs-b">
+          <div className="grid2">
+            <div className="ff"><span className="fl">GS1 consulting</span><div className="seg">{GS1C.map(([k, l]) => <button key={k} className={gs1 === k ? "on" : undefined} onClick={() => setGs1(k)}>{l}</button>)}</div></div>
+            <div className="ff"><span className="fl">Data retention</span><div className="seg">{YEARS.map((y) => <button key={y} className={years === y ? "on" : undefined} onClick={() => setYears(y)}>{y} year{y > 1 ? "s" : ""}</button>)}</div></div>
+            <div className="ff"><span className="fl">Hosting<span className="dsc">A dedicated hosting charge goes in the deal.</span></span><div className="seg">{HOST.map(([k, l]) => <button key={k} className={host === k ? "on" : undefined} onClick={() => setHost(k)}>{l}</button>)}</div></div>
+          </div>
+          {save.error ? <div style={{ marginTop: 12 }}><SaveError error={save.error} /></div> : null}
+          <div className="ed-acts" style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
+            <button className="btn2" disabled={save.isPending} onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn" disabled={save.isPending} onClick={() => save.mutateAsync({ gs1Consulting: gs1 || null, dataRetentionYears: years, hosting: host || null }).then(() => { toast("Contract saved."); setEditing(false); }, () => {})}><I n="chk" />{save.isPending ? "Saving…" : "Save section"}</button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -27,27 +98,20 @@ export function CompanyDetails({ id }: { id: number }) {
       {!d ? <PageState loading={isLoading} error={error} /> : (
         <div className="body pad"><div className="flay">
           <div className="fcol">
-            <LaterNote />
-            <section className="card"><CardHead title="Company" />
-              <div className="fs-b"><div className="facts"><Fact k="Company name" v={d.name} /><Fact k="Email" v={d.email} /><Fact k="Address" v={d.address} /></div></div>
-            </section>
-            <section className="card"><CardHead title="Tax and licences" dsc="GSTIN is required; add the others only if the company has them." />
-              <div className="fs-b"><div className="facts">
-                <Fact k="GSTIN" v={d.gstin} mono /><Fact k="PAN" v={d.pan} mono /><Fact k="CIN" v={d.cin} mono />
-                <Fact k="MSME registration" v={d.msmeRegistrationNo} mono /><Fact k="FSSAI licence" v={d.fssaiLicenseNo} mono /><Fact k="Drug licence" v={d.drugLicenseNo} mono />
-                <Fact k="IEC code" v={d.iecCode} mono />
-              </div></div>
-            </section>
-            <section className="card"><CardHead title="GS1 company prefix" />
-              <div className="fs-b">{d.companyPrefix ? <div className="facts"><Fact k="GS1 company prefix" v={d.companyPrefix} mono /></div>
-                : <div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>}</div>
-            </section>
-            <section className="card"><CardHead title="Verify domain" dsc="The web address customers open when they scan." />
-              <div className="fs-b"><div className="facts" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}><Fact k="Domain" v={d.companyUrl} mono /></div></div>
-            </section>
-            <section className="card">
-              <div className="fs-h"><div className="fs-t"><h3>Contract<span className="dsc">GS1 consulting, data retention and hosting. Not stored yet: these fields come with the write phase.</span></h3></div></div>
-            </section>
+            <p className="hlp" style={{ margin: 0 }}>These details are the same ones the Companies page shows; a change here shows there too.</p>
+            <EditCard id={id} title="Company" d={d} fields={[
+              { key: "name", label: "Company name", required: true }, { key: "email", label: "Email", required: true }, { key: "address", label: "Address", full: true },
+            ]} />
+            <EditCard id={id} title="Tax and licences" dsc="Add only the ones the company has." d={d} fields={[
+              { key: "gstin", label: "GSTIN", mono: true, upper: true, placeholder: "e.g. 24AABCS1234F1Z5" }, { key: "pan", label: "PAN", mono: true, upper: true, placeholder: "e.g. AABCS1234F" },
+              { key: "cin", label: "CIN", mono: true }, { key: "msmeRegistrationNo", label: "MSME registration", mono: true }, { key: "fssaiLicenseNo", label: "FSSAI licence", mono: true },
+              { key: "drugLicenseNo", label: "Drug licence", mono: true }, { key: "iecCode", label: "IEC code", mono: true },
+            ]} />
+            <EditCard id={id} title="GS1 company prefix" d={d} addLabel
+              fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 10 digits, from the GS1 India certificate." }]}
+              empty={<div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>} />
+            <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. https://verify.company.in" }]} />
+            <ContractCard id={id} c={c!.contract} />
           </div>
           <aside className="rail"><div className="card rc"><h5>Ready to make codes</h5>
             <div className="big num">{n} <span style={{ fontSize: 15, color: "var(--muted)", fontWeight: 500 }}>of 3 done</span></div>

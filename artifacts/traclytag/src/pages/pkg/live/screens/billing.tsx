@@ -1,9 +1,9 @@
 /** Packages (live): 6. Billing (+ statement), 7. Record payment, 8. Add adjustment, 9. Change deal. Saving in Phase 3. */
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { usePkg, type BillingResp, type StatementResp, type Deal, type PackageResp } from "../api";
+import { usePkg, usePkgSave, type BillingResp, type StatementResp, type Deal, type PackageResp, isoOf, dateOf, todayIso, parseAmount } from "../api";
 import { date, inr, monthName, rate, num, PAY_MODES } from "../fmt";
-import { CompanyHeader, FormHeader, I, LaterNote, PageState, RowsState, SAVE_LATER } from "../ui";
+import { CompanyHeader, FormHeader, I, PageState, RowsState, SaveError, toast, PDate } from "../ui";
 
 /** This month and the 1st of next month, in India time. */
 function months() {
@@ -124,7 +124,7 @@ function StatementPanel({ id, month }: { id: number; month: string }) {
       {!s.data ? <p className="hlp">{s.isLoading ? "Loading…" : "Could not load this statement."}</p> : (
         <>
           <div className="ph-r" style={{ alignItems: "center" }}><h3 style={{ margin: "0 0 4px", fontSize: 14, color: "var(--navy)" }}>{monthName(month)}</h3><span className="hlp">{s.data.emailedAt ? `Emailed ${date(s.data.emailedAt)}` : "Not emailed yet"}</span><span style={{ flex: 1 }} />
-            <button className="btn2 sm" disabled title={SAVE_LATER}><I n="mail" />Email again</button><button className="btn2 sm" disabled title="PDF comes with the billing phase."><I n="dl" />PDF</button></div>
+            <button className="btn2 sm" disabled title="Statement emails come with monthly statements (billing phase)."><I n="mail" />Email again</button><button className="btn2 sm" disabled title="PDF comes with the billing phase."><I n="dl" />PDF</button></div>
           <table className="stl"><tbody>
             {s.data.lines.map((l, i) => <tr key={i}><td>{l.label}{l.detail ? <small>{l.detail}</small> : null}</td><td className="money">{inr(l.amount)}</td></tr>)}
             {s.data.adjustments.map((a) => <tr key={`a${a.id}`}><td>Adjustment<small>{a.reason}</small></td><td className="money">{inr(a.amount)}</td></tr>)}
@@ -140,28 +140,36 @@ function StatementPanel({ id, month }: { id: number; month: string }) {
 
 export function RecordPayment({ id }: { id: number }) {
   const b = usePkg<BillingResp>(`/pkg/companies/${id}/billing`);
+  const [, go] = useLocation();
   const [mode, setMode] = useState("upi");
+  const [when, setWhen] = useState<Date | null>(dateOf(todayIso()));
   const [amount, setAmount] = useState("");
-  const amt = Number(amount.replace(/,/g, "")) || 0;
+  const [ref, setRef] = useState("");
+  const [note, setNote] = useState("");
+  const save = usePkgSave("POST", `/pkg/companies/${id}/payments`);
+  const amt = parseAmount(amount);
+  const ok = !!when && amt !== null && Number.isFinite(amt) && amt > 0;
+  const back = `/pkg/company/${id}/billing`;
+  const submit = () => save.mutateAsync({ receivedOn: isoOf(when), amount: amt, mode, ...(ref.trim() ? { reference: ref.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) }).then(() => { toast(`Payment of ${inr(amt)} saved.`); go(back); }, () => {});
   return (
     <section className="scr on">
-      <FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title="Record payment" dsc="Money received from this company outside the app." saveLabel="Save payment" />
+      <FormHeader id={id} section="Billing" sectionHref={back} title="Record payment" dsc="Money received from this company outside the app." saveLabel="Save payment" onSave={submit} canSave={ok} busy={save.isPending} />
       <div className="body pad"><div className="flay">
         <div className="fcol">
-          <LaterNote />
+          <SaveError error={save.error} />
           <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Payment</h3></div></div>
             <div className="fs-b"><div className="grid2">
-              <div className="ff"><span className="fl">Date received <i className="rq">*</i></span><div className="in trg"><input className="num" placeholder="DD/MM/YYYY" aria-label="Date received" /><I n="cal" style={{ color: "var(--muted)" }} /></div></div>
+              <div className="ff"><span className="fl">Date received <i className="rq">*</i></span><PDate value={when} onChange={setWhen} ariaLabel="Date received" isDisabled={(d) => d > new Date()} disabledMessage="The date cannot be in the future" /></div>
               <div className="ff"><span className="fl">Amount <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={b.data && b.data.balance > 0 ? num(b.data.balance) : "e.g. 20,000"} /></div></div>
               <div className="ff"><span className="fl">Mode <i className="rq">*</i></span><div className="seg">{Object.entries(PAY_MODES).map(([k, v]) => <button key={k} className={mode === k ? "on" : undefined} onClick={() => setMode(k)}>{v}</button>)}</div></div>
-              <div className="ff"><span className="fl">UTR / cheque no. <span className="opt">Optional</span></span><div className="in"><input className="mono" placeholder="e.g. 4519 2231 0098" /></div></div>
-              <div className="ff full"><span className="fl">Note <span className="opt">Optional</span></span><div className="in"><input placeholder="e.g. Balance for January" /></div></div>
+              <div className="ff"><span className="fl">UTR / cheque no. <span className="opt">Optional</span></span><div className="in"><input className="mono" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. 4519 2231 0098" /></div></div>
+              <div className="ff full"><span className="fl">Note <span className="opt">Optional</span></span><div className="in"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Balance for January" /></div></div>
             </div></div>
           </section>
         </div>
         <aside className="rail"><div className="card rc"><h5>After saving<span className="dsc">The company sees this payment in Settings → Billing.</span></h5>
           <div className="sumr"><span>Balance now</span><b className="num">{b.data ? inr(b.data.balance) : "–"}</b></div>
-          <div className="sumr"><span>Balance after</span><b className="num" style={{ color: "var(--ok)" }}>{b.data ? inr(Math.round((b.data.balance - amt) * 100) / 100) : "–"}</b></div>
+          <div className="sumr"><span>Balance after</span><b className="num" style={{ color: "var(--ok)" }}>{b.data ? inr(Math.round((b.data.balance - (amt && amt > 0 ? amt : 0)) * 100) / 100) : "–"}</b></div>
         </div></aside>
       </div></div>
     </section>
@@ -170,24 +178,33 @@ export function RecordPayment({ id }: { id: number }) {
 
 export function AddAdjustment({ id }: { id: number }) {
   const { thisMonth } = months();
+  const [, go] = useLocation();
   const [type, setType] = useState<"minus" | "plus">("minus");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const save = usePkgSave("POST", `/pkg/companies/${id}/adjustments`);
+  const amt = parseAmount(amount);
+  const ok = amt !== null && Number.isFinite(amt) && amt > 0 && !!reason.trim();
+  const back = `/pkg/company/${id}/billing`;
+  const submit = () => save.mutateAsync({ amount: type === "minus" ? -amt! : amt, reason: reason.trim() }).then(() => { toast(`${type === "minus" ? "Discount" : "Extra charge"} added to ${monthName(thisMonth)}.`); go(back); }, () => {});
   return (
     <section className="scr on">
-      <FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title="Add adjustment" dsc="A discount or an extra charge on this month's statement. Past statements never change." saveLabel="Save adjustment" />
+      <FormHeader id={id} section="Billing" sectionHref={back} title="Add adjustment" dsc="A discount or an extra charge on this month's statement. Past statements never change." saveLabel="Save adjustment" onSave={submit} canSave={ok} busy={save.isPending} />
       <div className="body pad"><div className="flay">
         <div className="fcol">
-          <LaterNote />
+          <SaveError error={save.error} />
           <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Adjustment</h3></div></div>
             <div className="fs-b"><div className="grid2">
               <div className="ff"><span className="fl">Statement</span><div className="in trg" style={{ background: "var(--soft2)" }}><b>{monthName(thisMonth)}</b><span className="hlp">Open month</span></div></div>
               <div className="ff"><span className="fl">Type <i className="rq">*</i></span><div className="seg"><button className={type === "minus" ? "on" : undefined} onClick={() => setType("minus")}>Discount (−)</button><button className={type === "plus" ? "on" : undefined} onClick={() => setType("plus")}>Extra charge (+)</button></div></div>
-              <div className="ff"><span className="fl">Amount, before GST <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" placeholder="e.g. 1,500" /></div></div>
-              <div className="ff full"><span className="fl">Reason <i className="rq">*</i><span className="dsc">Printed on the statement the company sees.</span></span><div className="in"><input placeholder="e.g. Line 2 down for 6 days" /></div></div>
+              <div className="ff"><span className="fl">Amount, before GST <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 1,500" /></div></div>
+              <div className="ff full"><span className="fl">Reason <i className="rq">*</i><span className="dsc">Printed on the statement the company sees.</span></span><div className="in"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Line 2 down for 6 days" /></div></div>
             </div></div>
           </section>
         </div>
         <aside className="rail"><div className="card rc"><h5>{monthName(thisMonth)}</h5>
-          <p className="hlp" style={{ marginTop: 4 }}>GST is worked out after the adjustment.</p></div></aside>
+          <div className="sumr"><span>Adjustment</span><b className="num">{amt && amt > 0 ? inr(type === "minus" ? -amt : amt) : "—"}</b></div>
+          <p className="hlp" style={{ marginTop: 10 }}>GST is worked out after the adjustment.</p></div></aside>
       </div></div>
     </section>
   );
@@ -195,31 +212,48 @@ export function AddAdjustment({ id }: { id: number }) {
 
 export function ChangeDeal({ id }: { id: number }) {
   const b = usePkg<BillingResp>(`/pkg/companies/${id}/billing`);
-  const { thisMonth, nextMonth, nextFirst } = months();
-  const d = b.data?.currentDeal ?? null;
-  const [mode, setMode] = useState<"pack" | "per_code" | null>(null);
-  const [from, setFrom] = useState<"next" | "date">("next");
-  const m = mode ?? d?.codeMode ?? "pack";
-  const val = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
   if (!b.data) return <section className="scr on"><FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title="Change deal" dsc="" saveLabel="Save deal" /><PageState loading={b.isLoading} error={b.error} /></section>;
+  return <DealForm id={id} d={b.data.currentDeal} />;
+}
+
+function DealForm({ id, d }: { id: number; d: Deal | null }) {
+  const { thisMonth, nextMonth, nextFirst } = months();
+  const [, go] = useLocation();
+  const s = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
+  const [mode, setMode] = useState<"pack" | "per_code">(d?.codeMode ?? "pack");
+  const [f, setF] = useState({ softwareMonthly: s(d?.softwareMonthly), packSize: s(d?.packSize), packPrice: s(d?.packPrice), extraCodeRate: s(d?.extraCodeRate), perCodeRate: s(d?.perCodeRate) });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const [from, setFrom] = useState<"next" | "date">("next");
+  const [pick, setPick] = useState<Date | null>(null);
+  const [reason, setReason] = useState("");
+  const save = usePkgSave("POST", `/pkg/companies/${id}/deals`);
+  const effective = from === "next" ? nextFirst : isoOf(pick);
+  const n = (k: keyof typeof f) => parseAmount(f[k]);
+  const filled = n("softwareMonthly") !== null && (mode === "pack" ? n("packSize") !== null && n("packPrice") !== null && n("extraCodeRate") !== null : n("perCodeRate") !== null);
+  const ok = filled && !!effective && !!reason.trim();
+  const back = `/pkg/company/${id}/billing`;
+  const submit = () => save.mutateAsync({
+    softwareMonthly: n("softwareMonthly"), codeMode: mode, effectiveFrom: effective, reason: reason.trim(),
+    ...(mode === "pack" ? { packSize: n("packSize"), packPrice: n("packPrice"), extraCodeRate: n("extraCodeRate") } : { perCodeRate: n("perCodeRate") }),
+  }).then(() => { toast(`Deal saved. New rates from ${date(effective)}.`); go(back); }, () => {});
 
   return (
     <section className="scr on">
-      <FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title={d ? "Change deal" : "Set deal"} dsc="New rates start on the date you pick. Months before it keep the old rates." saveLabel="Save deal" />
+      <FormHeader id={id} section="Billing" sectionHref={back} title={d ? "Change deal" : "Set deal"} dsc="New rates start on the date you pick. Months before it keep the old rates." saveLabel="Save deal" onSave={submit} canSave={ok} busy={save.isPending} />
       <div className="body pad"><div className="flay">
-        <div className="fcol" key={d?.id ?? 0}>
-          <LaterNote />
+        <div className="fcol">
+          <SaveError error={save.error} />
           <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Rates<span className="dsc">Prices are agreed per company. PDF list prices are only hints.</span></h3></div></div>
             <div className="fs-b"><div className="grid2">
-              <div className="ff"><span className="fl">Software, per month <i className="rq">*</i>{d ? <span className="dsc">Now {inr(d.softwareMonthly)}</span> : null}</span><div className="in"><span className="hlp">₹</span><input defaultValue={val(d?.softwareMonthly)} placeholder="As agreed" /></div></div>
-              <div className="ff"><span className="fl">QR codes <i className="rq">*</i></span><div className="seg"><button className={m === "pack" ? "on" : undefined} onClick={() => setMode("pack")}>Monthly pack + extra rate</button><button className={m === "per_code" ? "on" : undefined} onClick={() => setMode("per_code")}>Per code only</button></div></div>
-              {m === "pack" ? (
+              <div className="ff"><span className="fl">Software, per month <i className="rq">*</i>{d ? <span className="dsc">Now {inr(d.softwareMonthly)}</span> : null}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={f.softwareMonthly} onChange={set("softwareMonthly")} placeholder="As agreed" /></div></div>
+              <div className="ff"><span className="fl">QR codes <i className="rq">*</i></span><div className="seg"><button className={mode === "pack" ? "on" : undefined} onClick={() => setMode("pack")}>Monthly pack + extra rate</button><button className={mode === "per_code" ? "on" : undefined} onClick={() => setMode("per_code")}>Per code only</button></div></div>
+              {mode === "pack" ? (
                 <>
-                  <div className="ff"><span className="fl">Pack size (codes per month)</span><div className="in"><input defaultValue={val(d?.packSize)} placeholder="e.g. 50,000" /></div></div>
-                  <div className="ff"><span className="fl">Pack price, per month</span><div className="in"><span className="hlp">₹</span><input defaultValue={val(d?.packPrice)} placeholder="As agreed" /></div></div>
-                  <div className="ff"><span className="fl">Extra code rate</span><div className="in"><span className="hlp">₹</span><input defaultValue={val(d?.extraCodeRate)} placeholder="Per code above the pack" /></div></div>
+                  <div className="ff"><span className="fl">Pack size (codes per month) <i className="rq">*</i></span><div className="in"><input inputMode="numeric" value={f.packSize} onChange={set("packSize")} placeholder="e.g. 50,000" /></div></div>
+                  <div className="ff"><span className="fl">Pack price, per month <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={f.packPrice} onChange={set("packPrice")} placeholder="As agreed" /></div></div>
+                  <div className="ff"><span className="fl">Extra code rate <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={f.extraCodeRate} onChange={set("extraCodeRate")} placeholder="Per code above the pack" /></div></div>
                 </>
-              ) : <div className="ff"><span className="fl">Rate per code</span><div className="in"><span className="hlp">₹</span><input defaultValue={val(d?.perCodeRate)} placeholder="As agreed" /></div></div>}
+              ) : <div className="ff"><span className="fl">Rate per code <i className="rq">*</i></span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={f.perCodeRate} onChange={set("perCodeRate")} placeholder="As agreed" /></div></div>}
             </div></div>
           </section>
           <section className="card"><div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>From when</h3></div></div>
@@ -227,14 +261,14 @@ export function ChangeDeal({ id }: { id: number }) {
               <div className="ff"><span className="fl">New rates start <i className="rq">*</i></span><div className="seg"><button className={from === "next" ? "on" : undefined} onClick={() => setFrom("next")}>1st of next month</button><button className={from === "date" ? "on" : undefined} onClick={() => setFrom("date")}>Pick a date</button></div></div>
               {from === "next"
                 ? <div className="ff"><span className="fl">Start date</span><div className="in trg" style={{ background: "var(--soft2)" }}><b className="num">{date(nextFirst)}</b><span className="hlp">{monthName(nextMonth).split(" ")[0]} statement</span></div></div>
-                : <div className="ff"><span className="fl">Start date<span className="dsc">Today or later. Statements already made never change.</span></span><div className="in trg"><input className="num" placeholder="DD/MM/YYYY" aria-label="Start date" /><I n="cal" style={{ color: "var(--muted)" }} /></div></div>}
-              <div className="ff full"><span className="fl">Reason <i className="rq">*</i></span><div className="in"><input placeholder="e.g. Volume deal for 2027-28" /></div></div>
+                : <div className="ff"><span className="fl">Start date<span className="dsc">Today or later. Statements already made never change.</span></span><PDate value={pick} onChange={setPick} ariaLabel="Start date" isDisabled={(x) => isoOf(x)! < todayIso()} disabledMessage="The start date cannot be in the past" /></div>}
+              <div className="ff full"><span className="fl">Reason <i className="rq">*</i></span><div className="in"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Volume deal for 2027-28" /></div></div>
             </div></div>
           </section>
         </div>
         <aside className="rail"><div className="card rc"><h5>What changes<span className="dsc">The company sees the new rates in Settings → Billing. It is written to History.</span></h5>
           <div className="sumr"><span>{monthName(thisMonth)}</span><b>{d ? "Old rates" : "No deal"}</b></div>
-          <div className="sumr"><span>{from === "next" ? `${monthName(nextMonth)} on` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New rates</b></div>
+          <div className="sumr"><span>{effective ? `From ${date(effective)}` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New rates</b></div>
         </div></aside>
       </div></div>
     </section>

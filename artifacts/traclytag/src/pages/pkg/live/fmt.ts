@@ -1,10 +1,15 @@
 /** Packages (live): formatting. Indian numbers (1,00,000), DD/MM/YYYY dates, sentence-case words. */
 
-const inrFmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+const inrFmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const inrPaise = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const numFmt = new Intl.NumberFormat("en-IN");
 
-/** ₹12,34,567 (paise only when there are any). */
-export const inr = (n: number | null | undefined): string => (n === null || n === undefined ? "—" : `${n < 0 ? "−" : ""}₹${inrFmt.format(Math.abs(n))}`);
+/** ₹12,34,567 — or ₹3,459.50 when there are paise (always 2 digits then). */
+export const inr = (n: number | null | undefined): string => {
+  if (n === null || n === undefined) return "—";
+  const a = Math.abs(n);
+  return `${n < 0 ? "−" : ""}₹${Number.isInteger(Math.round(a * 100) / 100) ? inrFmt.format(a) : inrPaise.format(a)}`;
+};
 /** Per-code rate: ₹0.12 (up to 4 decimals). */
 export const rate = (n: number | null | undefined): string =>
   n === null || n === undefined ? "—" : `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(n)}`;

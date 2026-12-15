@@ -114,6 +114,21 @@ and `BACKEND-CHANGES-README.md` before anything else.
   Tests on a fresh test database: read 81 / 81, write 108 / 108 (repeat run 107 / 107), old flows 107 checks 0 changed,
   schema-check server-made vs `db push`: same (146 columns, 48 constraints, 28 indexes), `db push` "No changes".
   Still Phase 4: nothing here changes what old screens, the mobile app or code generation do.
+- **Phase 3b status: done 15/12/2026** (owner "Phase 3b shuru kar"). The `/pkg` screens now save through the
+  Phase 3a routes: Approve (2 steps, validity with the shared `DateField`, optional deal), Reject, Give a Legacy
+  company a package, Package & limits save (reason + stale-page lock), Renew (+3 / +6 months, +1 year, custom),
+  Stop / start codes (small confirm with reason), Record payment, Add adjustment, Change / set deal, Add / edit /
+  remove machine (plant `ComboBox` from the company's locations), Make station key (shown once in a read-only popup
+  with Copy) and revoke, Company details (Edit per card → Save section), Contract, New / edit package.
+  `api.ts` `usePkgSave` reloads every /pkg screen after a save; saves use `mutateAsync` so the toast and the next
+  page still happen when the form leaves the screen (found in the browser test: Approve saved but stayed).
+  The "Read only for now" note is gone. Screenshot check (6 screens, 1366) found and fixed: the shared calendar /
+  dropdown are styled only under `.ari-pg`, so they opened unstyled; `PDate` / `PCombo` in `ui.tsx` wrap them in that
+  scope (pickers and ari-v2.css not changed). Money with paise now always shows 2 digits (₹3,459.50). Not wired (no screen in the approved design): extras add / end, mobile
+  device revoke (no devices recorded yet), statement "Email again" (Phase 5).
+  Checked: typecheck; headless browser on a fresh test database: 25 / 25 real click flows (approve, reject, package
+  save, renew, stop codes, payment, adjustment, deal, machine + key + revoke, details, contract, new package, Legacy →
+  package, history); all routes open with no script errors; old flows 107 checks 0 changed.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**
