@@ -60,7 +60,8 @@ async function moneyByCompany(companyId?: number): Promise<Map<number, { billed:
   return out;
 }
 
-/** Use of each limit, counted from the old tables. products = distinct product names, skus = product rows. */
+/** Use of each limit, counted from the old tables. products = distinct product names, skus = product rows,
+ *  users = ACTIVE users only (owner 15/12/2026: a switched-off user does not use the limit), plants = locations. */
 async function usageByCompany(companyId?: number): Promise<Map<number, { products: number; skus: number; users: number; plants: number }>> {
   const f = (col: string) => (companyId ? sql`where ${sql.raw(col)} = ${companyId}` : sql`where ${sql.raw(col)} is not null`);
   const r = await rows(sql`
@@ -69,7 +70,7 @@ async function usageByCompany(companyId?: number): Promise<Map<number, { product
       coalesce(u.users, 0) as users, coalesce(l.plants, 0) as plants
     from companies c
     left join (select company_id, count(distinct lower(trim(name))) as products, count(*) as skus from products ${f("company_id")} group by company_id) p on p.company_id = c.id
-    left join (select company_id, count(*) as users from users ${f("company_id")} group by company_id) u on u.company_id = c.id
+    left join (select company_id, count(*) as users from users ${f("company_id")} and is_active group by company_id) u on u.company_id = c.id
     left join (select company_id, count(*) as plants from locations ${f("company_id")} group by company_id) l on l.company_id = c.id
     ${companyId ? sql`where c.id = ${companyId}` : sql``}`);
   const out = new Map<number, { products: number; skus: number; users: number; plants: number }>();
@@ -138,6 +139,14 @@ export async function listCompanies(q: { search?: string; filter?: string; page?
   return { total, matched: list.length, kpis, ...paginate(list, q.page, q.pageSize) };
 }
 
+/** Page numbers for a list of `total` rows (the database reads only that page). */
+export function pageOf(total: number, page = 1, pageSize = 25) {
+  const size = Math.min(Math.max(1, pageSize || 25), 100);
+  const pages = Math.max(1, Math.ceil(total / size));
+  return { page: Math.min(Math.max(1, page || 1), pages), pageSize: size, pages };
+}
+
+/** All companies are needed for the KPIs anyway, so the companies list is paged after they are worked out. */
 export function paginate<T>(list: T[], page = 1, pageSize = 25) {
   const size = Math.min(Math.max(1, pageSize || 25), 100);
   const pages = Math.max(1, Math.ceil(list.length / size));
@@ -313,12 +322,14 @@ export async function getMachines(id: number) {
 
 /** 8. History of one company (newest first), optional area filter. */
 export async function getHistory(id: number, q: { area?: string; page?: number; pageSize?: number }) {
+  const where = sql`where company_id = ${id} ${q.area ? sql`and area = ${q.area}` : sql``}`;
+  const [{ n }] = await rows(sql`select count(*)::int as n from pkg_history ${where}`);
+  const pg = pageOf(Number(n), q.page, q.pageSize);
   const r = await rows(sql`
-    select id, area, action, before, after, reason, username, created_at from pkg_history
-    where company_id = ${id} ${q.area ? sql`and area = ${q.area}` : sql``}
-    order by created_at desc, id desc`);
+    select id, area, action, before, after, reason, username, created_at from pkg_history ${where}
+    order by created_at desc, id desc limit ${pg.pageSize} offset ${(pg.page - 1) * pg.pageSize}`);
   const items = r.map((h) => ({ id: h.id, area: h.area, action: h.action, before: h.before, after: h.after, reason: h.reason, by: h.username, at: h.created_at }));
-  return { total: items.length, ...paginate(items, q.page, q.pageSize) };
+  return { total: Number(n), ...pg, items };
 }
 
 /** 9. Billing for all companies that have a package. */
@@ -349,15 +360,17 @@ export async function billingOverview() {
 
 /** 10. Email log. */
 export async function listEmails(q: { kind?: string; page?: number; pageSize?: number }) {
+  const where = q.kind ? sql`where e.kind = ${q.kind}` : sql``;
+  const [{ n }] = await rows(sql`select count(*)::int as n from pkg_email_log e ${where}`);
+  const pg = pageOf(Number(n), q.page, q.pageSize);
   const r = await rows(sql`
     select e.*, c.name as company_name from pkg_email_log e left join companies c on c.id = e.company_id
-    ${q.kind ? sql`where e.kind = ${q.kind}` : sql``}
-    order by e.created_at desc, e.id desc`);
+    ${where} order by e.created_at desc, e.id desc limit ${pg.pageSize} offset ${(pg.page - 1) * pg.pageSize}`);
   const items = r.map((e) => ({
     id: e.id, companyId: e.company_id, company: e.company_name, kind: e.kind, to: e.to_email, subject: e.subject,
     status: e.status, error: e.error, month: e.related_month ? String(e.related_month).slice(0, 7) : null, at: e.created_at,
   }));
-  return { total: items.length, ...paginate(items, q.page, q.pageSize) };
+  return { total: Number(n), ...pg, items };
 }
 
 function templateOut(t: Row, companies: number) {

@@ -37,6 +37,12 @@ const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (re
       res.status(err.status).json({ error: err.message, ...(err.details && err.details.length > 1 ? { errors: err.details } : {}) });
       return;
     }
+    // Two saves at the same moment (e.g. a double click): the database's unique rule stops the second one.
+    const code = err?.code ?? err?.cause?.code;
+    if (code === "23505") {
+      res.status(409).json({ error: "This was just saved by another request. Reload the page to see it." });
+      return;
+    }
     req.log?.error({ err }, "pkg write failed");
     res.status(500).json({ error: "Could not save. Nothing was changed. Please try again." });
   }
@@ -79,10 +85,12 @@ async function requireApproved(tx: Tx, companyId: number): Promise<Row> {
   if (p.status !== "active") throw new HttpError(409, p.status === "pending" ? "This company is still waiting for approval." : "This request was not approved.");
   return p;
 }
-async function template(tx: Tx | typeof db, id: number | null | undefined): Promise<Row> {
+async function template(tx: Tx | typeof db, id: number | null | undefined, o: { allowInactiveId?: number | null } = {}): Promise<Row> {
   if (!id) throw new HttpError(400, "Package is required");
   const t = await one(tx, sql`select * from pkg_templates where id = ${id}`);
   if (!t) throw new HttpError(400, "Package not found");
+  // A package marked "Not in use" cannot be given to a company (a company already on it may keep it).
+  if (!t.is_active && t.id !== o.allowInactiveId) throw new HttpError(400, `${t.name} is not in use. Choose another package.`);
   return t;
 }
 /** The first Admin of a company (the person who signed up). */
@@ -191,8 +199,10 @@ router.post("/pkg/requests/:id/approve", superMaster, handle(async (req, res) =>
       before: { status: "pending" }, after: { package: t.name, modules, limits, validFrom: from, validTo: to, changes }, reason,
     });
     if (deal) {
-      await insertDeal(tx, req, companyId, from, deal, "Set on approval");
-      await history(tx, req, { companyId, area: "billing", action: `Deal set from ${dmy(from)}: ${dealText(deal)}`, after: deal });
+      // Rates never start in the past (past months never change): from the start date or today, whichever is later.
+      const dealFrom = from > todayIST() ? from : todayIST();
+      await insertDeal(tx, req, companyId, dealFrom, deal, "Set on approval");
+      await history(tx, req, { companyId, area: "billing", action: `Deal set from ${dmy(dealFrom)}: ${dealText(deal)}`, after: deal });
     }
     const admin = await firstAdmin(tx, companyId);
     return { co, t, admin };
@@ -260,7 +270,7 @@ router.put("/pkg/companies/:id/package", superMaster, handle(async (req, res) =>
     const p = await requireApproved(tx, companyId);
     sameVersion(req.body, p);
     const oldT = p.template_id ? await one(tx, sql`select id, name from pkg_templates where id = ${p.template_id}`) : undefined;
-    const t = await template(tx, templateId);
+    const t = await template(tx, templateId, { allowInactiveId: p.template_id });
     const changed = packageChanges({ name: oldT?.name, modules: p.modules ?? [], limits: p.limits ?? {} }, { name: t.name, modules: modules!, limits: limits! });
     if (!changed.length) throw new HttpError(400, "Nothing changed");
     const newPackage = t.id !== p.template_id;
@@ -670,10 +680,12 @@ router.put("/pkg/templates/:id", superMaster, handle(async (req, res) => {
     if (old.show_on_signup !== t.showOnSignup) changed.push(`Sign-up page ${old.show_on_signup ? "shown" : "hidden"} → ${t.showOnSignup ? "shown" : "hidden"}`);
     if (old.most_chosen !== t.mostChosen) changed.push(`Most chosen ${old.most_chosen ? "on" : "off"} → ${t.mostChosen ? "on" : "off"}`);
     if (isActive !== undefined && old.is_active !== isActive) changed.push(isActive ? "In use again" : "Not in use");
-    if ((old.signup_name ?? null) !== (t.signupName ?? old.signup_name ?? null)) changed.push("Sign-up name changed");
+    // The sign-up name follows the package name unless it was set on its own.
+    const signupName = t.signupName ?? (!old.signup_name || old.signup_name === old.name ? t.name : old.signup_name);
+    if ((old.signup_name ?? null) !== signupName && old.name === t.name) changed.push("Sign-up name changed");
     if (!changed.length) throw new HttpError(400, "Nothing changed");
     const moved = t.mostChosen && !old.most_chosen ? await clearMostChosen(tx, id) : [];
-    await tx.execute(sql`update pkg_templates set name = ${t.name}, signup_name = ${t.signupName ?? old.signup_name ?? t.name}, show_on_signup = ${t.showOnSignup}, most_chosen = ${t.mostChosen},
+    await tx.execute(sql`update pkg_templates set name = ${t.name}, signup_name = ${signupName}, show_on_signup = ${t.showOnSignup}, most_chosen = ${t.mostChosen},
       modules = ${json(t.modules)}::jsonb, limits = ${json(t.limits)}::jsonb, is_active = ${isActive ?? old.is_active}, updated_at = now(), updated_by_user_id = ${req.user!.id} where id = ${id}`);
     await history(tx, req, {
       templateId: id, area: "template", action: changed.join(", ") + (moved.length ? ` (Most chosen moved from ${moved[0]!.name})` : ""),

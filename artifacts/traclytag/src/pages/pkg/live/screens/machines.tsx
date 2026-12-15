@@ -118,7 +118,14 @@ function MachineFields({ id, x }: { id: number; x?: Machine }) {
   const revoke = usePkgSave("POST", activeKey ? `/pkg/companies/${id}/keys/${activeKey.id}/revoke` : "/none");
   const remove = usePkgSave("PUT", edit ? `/pkg/companies/${id}/machines/${x!.id}` : "/none");
   const n = parseAmount;
-  const ok = !!name.trim() && (edit || !!installed) && (!amc || (n(amcAmount) !== null && !!amcDue));
+  const valid = !!name.trim() && (edit || !!installed) && (!amc || (n(amcAmount) !== null && !!amcDue));
+  // Edit: Save turns on only when something is different from the saved machine.
+  const changed = !edit || [
+    name.trim() !== x!.name, (plant || null) !== (x!.plant ? String(x!.plant.id) : null), (serial.trim() || null) !== (x!.serialNo ?? null),
+    n(station) !== x!.stationMonthly, amc !== (x!.amcAmount !== null),
+    amc && n(amcAmount) !== x!.amcAmount, amc && isoOf(amcDue) !== (x!.amcNextDue ?? null),
+  ].some(Boolean);
+  const ok = valid && changed;
 
   const submit = () => {
     const amcPart = amc ? { amcAmount: n(amcAmount), amcFirstDue: isoOf(amcDue) } : { amcAmount: null, amcFirstDue: null };
@@ -144,7 +151,7 @@ function MachineFields({ id, x }: { id: number; x?: Machine }) {
               {edit ? <div className="ff"><span className="fl">Type</span><div className="in trg" style={{ background: "var(--soft2)" }}><b>{TYPE[x!.type] ?? x!.type}</b><span className="hlp">Locked</span></div></div>
                 : <div className="ff"><span className="fl">Type <i className="rq">*</i></span><div className="seg"><button className={type === "print" ? "on" : undefined} onClick={() => setType("print")}>Print station</button><button className={type === "aggregation" ? "on" : undefined} onClick={() => setType("aggregation")}>Aggregation station</button></div></div>}
               <div className="ff"><span className="fl">Plant <span className="opt">Optional</span><span className="dsc">From the company's locations.</span></span>
-                <PCombo options={(locs.data ?? []).map((l) => ({ value: String(l.id), label: l.name, sub: l.city ?? undefined }))} value={plant} onChange={setPlant}
+                <PCombo options={[...(plant ? [{ value: "none", label: "No plant" }] : []), ...(locs.data ?? []).map((l) => ({ value: String(l.id), label: l.name, sub: l.city ?? undefined }))]} value={plant} onChange={(v) => setPlant(v === "none" ? "" : v)}
                   placeholder={locs.data && !locs.data.length ? "No locations yet" : "Pick a plant"} searchPlaceholder="Search plant" countNoun="plants" countNounOne="plant" emptyText="No plant found" ariaLabel="Plant" />
               </div>
               <div className="ff"><span className="fl">Serial no. <span className="opt">Optional</span></span><div className="in"><input className="mono" value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="e.g. ATM-24-0117" /></div></div>

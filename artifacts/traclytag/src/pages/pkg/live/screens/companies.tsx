@@ -1,5 +1,5 @@
 /** Packages (live): 1. All companies, 2. Requests. Same look as the approved v5 screens a0 / a1. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { usePkg, type CompaniesResp, type RequestsResp } from "../api";
 import { date, num, inr, waited } from "../fmt";
@@ -11,7 +11,10 @@ export function AllCompanies() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [page, setPage] = useState(1);
-  const q = new URLSearchParams({ page: String(page), pageSize: "25", ...(search.trim() ? { search: search.trim() } : {}), ...(filter ? { filter } : {}) });
+  // Ask the server only after typing stops for a moment.
+  const [typed, setTyped] = useState("");
+  useEffect(() => { const h = setTimeout(() => setTyped(search.trim()), 300); return () => clearTimeout(h); }, [search]);
+  const q = new URLSearchParams({ page: String(page), pageSize: "25", ...(typed ? { search: typed } : {}), ...(filter ? { filter } : {}) });
   const { data, isLoading, error } = usePkg<CompaniesResp>(`/pkg/companies?${q}`);
   const items = data?.items ?? [];
   const searching = !!search.trim() || !!filter;

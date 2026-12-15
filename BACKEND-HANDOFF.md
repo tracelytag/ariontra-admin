@@ -129,6 +129,18 @@ and `BACKEND-CHANGES-README.md` before anything else.
   Checked: typecheck; headless browser on a fresh test database: 25 / 25 real click flows (approve, reject, package
   save, renew, stop codes, payment, adjustment, deal, machine + key + revoke, details, contract, new package, Legacy →
   package, history); all routes open with no script errors; old flows 107 checks 0 changed.
+- **QC of Phases 0–3b (15/12/2026, owner "1–9 fix kar, sirf active users gin"):** fixed (1) a renamed package kept
+  its old name on the sign-up page (the sign-up name now follows the name unless set on its own); (2) two saves at the
+  same moment gave 500, now 409; (3) a "Not in use" package could be given (now refused, a company already on it may keep
+  it); (4) a deal set on approval could start in the past (now from the start date or today, whichever is later);
+  (5) history and email log are paged in the database (the companies list stays paged after the KPIs are worked out);
+  (6) machine edit: plant can be cleared, Save only when something changed; (7) Package & limits: Renew / Stop codes wait
+  until unsaved package changes are saved or discarded; (8) company search waits for typing to stop; (9) "In use / Not in
+  use" on Edit package. Users limit now counts ACTIVE users only (owner decision). Tests: read 81/81, write 115/115
+  (repeat 114/114), old flows 107 checks 0 changed, browser flows 25/25, all routes without script errors.
+  Still open (old code, Phase S): S1 Bearer bypass also reaches the /api/pkg routes ("Bearer supermaster" = full
+  packages and billing access); CORS reflects any origin with credentials; no rate limit on sign-in; S7 OTP in the
+  login answer. Do not put this branch on a public server before Phase S.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

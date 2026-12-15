@@ -208,6 +208,34 @@ async function main() {
   const pt = (await call("GET", `/pkg/templates/${nt.json.id}`, sm)).json;
   await call("PUT", `/pkg/templates/${nt.json.id}`, sm, { name: pt.name, showOnSignup: false, mostChosen: false, modules: pt.modules, limits: pt.limits, isActive: false, reason: "Test done", expectedUpdatedAt: pt.updatedAt });
 
+  // ---- QC fixes (15/12/2026) ---------------------------------------------------------------------
+  // Sign-up name follows a rename.
+  const pt2 = (await call("GET", `/pkg/templates/${nt.json.id}`, sm)).json;
+  await call("PUT", `/pkg/templates/${nt.json.id}`, sm, { name: `${pt2.name} X`, showOnSignup: true, mostChosen: false, modules: pt2.modules, limits: pt2.limits, isActive: true, reason: "Rename", expectedUpdatedAt: pt2.updatedAt });
+  const sp2 = (await call("GET", "/pkg/public/signup-packages")).json;
+  ok("QC: sign-up name follows the new package name", sp2.some((x: any) => x.name === `${pt2.name} X`), JSON.stringify(sp2.map((x: any) => x.name)));
+  // A "Not in use" package cannot be given.
+  const pt3 = (await call("GET", `/pkg/templates/${nt.json.id}`, sm)).json;
+  await call("PUT", `/pkg/templates/${nt.json.id}`, sm, { name: pt3.name, showOnSignup: false, mostChosen: false, modules: pt3.modules, limits: pt3.limits, isActive: false, reason: "Retire", expectedUpdatedAt: pt3.updatedAt });
+  const c3 = await reg("inactive");
+  await call("POST", "/pkg/my/request", c3.cookie, { templateId: T.starter.id });
+  const inact = await call("POST", `/pkg/requests/${c3.companyId}/approve`, sm, { templateId: nt.json.id, modules: pt3.modules, limits: pt3.limits, validFrom: today(), validTo: plusDays(30), reason: "x" });
+  ok("QC: a 'Not in use' package cannot be given = 400", inact.status === 400 && /not in use/.test(inact.json.error), inact.text);
+  // A deal set on approval never starts in the past.
+  const back = await call("POST", `/pkg/requests/${c3.companyId}/approve`, sm, { ...base, validFrom: plusDays(-40), validTo: plusDays(300), deal: { softwareMonthly: 1000, codeMode: "per_code", perCodeRate: 0.1 } });
+  ok("QC: approve with a past start date = 200", back.status === 200, back.text);
+  ok("QC: its deal starts today, not in the past", (await call("GET", `/pkg/companies/${c3.companyId}/billing`, sm)).json.deals[0]?.effectiveFrom === today());
+  // Two requests at the same moment: one wins, the other gets 409 (not 500).
+  const c4 = await reg("race");
+  const [r1, r2] = await Promise.all([call("POST", "/pkg/my/request", c4.cookie, { templateId: T.starter.id }), call("POST", "/pkg/my/request", c4.cookie, { templateId: T.starter.id })]);
+  ok("QC: double request = one 201 and one 409", [r1.status, r2.status].sort().join() === "201,409", `${r1.status},${r2.status}`);
+  // Users limit counts active users only.
+  const usersBefore = (await call("GET", `/pkg/companies/${c4.companyId}/package`, sm)).json.used?.users ?? (await call("GET", `/pkg/companies/${c4.companyId}/package`, sm)).json.limits?.users?.used;
+  ok("QC: users in use counts the active Admin (1)", usersBefore === 1, String(usersBefore));
+  // History and emails are paged by the database.
+  const hp = (await call("GET", `/pkg/companies/${starter}/history?pageSize=2&page=2`, sm)).json;
+  ok("QC: history page 2 of size 2", hp.items.length === 2 && hp.page === 2 && hp.total >= 4);
+
   // ---- Company Admin: billing visibility -----------------------------------------------------------
   const stAdmin = await login("test_starter_admin", "test123");
   const stOp = await login("test_starter_op", "test123");

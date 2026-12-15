@@ -165,14 +165,15 @@ function Editor({ id, p, templates }: { id: number; p: Approved; templates: Temp
             {renew === "custom" ? <div className="ff" style={{ marginTop: 12 }}><span className="fl">New end date</span><PDate value={customEnd} onChange={setCustomEnd} ariaLabel="New end date" /></div> : null}
             <div className="ff" style={{ marginTop: 12 }}><span className="fl">Payment note <span className="opt">Optional</span></span><div className="in"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="UTR or cheque no." /></div></div>
             {renewSave.error ? <div style={{ marginTop: 10 }}><SaveError error={renewSave.error} /></div> : null}
-            <button className="btn2 wide" style={{ marginTop: 12 }} disabled={!renewTo || renewSave.isPending} onClick={() => renewSave.mutateAsync({ validTo: renewTo, ...(note.trim() ? { note: note.trim() } : {}) }).then(() => { toast(`Renewed to ${date(renewTo)}.`); setNote(""); }, () => {})}>
+            {dr.unsaved ? <p className="hlp" style={{ marginTop: 10 }}>Save or discard the package changes first.</p> : null}
+            <button className="btn2 wide" style={{ marginTop: 12 }} disabled={!renewTo || renewSave.isPending || dr.unsaved > 0} onClick={() => renewSave.mutateAsync({ validTo: renewTo, ...(note.trim() ? { note: note.trim() } : {}) }).then(() => { toast(`Renewed to ${date(renewTo)}.`); setNote(""); }, () => {})}>
               <I n="refresh" />{renewSave.isPending ? "Saving…" : renewTo ? `Renew to ${date(renewTo)}` : "Renew"}
             </button>
           </div>
           <div className="card rc">
             <h5>Code generation<span className="dsc">{p.codesStopped ? "New codes are stopped for this company. Sign-in and data stay; the company sees a banner." : "Stop new codes for this company (for example, payment overdue). Sign-in and data stay; the company sees a banner."}</span></h5>
             {p.codesStopped && p.codesStoppedReason ? <p className="hlp" style={{ margin: "0 0 10px" }}>Reason: {p.codesStoppedReason}</p> : null}
-            <button className={p.codesStopped ? "btn2 wide" : "btn3 wide"} onClick={() => setConfirm(true)}><I n="lock" />{p.codesStopped ? "Start code generation again" : "Stop code generation"}</button>
+            <button className={p.codesStopped ? "btn2 wide" : "btn3 wide"} disabled={dr.unsaved > 0} title={dr.unsaved ? "Save or discard the package changes first." : undefined} onClick={() => setConfirm(true)}><I n="lock" />{p.codesStopped ? "Start code generation again" : "Stop code generation"}</button>
             <p className="hlp" style={{ marginTop: 8 }}>Takes effect on the company's code generation in the next phase.</p>
           </div>
         </aside>

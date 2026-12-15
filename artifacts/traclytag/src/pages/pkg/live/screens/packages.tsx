@@ -74,11 +74,12 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
   const [name, setName] = useState(t?.name ?? "");
   const [shown, setShown] = useState(t?.showOnSignup ?? true);
   const [popular, setPopular] = useState(t?.mostChosen ?? false);
+  const [inUse, setInUse] = useState(t?.isActive ?? true);
   const [perCompany, setPerCompany] = useState(t ? LIMIT_KEYS.every((k) => (t.limits[k] ?? null) === null) : false);
   const [reason, setReason] = useState("");
   const other = templates.find((x) => x.mostChosen && x.id !== t?.id);
   const tplPerCompany = (x: Template) => LIMIT_KEYS.every((k) => (x.limits[k] ?? null) === null);
-  const unsavedCount = (x: Template) => dr.unsaved + Number(name !== x.name) + Number(shown !== x.showOnSignup) + Number(popular !== x.mostChosen) + Number(perCompany !== tplPerCompany(x));
+  const unsavedCount = (x: Template) => dr.unsaved + Number(name !== x.name) + Number(shown !== x.showOnSignup) + Number(popular !== x.mostChosen) + Number(perCompany !== tplPerCompany(x)) + Number(inUse !== x.isActive);
   const unsaved = t ? unsavedCount(t) : 0;
   const [, go] = useLocation();
   const save = usePkgSave(t ? "PUT" : "POST", t ? `/pkg/templates/${t.id}` : "/pkg/templates");
@@ -87,7 +88,7 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
   const submit = () => save.mutateAsync({
     name: name.trim(), showOnSignup: shown, mostChosen: popular, modules: dr.d.modules,
     limits: perCompany ? { products: null, skus: null, users: null, plants: null } : dr.d.limits,
-    reason: reason.trim(), ...(t ? { expectedUpdatedAt: t.updatedAt } : {}),
+    reason: reason.trim(), ...(t ? { expectedUpdatedAt: t.updatedAt, isActive: inUse } : {}),
   }).then((r: any) => { toast(t ? `${name.trim()} saved. New approvals use it.` : `${name.trim()} added.`); go(t ? "/pkg/packages" : `/pkg/packages/${r?.id ?? ""}`); }, () => {});
 
   return (
@@ -108,6 +109,7 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
             <div className="fs-b"><div className="grid2">
               <div className="ff"><span className="fl">Name <i className="rq">*</i>{nameTaken ? <span className="dsc" style={{ color: "var(--bad)" }}>A package with this name already exists.</span> : null}</span><div className="in"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Growth plus" /></div></div>
               <div className="ff"><span className="fl">On the sign-up page</span><div className="seg"><button className={shown ? "on" : undefined} onClick={() => setShown(true)}>Shown</button><button className={!shown ? "on" : undefined} onClick={() => setShown(false)}>Hidden</button></div></div>
+              {t ? <div className="ff"><span className="fl">In use<span className="dsc">"Not in use" hides it at sign-up and from new approvals. Companies already on it keep it.</span></span><div className="seg"><button className={inUse ? "on" : undefined} onClick={() => setInUse(true)}>In use</button><button className={!inUse ? "on" : undefined} onClick={() => { setInUse(false); setShown(false); setPopular(false); }}>Not in use</button></div></div> : null}
               <div className="ff"><span className="fl">Most chosen tag<span className="dsc">Only one package can have it.{other ? ` Turning it on here removes it from ${other.name}.` : ""}</span></span><div className="seg"><button className={popular ? "on" : undefined} onClick={() => setPopular(true)}>On</button><button className={!popular ? "on" : undefined} onClick={() => setPopular(false)}>Off</button></div></div>
             </div></div>
           </section>
@@ -122,7 +124,7 @@ function EditForm({ t, templates }: { t: TemplateResp | null; templates: Templat
             <div className="savebar" role="region" aria-label="Unsaved changes">
               <span className="msg"><i />{t ? `${unsaved} unsaved change${unsaved > 1 ? "s" : ""}` : "New package"}</span>
               <label className="rsn"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (required), e.g. Growth now includes SMS verification" /></label>
-              {t ? <button className="btn2" disabled={save.isPending} onClick={() => { dr.discard(); setName(t.name); setShown(t.showOnSignup); setPopular(t.mostChosen); setPerCompany(tplPerCompany(t)); setReason(""); save.reset(); }}>Discard</button> : <button className="btn2" onClick={() => go("/pkg/packages")}>Cancel</button>}
+              {t ? <button className="btn2" disabled={save.isPending} onClick={() => { dr.discard(); setName(t.name); setShown(t.showOnSignup); setPopular(t.mostChosen); setPerCompany(tplPerCompany(t)); setInUse(t.isActive); setReason(""); save.reset(); }}>Discard</button> : <button className="btn2" onClick={() => go("/pkg/packages")}>Cancel</button>}
               <button className="btn" disabled={!canSave} onClick={submit}>{save.isPending ? "Saving…" : "Save package"}</button>
             </div>
           ) : null}
