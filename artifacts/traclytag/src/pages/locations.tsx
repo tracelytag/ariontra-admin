@@ -20,6 +20,7 @@ import {
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { ComboBox } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 
 /*
  * UI redesign v4 (see UI-REDESIGN.md). Same API calls (list / delete), same Add / Edit routes, same rules.
@@ -201,6 +202,9 @@ export default function Locations() {
     toast.success(`Exported ${nfmt.format(sorted.length)} locations`);
   };
   const colSpan = isMaster ? 6 : 5;
+  // Client screens page 4: plants = locations (screens only).
+  const pkgLim = usePkgLimits();
+  const plantsFull = !!pkgLim.plants?.full;
   const goNew = () => setLocation("/locations/new");
 
   return (
@@ -223,9 +227,10 @@ export default function Locations() {
                 <Download /> <span>Export CSV ({sorted.length})</span>
               </button>
               {/* Was: "Add Factory" */}
-              <button type="button" className="btn" onClick={goNew}><Plus /> Add location</button>
+              <button type="button" className="btn" onClick={goNew} disabled={plantsFull} title={plantsFull ? "Your package's plants limit is full" : undefined}><Plus /> Add location</button>
             </div>
           </div>
+          <PkgLimitStrip use={pkgLim.plants} one="plant" many="plants" />
 
           <section className="kpis" aria-label="Overview">
             {kpis.map((k) => (
@@ -302,7 +307,7 @@ export default function Locations() {
                       <div className="ei"><MapPin /></div>
                       <p>No locations yet</p>
                       <span>Add your factories and warehouses to use them in batches and reports.</span>
-                      <button type="button" className="btn" onClick={goNew}><Plus /> Add location</button>
+                      <button type="button" className="btn" disabled={plantsFull} onClick={goNew}><Plus /> Add location</button>
                     </div>
                   </td>
                 </tr>

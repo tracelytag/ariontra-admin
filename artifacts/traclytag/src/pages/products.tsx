@@ -60,6 +60,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 
 const productSchema = z.object({
@@ -197,6 +198,10 @@ export default function Products() {
     return matchesSearch && matchesCategory && matchesMarketedBy && matchesMinMrp && matchesMaxMrp;
   });
 
+  // Client screens page 4: package limits (screens only). SKUs = product rows; products = different product names.
+  const pkgLim = usePkgLimits();
+  const skusFull = !!pkgLim.skus?.full;
+  const productsFull = !!pkgLim.products?.full;
   const handleExportXlsx = () => {
     if (!filteredProducts.length) {
       toast.error("No products to export");
@@ -439,11 +444,13 @@ export default function Products() {
               <button type="button" className="btn2" onClick={handleExportXlsx}>
                 <Download /> <span>Export XLSX ({filteredProducts.length})</span>
               </button>
-              <button type="button" className="btn" onClick={() => setLocation("/products/new")}>
+              <button type="button" className="btn" onClick={() => setLocation("/products/new")} disabled={skusFull} title={skusFull ? "Your package's SKU limit is full" : undefined}>
                 <Plus /> Add product
               </button>
             </div>
           </div>
+          <PkgLimitStrip use={pkgLim.skus ?? pkgLim.products} one={pkgLim.skus ? "SKU" : "product"} many={pkgLim.skus ? "SKUs" : "products"}
+            extra={pkgLim.skus && pkgLim.products ? (productsFull && !skusFull ? `Products limit full (${pkgLim.products.used} of ${pkgLim.products.limit}): you can add SKUs of your existing products only.` : `Products: ${pkgLim.products.used} of ${pkgLim.products.limit}.`) : undefined} />
 
           <section className="kpis" aria-label="Overview">
             {kpis.map((k) => (
@@ -631,7 +638,7 @@ export default function Products() {
                       </svg>
                       <p>No products yet</p>
                       <span>Add your first product to start creating batches and printing codes.</span>
-                      <button type="button" className="btn" onClick={() => setLocation("/products/new")}><Plus /> Add product</button>
+                      <button type="button" className="btn" disabled={skusFull} onClick={() => setLocation("/products/new")}><Plus /> Add product</button>
                     </div>
                   </td>
                 </tr>

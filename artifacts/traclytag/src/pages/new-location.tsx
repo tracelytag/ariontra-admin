@@ -19,6 +19,7 @@ import { ChevronRight, ArrowLeft, Check } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 /* v4: the old Button / Input / native Select imports are no longer used (all fields use the .f3 form look and the shared pickers). */
 
 /*
@@ -56,6 +57,9 @@ export default function NewLocation() {
 
   const { confirmCount } = useConfirmAlerts();
   const createLocation = useCreateLocation();
+  // Client screens page 4: on Add only (never on Edit), the package's plants limit (screens only).
+  const pkgLim = usePkgLimits();
+  const plantsFull = !isEdit && !!pkgLim.plants?.full;
   const { data: currentUser } = useGetCurrentUser();
   const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
@@ -306,12 +310,13 @@ export default function NewLocation() {
                 {isEdit ? (<><ArrowLeft /> Back to locations</>) : "Cancel"}
               </button>
               {!isEdit && (
-                <button type="submit" className="btn" disabled={createLocation.isPending}>
+                <button type="submit" className="btn" disabled={createLocation.isPending || plantsFull} title={plantsFull ? "Your package's plants limit is full" : undefined}>
                   {createLocation.isPending ? <span className="spin lt" /> : <Check />} Save location
                 </button>
               )}
             </div>
           </div>
+          {plantsFull ? <PkgLimitStrip use={pkgLim.plants} one="plant" many="plants" /> : null}
         </header>
 
         <section className="body">

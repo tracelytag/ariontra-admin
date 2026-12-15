@@ -17,6 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
 import { AVAILABLE_MODULES, ROLES_IGNORING_MODULES, ROLE_PRESETS, isBlockedModule } from "@/lib/user-modules";
+import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 
 /*
  * UI redesign v4 (see UI-REDESIGN.md). Same form, same fields, same validation, same POST (useCreateUser) and same
@@ -73,6 +74,9 @@ export default function NewUser() {
   // v4: module tick-boxes on Add user (same enabledModules field the API already takes; Edit had it already).
   // They start ticked with the usual modules for the chosen role (was: every module for every role). Master / Super Master ignore them.
   const watchedRole = form.watch("role");
+  // Client screens page 4: users limit and modules the package keeps off (screens only; old API unchanged).
+  const pkgLim = usePkgLimits();
+  const usersFull = !!pkgLim.users?.full;
   const [mods, setMods] = useState<string[]>(ROLE_PRESETS["operator"]);
   const [modsTouched, setModsTouched] = useState(false);
   useEffect(() => {
@@ -89,7 +93,8 @@ export default function NewUser() {
 
     const payload: any = { ...values };
     if (!ROLES_IGNORING_MODULES.includes(values.role)) {
-      payload.enabledModules = mods.filter((id) => !isBlockedModule(values.role, id)).join(",");
+      // Modules the package keeps off are not sent (the server would take them away again anyway).
+      payload.enabledModules = mods.filter((id) => !isBlockedModule(values.role, id) && !pkgLim.blocked[id]).join(",");
     }
     createUser.mutate({ data: payload }, {
       onSuccess: () => {
@@ -184,11 +189,15 @@ export default function NewUser() {
               {/* Was: "Discard" and "Save User" */}
               {/* Final QC: "Cancel" as on the other Add pages. Was: "Back to users" (same action). */}
               <button type="button" className="btn2" onClick={() => setLocation("/users")}>Cancel</button>
-              <button type="submit" className="btn" disabled={createUser.isPending}>
+              <button type="submit" className="btn" disabled={createUser.isPending || usersFull} title={usersFull ? "Your package's users limit is full" : undefined}>
                 {createUser.isPending ? <span className="spin lt" /> : <Check />} Save user
               </button>
             </div>
           </div>
+          {usersFull ? <PkgLimitStrip use={pkgLim.users} one="user" many="users" />
+            : pkgLim.users && pkgLim.users.limit !== null ? (
+              <div className="pkg-strip" role="status"><span><b>This will be user {(pkgLim.users.used + 1).toLocaleString("en-IN")} of {pkgLim.users.limit.toLocaleString("en-IN")} allowed by your package.</b> Admin, managers and operators all count.</span></div>
+            ) : null}
         </header>
 
         <section className="body">
@@ -265,15 +274,16 @@ export default function NewUser() {
                       <div className="mtl">
                         {AVAILABLE_MODULES.filter((m) => isMaster || m.id !== "companies").map((mod) => {
                           const on = mods.includes(mod.id);
-                          const blocked = isBlockedModule(role, mod.id);
+                          const pkgWhy = pkgLim.blocked[mod.id]; // e.g. "Aggregation is not in your package"
+                          const blocked = isBlockedModule(role, mod.id) || !!pkgWhy;
                           return (
-                            <label key={mod.id} className={cn("mt", on && !blocked && "on", blocked && "dis")} title={blocked ? "Not available for this role" : undefined}>
+                            <label key={mod.id} className={cn("mt", on && !blocked && "on", blocked && "dis")} title={pkgWhy ?? (blocked ? "Not available for this role" : undefined)}>
                               <input
                                 type="checkbox" checked={on && !blocked} disabled={blocked}
                                 onChange={(e) => { setModsTouched(true); setMods(e.target.checked ? [...mods, mod.id] : mods.filter((m) => m !== mod.id)); }}
                               />
                               <span className="mtc" aria-hidden="true"><Check /></span>
-                              <span className="mtx"><b>{mod.label}</b><small>{mod.desc}</small></span>
+                              <span className="mtx"><b>{mod.label}</b><small>{mod.desc}</small>{pkgWhy ? <small className="pkg-why">{pkgWhy}</small> : null}</span>
                             </label>
                           );
                         })}

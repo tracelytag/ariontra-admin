@@ -24,6 +24,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
 import { AVAILABLE_MODULES, isBlockedModule } from "@/lib/user-modules";
+import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 
 /*
  * UI redesign v4 (see UI-REDESIGN.md). Same API calls (list / update / delete / impersonate), same rules for who can edit,
@@ -219,6 +220,9 @@ export default function Users() {
   };
   // v4: "Add user" follows the API (Master, Super Master and Admin). Was: Master, Super Master and Manager (client_admin).
   const canAdd = isMaster || currentUser?.role === "admin";
+  // Client screens page 4: the package's users limit (screens only; nothing for Master / Super Master / Legacy).
+  const pkgLim = usePkgLimits();
+  const usersFull = !!pkgLim.users?.full;
   const needsCompany = (r: string) => r === "admin" || r === "client_admin" || r === "operator";
   const isActiveRow = (u: any) => u.isActive !== false;
   const initials = (name: string) => String(name || "").slice(0, 2).toUpperCase() || "-";
@@ -360,12 +364,13 @@ export default function Users() {
                 <Download /> <span>Export CSV ({sorted.length})</span>
               </button>
               {canAdd && (
-                <button type="button" className="btn" onClick={() => setLocation("/users/new")}>
+                <button type="button" className="btn" onClick={() => setLocation("/users/new")} disabled={usersFull} title={usersFull ? "Your package's users limit is full" : undefined}>
                   <Plus /> Add user
                 </button>
               )}
             </div>
           </div>
+          <PkgLimitStrip use={pkgLim.users} one="user" many="users" extra={pkgLim.users?.full ? undefined : "Admin, managers and operators all count."} />
 
           <section className="kpis" aria-label="Overview">
             {kpis.map((k) => (
@@ -442,7 +447,7 @@ export default function Users() {
                       <div className="ei"><UsersIcon /></div>
                       <p>No users yet</p>
                       <span>Add the people who will sign in and choose what each can open.</span>
-                      {canAdd && <button type="button" className="btn" onClick={() => setLocation("/users/new")}><Plus /> Add user</button>}
+                      {canAdd && <button type="button" className="btn" disabled={usersFull} onClick={() => setLocation("/users/new")}><Plus /> Add user</button>}
                     </div>
                   </td>
                 </tr>

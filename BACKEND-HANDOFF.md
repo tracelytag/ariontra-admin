@@ -204,6 +204,12 @@ and `BACKEND-CHANGES-README.md` before anything else.
   far, balance, statements with View (lines), machines + AMC, payments; Admin switch "Show billing to other users".
   General tab and the Super Master page unchanged. Dashboard banner links "See billing" / "Your package" now on.
   Browser 14/14, screenshots 1366 / 1920.
+- **Client screens page 4 (Users rights + limit full): done 15/12/2026.** `components/pkg/PkgLimits.tsx`
+  (`usePkgLimits`, `PkgLimitStrip`): Users, Locations and Products lists show "X of Y used" (amber "contact
+  ARIONTRA" note when full) and the Add button turns off when full; Add user / Add location Save off when full
+  (Edit location never blocked); Add / Edit user rights: modules not in the package are greyed out with the reason
+  and never sent. Legacy, Master and Super Master unchanged. **Limits are checked in the screens only**: the old
+  server routes do not check them (server-side checks are a later, separate step). Browser 17/17.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

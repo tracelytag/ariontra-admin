@@ -7,6 +7,7 @@ import { ChevronRight, ArrowLeft, Check, Info } from "lucide-react";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
 import { AVAILABLE_MODULES, isBlockedModule } from "@/lib/user-modules";
+import { usePkgLimits } from "@/components/pkg/PkgLimits"; // client screens page 4
 
 /*
  * UI redesign v4 (owner, 2026-12-08: "no popups, Edit is a page"). This is the old Edit user popup of users.tsx as its own page.
@@ -42,6 +43,7 @@ export default function EditUser() {
   const [editRole, setEditRole] = useState<Role>("operator");
   const [editIsActive, setEditIsActive] = useState(true);
   const [editModules, setEditModules] = useState<string[]>([]);
+  const pkgBlocked = usePkgLimits().blocked; // old modules the company's package keeps off
   const [editPassword, setEditPassword] = useState("");
   const [editCompanyId, setEditCompanyId] = useState<number | null>(null);
   const [filled, setFilled] = useState(false);
@@ -215,12 +217,14 @@ export default function EditUser() {
                       {AVAILABLE_MODULES.filter((m) => isMaster || m.id !== "companies").map((mod) => {
                         const on = editModules.includes(mod.id);
                         // A box that has no effect for this role is greyed out. The saved value is not touched.
-                        const blocked = isBlockedModule(editRole, mod.id);
+                        // Client screens page 4: also greyed out when the company's package keeps the module off (with the reason).
+                        const pkgWhy = pkgBlocked[mod.id];
+                        const blocked = isBlockedModule(editRole, mod.id) || !!pkgWhy;
                         return (
-                          <label key={mod.id} className={cn("mt", on && "on", blocked && "dis")} title={blocked ? "Not available for this role" : undefined}>
+                          <label key={mod.id} className={cn("mt", on && "on", blocked && "dis")} title={pkgWhy ?? (blocked ? "Not available for this role" : undefined)}>
                             <input type="checkbox" checked={on} disabled={blocked} onChange={(e) => setEditModules(e.target.checked ? [...editModules, mod.id] : editModules.filter((m) => m !== mod.id))} />
                             <span className="mtc" aria-hidden="true"><Check /></span>
-                            <span className="mtx"><b>{mod.label}</b><small>{mod.desc}</small></span>
+                            <span className="mtx"><b>{mod.label}</b><small>{mod.desc}</small>{pkgWhy ? <small className="pkg-why">{pkgWhy}</small> : null}</span>
                           </label>
                         );
                       })}
