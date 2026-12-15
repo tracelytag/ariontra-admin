@@ -7,6 +7,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { customFetch, useGetCurrentUser } from "@workspace/api-client-react";
 import { AlertTriangle, Lock, Clock, Gauge, MessageCircle } from "lucide-react";
+import { Link } from "wouter";
 import "./pkg-banner.css";
 
 type Banner = { kind: string; daysLeft?: number | null; validTo?: string | null; pct?: number; codes?: number; packSize?: number };
@@ -31,6 +32,8 @@ export function PkgBanner() {
   const b = [...data.banners].filter((x) => ORDER.includes(x.kind)).sort((a, c) => ORDER.indexOf(a.kind) - ORDER.indexOf(c.kind))[0];
   if (!b) return null;
 
+  // Pack banners only reach users who may see billing, so the link is safe to show with them.
+  const billing = <Link className="pkg-bnr-a" href="/settings/billing">See billing</Link>;
   const contact = <a className="pkg-bnr-a" href={WHATSAPP} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />Contact ARIONTRA</a>;
   switch (b.kind) {
     case "expired":
@@ -38,11 +41,11 @@ export function PkgBanner() {
     case "codes_stopped":
       return <Box tone="bad" icon={<Lock />} title="New code generation is stopped." text="Please contact ARIONTRA. You can still sign in and see all your data." action={contact} />;
     case "pack_full":
-      return <Box tone="wa" icon={<Gauge />} title={`${n(b.codes)} of ${n(b.packSize)} QR codes used this month (${b.pct}%).`} text="Codes above the pack are billed at the extra code rate." />;
+      return <Box tone="wa" icon={<Gauge />} title={`${n(b.codes)} of ${n(b.packSize)} QR codes used this month (${b.pct}%).`} text="Codes above the pack are billed at the extra code rate." action={billing} />;
     case "ending":
-      return <Box tone="wa" icon={<Clock />} title={`Your package ends on ${dmy(b.validTo)} (${b.daysLeft === 0 ? "today" : b.daysLeft === 1 ? "tomorrow" : `in ${b.daysLeft} days`}).`} text="Renew to keep making codes." action={contact} />;
+      return <Box tone="wa" icon={<Clock />} title={`Your package ends on ${dmy(b.validTo)} (${b.daysLeft === 0 ? "today" : b.daysLeft === 1 ? "tomorrow" : `in ${b.daysLeft} days`}).`} text="Renew to keep making codes." action={<><Link className="pkg-bnr-a" href="/settings/package">Your package</Link>{contact}</>} />;
     default:
-      return <Box tone="wa" icon={<Gauge />} title={`${n(b.codes)} of ${n(b.packSize)} QR codes used this month (${b.pct}%).`} text="Codes above the pack are billed at the extra code rate." />;
+      return <Box tone="wa" icon={<Gauge />} title={`${n(b.codes)} of ${n(b.packSize)} QR codes used this month (${b.pct}%).`} text="Codes above the pack are billed at the extra code rate." action={billing} />;
   }
 }
 

@@ -262,6 +262,9 @@ function Router() {
       <Route path="/reports/product"><ProtectedRoute component={ReportsHub} /></Route>
       <Route path="/reports/marked-by"><ProtectedRoute component={ReportsHub} /></Route>
       <Route path="/settings"><ProtectedRoute component={Settings} /></Route>
+      {/* Client screens page 3 (15/12/2026): Settings tabs "Your package" and "Billing" (same Settings page). */}
+      <Route path="/settings/package"><ProtectedRoute component={Settings} /></Route>
+      <Route path="/settings/billing"><ProtectedRoute component={Settings} /></Route>
       <Route path="/support"><ProtectedRoute component={Support} /></Route>
       <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
       <Route path="/system"><ProtectedRoute component={System} /></Route>

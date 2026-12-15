@@ -197,6 +197,13 @@ and `BACKEND-CHANGES-README.md` before anything else.
   package ended > codes stopped > pack full > ends soon > pack 80%; "Contact ARIONTRA" opens WhatsApp. Nothing for
   Master / Super Master / Legacy or when the call fails. "See billing" / "Your package" links wait for page 3.
   Browser 9/9, screenshots 1366 / 1920.
+- **Client screens page 3 (Settings → Your package / Billing): done 15/12/2026.** `pages/settings-pkg.tsx` (+ css):
+  tabs General / Your package / Billing for company users with a package (`/settings`, `/settings/package`,
+  `/settings/billing`; 2 routes in `App.tsx`; `isV2Page` now `startsWith("/settings")`). Your package: name + extras,
+  valid till, status, limits with bars, modules in / not in the package, contract, Contact ARIONTRA. Billing: month so
+  far, balance, statements with View (lines), machines + AMC, payments; Admin switch "Show billing to other users".
+  General tab and the Super Master page unchanged. Dashboard banner links "See billing" / "Your package" now on.
+  Browser 14/14, screenshots 1366 / 1920.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

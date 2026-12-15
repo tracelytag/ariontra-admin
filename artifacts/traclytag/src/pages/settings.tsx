@@ -9,6 +9,8 @@ import { usePackagingLevelVisibility } from "@/hooks/use-packaging-level-visibil
 import { useConfirmAlerts } from "@/hooks/useConfirmAlerts";
 import { SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { useLocation } from "wouter";
+import { SettingsTabs, YourPackageTab, BillingTab, usePkgSettingsTabs } from "./settings-pkg"; // client screens page 3
 
 // ---------- v2 presentation helpers (layout only; same settings, hooks and API) ----------
 
@@ -121,6 +123,10 @@ export default function Settings() {
   };
 
   const isSuperMaster = currentUser?.role === "super_master";
+  // Client screens page 3: /settings/package and /settings/billing for company users with a package.
+  const [loc] = useLocation();
+  const pkgTabs = usePkgSettingsTabs();
+  const tab: "general" | "package" | "billing" = !pkgTabs.show ? "general" : loc.startsWith("/settings/billing") && pkgTabs.billing ? "billing" : loc.startsWith("/settings/package") ? "package" : "general";
 
   // v4: settings keep the v3 card look (.f3) and the sticky header, no hero (see UI-REDESIGN.md).
   const header = (subtitle: string) => (
@@ -142,13 +148,18 @@ export default function Settings() {
   if (!isSuperMaster) {
     return (
       <div className="ari-pg f3 sheet-sc">
-        {header("Platform settings.")}
+        {header(pkgTabs.show ? "Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it." : "Platform settings.")}
         <section className="body ent">
+          <SettingsTabs tab={tab} />
+          {tab === "package" ? <div style={{ marginTop: 18 }}><YourPackageTab /></div>
+            : tab === "billing" ? <div style={{ marginTop: 18 }}><BillingTab /></div>
+            : (
           <div className="empty bx">
             <div className="ei"><Lock /></div>
             <p>Only the Super Master can change these settings</p>
             <span>Ask the ARIONTRA team if something needs to change.</span>
           </div>
+            )}
         </section>
       </div>
     );
