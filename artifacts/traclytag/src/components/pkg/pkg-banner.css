@@ -1,0 +1,14 @@
+/* Client screens page 2: the dashboard package banner (ARIONTRA palette v1.1, no gradients). */
+.pkg-bnr{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:12px 16px;border-radius:14px;border:1px solid;font-size:13.5px;line-height:1.45}
+.pkg-bnr.wa{background:#FFF8EC;border-color:#F3DDB3}
+.pkg-bnr.bad{background:#FEF3F2;border-color:#F7C9C4}
+.pkg-bnr-i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fff}
+.pkg-bnr.wa .pkg-bnr-i{color:#B54708}
+.pkg-bnr.bad .pkg-bnr-i{color:#B42318}
+.pkg-bnr-i svg{width:18px;height:18px}
+.pkg-bnr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pkg-bnr-t b{color:#071A38;font-weight:700}
+.pkg-bnr-t span{color:#55607A}
+.pkg-bnr-a{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:10px;border:1px solid #DCE1E8;background:#fff;color:#056b69;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
+.pkg-bnr-a:hover{border-color:#056b69}
+.pkg-bnr-a svg{width:15px;height:15px}

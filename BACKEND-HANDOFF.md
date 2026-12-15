@@ -192,6 +192,11 @@ and `BACKEND-CHANGES-README.md` before anything else.
   empty), `companies.address` (if empty or holding the website), `companies.company_url` (if empty); the full name goes to
   the new table `pkg_signups` (table 15, users has no column for it) and is used in Requests and in emails. Not saved
   when no package is offered at sign-up (no request is sent then). Tests: write 119/119 (+4), browser sign-up 15/15.
+- **Client screens page 2 (Dashboard banners): done 15/12/2026.** `components/pkg/PkgBanner.tsx` (+ `pkg-banner.css`),
+  added inside the dashboard header (`pages/dashboard-v4.tsx`: 1 import + 1 line). One banner, most important first:
+  package ended > codes stopped > pack full > ends soon > pack 80%; "Contact ARIONTRA" opens WhatsApp. Nothing for
+  Master / Super Master / Legacy or when the call fails. "See billing" / "Your package" links wait for page 3.
+  Browser 9/9, screenshots 1366 / 1920.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

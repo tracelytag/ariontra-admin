@@ -11,6 +11,7 @@ import { ComboBox, SelectMenu, DateField, toIso } from "@/components/ari/pickers
 import { cn } from "@/lib/utils";
 import { hasCityOnMap } from "@/components/ari/IndiaMap";
 import { ScanMap, hasScanMapCity } from "@/components/ari/ScanMap";
+import { PkgBanner } from "@/components/pkg/PkgBanner"; // client screens page 2 (owner 15/12/2026)
 
 /*
  * UI redesign (see UI-REDESIGN.md, Dashboard). This page replaces pages/dashboard.tsx on the /dashboard route
@@ -839,6 +840,8 @@ export default function DashboardV4() {
       */}
 
       <header className="ph ent v5-hd">
+        {/* Package banner (client screens page 2): one at a time; renders nothing for Master / Super Master / Legacy. */}
+        <PkgBanner />
         <div className="ph-r">
           <div>
             <span className="v5-eb"><i aria-hidden="true" />{ROLE_NAME[role] || "Dashboard"}{user?.companyName ? ` · ${user.companyName}` : isMaster ? " · All companies" : ""}</span>
