@@ -281,6 +281,24 @@ export const PKG_TABLES: { name: string; create: string[] }[] = [
       `CREATE INDEX IF NOT EXISTS "pkg_email_log_company_idx" ON "pkg_email_log" USING btree ("company_id","created_at");`,
     ],
   },
+  {
+    name: "pkg_contracts",
+    create: [
+      `CREATE TABLE IF NOT EXISTS "pkg_contracts" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "company_id" integer NOT NULL,
+  "gs1_consulting" text,
+  "data_retention_years" integer,
+  "hosting" text,
+  "updated_by_user_id" integer,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "pkg_contracts_company_id_unique" UNIQUE("company_id"),
+  CONSTRAINT "pkg_contracts_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action,
+  CONSTRAINT "pkg_contracts_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action
+);`,
+    ],
+  },
 ];
 
 export async function ensurePkgTables(): Promise<void> {

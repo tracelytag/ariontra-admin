@@ -99,6 +99,21 @@ and `BACKEND-CHANGES-README.md` before anything else.
     (3) the plant picker on Add machine needs the company's locations (Phase 3, read from `locations`);
     (4) "This month so far" has no live count until billing (Phase 5).
 - **Phase 2b – the 18 `/pkg` screens on real data:** see status above.
+- **Phase 3a status: done 15/12/2026** (owner "Phase 3a shuru kar, pkg_contracts aur email abhi bhejo").
+  `routes/pkg-write.ts` (mounted from `routes/pkg.ts`): 23 write routes + `GET /pkg/companies/:id/locations`.
+  Request (`POST /pkg/my/request`: company Admin, company ≤ 24 h old, no package row yet), approve / reject,
+  Legacy → package, package change (reason required; optional `expectedUpdatedAt` → 409 if someone saved since),
+  renew, stop / start codes, company details (writes the OLD `companies` table, same columns as the old Companies
+  page; the only old table written), contract (`pkg_contracts`, new table 13), deal (from today or later), extras,
+  payment, adjustment (this month), machines (type / installed on / price locked), station keys (`stk_…`, shown once,
+  sha256 hash stored, older key of the machine stops), key / device revoke, templates (one "Most chosen"), billing
+  visibility (company Admin). Each change: one transaction + a `pkg_history` row. Checks in `lib/pkg-validate.ts`
+  (no new dependency). Emails: `lib/pkg-mail.ts` uses the same SMTP settings as `lib/mail.ts` (unchanged); sent after
+  the save, result in `pkg_email_log` (sent / failed / skipped); `PKG_EMAILS=off` turns sending off.
+  Fixed on the way: per-code rates were rounded to 2 decimals in the read API (now 4).
+  Tests on a fresh test database: read 81 / 81, write 108 / 108 (repeat run 107 / 107), old flows 107 checks 0 changed,
+  schema-check server-made vs `db push`: same (146 columns, 48 constraints, 28 indexes), `db push` "No changes".
+  Still Phase 4: nothing here changes what old screens, the mobile app or code generation do.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

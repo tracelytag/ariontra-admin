@@ -12,6 +12,8 @@ type Row = Record<string, any>;
 const rows = async (q: ReturnType<typeof sql>): Promise<Row[]> => (await db.execute(q)).rows as Row[];
 const num = (v: unknown): number => (v === null || v === undefined ? 0 : Math.round(Number(v) * 100) / 100);
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : num(v));
+/** Per-code rates keep 4 decimals (₹0.0905). */
+const rateOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Math.round(Number(v) * 10000) / 10000);
 
 /** Today as YYYY-MM-DD in India time (all package dates are Indian calendar dates). */
 export function todayIST(): string {
@@ -182,8 +184,10 @@ export async function getCompany(id: number) {
       iec_code, company_prefix, company_url, created_at
     from companies where id = ${id}`);
   const people = await signupPeople([id]);
+  const [k] = await rows(sql`select gs1_consulting, data_retention_years, hosting, updated_at from pkg_contracts where company_id = ${id}`);
   return {
     ...summary,
+    contract: k ? { gs1Consulting: k.gs1_consulting, dataRetentionYears: k.data_retention_years, hosting: k.hosting, updatedAt: k.updated_at } : null,
     details: {
       name: d.name, email: d.email, address: d.address, gstin: d.gstin, pan: d.pan, cin: d.cin,
       msmeRegistrationNo: d.msme_registration_no, fssaiLicenseNo: d.fssai_license_no, drugLicenseNo: d.drug_license_no,
@@ -213,7 +217,7 @@ export async function getPackage(id: number) {
     full: limits[k] !== null && limits[k] !== undefined && used[k] >= limits[k],
   });
   return {
-    legacy: false, state, daysLeft, status: p.status,
+    legacy: false, state, daysLeft, status: p.status, updatedAt: p.updated_at,
     package: { templateId: p.template_id, key: p.template_key, name: p.template_name, changes: changesFromTemplate(p) },
     requested: p.requested_template_id ? { templateId: p.requested_template_id, name: p.requested_name } : null,
     validFrom: p.valid_from, validTo: p.valid_to,
@@ -232,8 +236,8 @@ export async function getBilling(id: number) {
   const today = todayIST();
   const deals = (await rows(sql`select * from pkg_deals where company_id = ${id} order by effective_from desc, id desc`)).map((d) => ({
     id: d.id, effectiveFrom: d.effective_from, softwareMonthly: numOrNull(d.software_monthly), codeMode: d.code_mode,
-    packSize: d.pack_size, packPrice: numOrNull(d.pack_price), extraCodeRate: numOrNull(d.extra_code_rate),
-    perCodeRate: numOrNull(d.per_code_rate), reason: d.reason, createdAt: d.created_at,
+    packSize: d.pack_size, packPrice: numOrNull(d.pack_price), extraCodeRate: rateOrNull(d.extra_code_rate),
+    perCodeRate: rateOrNull(d.per_code_rate), reason: d.reason, createdAt: d.created_at,
   }));
   const current = deals.find((d) => d.effectiveFrom <= today) ?? null;
   const upcoming = deals.filter((d) => d.effectiveFrom > today).at(-1) ?? null;

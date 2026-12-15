@@ -18,6 +18,7 @@ import {
   listCompanies, listRequests, getCompany, getPackage, getBilling, getStatement, getMachines, getHistory,
   billingOverview, listEmails, listTemplates, getTemplate, signupPackages, myPackage, stateOf,
 } from "../lib/pkg-read.js";
+import writeRouter from "./pkg-write.js";
 
 const router: IRouter = Router();
 const superMaster = requireRole("super_master");
@@ -54,7 +55,7 @@ async function companyFromUrl(req: Request, res: Response): Promise<number | nul
 }
 
 router.get("/pkg/health", superMaster, (_req, res): void => {
-  res.json({ ok: true, module: "pkg", phase: "2a", tables: PKG_TABLES.map((t) => t.name) });
+  res.json({ ok: true, module: "pkg", phase: "3a", tables: PKG_TABLES.map((t) => t.name) });
 });
 
 // ---- Super Master ---------------------------------------------------------------------------
@@ -201,5 +202,8 @@ router.post("/pkg/public/signin-status", handle(async (req, res) => {
   const { state } = stateOf(u.status ?? null, u.valid_to ?? null);
   res.json({ state, active: !!u.is_active, rejectReason: state === "rejected" ? u.reject_reason ?? null : null });
 }));
+
+// Phase 3a: write routes (see pkg-write.ts).
+router.use(writeRouter);
 
 export default router;

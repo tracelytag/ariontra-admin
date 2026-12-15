@@ -215,3 +215,16 @@ export const pkgEmailLogTable = pgTable("pkg_email_log", {
   relatedMonth: date("related_month"),
   createdAt: createdAt(),
 }, (t) => [index("pkg_email_log_company_idx").on(t.companyId, t.createdAt)]);
+
+// 13. Contract terms shown to the company (Phase 3, owner 15/12/2026). A separate table, so no
+//     existing pkg_* table needs a new column.
+export const pkgContractsTable = pgTable("pkg_contracts", {
+  id: serial("id").primaryKey(),
+  companyId: companyId().unique(),
+  gs1Consulting: text("gs1_consulting"), // none | basic | full
+  dataRetentionYears: integer("data_retention_years"),
+  hosting: text("hosting"), // shared | dedicated
+  updatedByUserId: userRef("updated_by_user_id"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

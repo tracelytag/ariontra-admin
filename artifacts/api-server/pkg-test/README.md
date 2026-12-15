@@ -15,6 +15,10 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   Operator, public scan, check). It saves or compares the HTTP status + answer shape of each check.
 - `pkg-read-test.ts` (Phase 2a): 81 checks on the read-only `/api/pkg` routes: who may call them (401 / 403 / 200),
   the data, a company sees only its own data, and no secret (station key hash, deal reason, stop reason) leaks.
+- `pkg-write-test.ts` (Phase 3a): 108 checks on the write routes (sign-up with the OLD register route → request →
+  approve / reject, Legacy → package, package change with reason and the stale-page lock, renew, stop / start codes,
+  company details written to the old `companies` table and seen by the old API, contract, deal, payment, adjustment,
+  extras, machines, station keys, templates, billing visibility). Safe to run again on the same test database.
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
   `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
   `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").
@@ -29,6 +33,8 @@ DATABASE_URL=postgresql://USER:PASS@localhost:5432/ariontra_pkg_test pnpm --filt
 # start the API on the test database, port 3100 (PORT=3100), then:
 API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/old-flows-test.ts
 API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/pkg-read-test.ts
+API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/pkg-write-test.ts
 ```
+Run the read test BEFORE the write test on a fresh test database (the write test changes the [TEST] companies).
 Result: `Old flows: 107 checks, 0 changed.` plus PASS lines for the new `/api/pkg` checks. Exit code 1 = something changed.
 Running the API rebuilds `artifacts/api-server/api/`: run `git restore artifacts/api-server/api` afterwards.
