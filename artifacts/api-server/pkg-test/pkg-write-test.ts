@@ -17,7 +17,8 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
   try { json = JSON.parse(text); } catch { /* not JSON */ }
   return { status: res.status, json, text, cookies: res.headers.getSetCookie?.() ?? [] };
 }
-const sid = (cookies: string[]) => cookies.map((c) => c.split(";")[0]).find((c) => c.startsWith("connect.sid=")) ?? "";
+// Security fix H4: after sign-up the pkg_signup cookie is needed too (sign-in is off until approval).
+const sid = (cookies: string[]) => cookies.map((c) => c.split(";")[0]).filter((c) => c.startsWith("connect.sid=") || c.startsWith("pkg_signup=")).join("; ");
 async function login(username: string, password: string) {
   const r = await call("POST", "/auth/login", undefined, { username, password });
   if (!sid(r.cookies)) throw new Error(`login failed: ${username}`);

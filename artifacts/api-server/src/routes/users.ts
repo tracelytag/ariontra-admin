@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
-import { eq, desc, or } from "drizzle-orm";
+import { eq, desc, or, sql } from "drizzle-orm";
 import { db, usersTable, companiesTable } from "@workspace/db";
 import { CreateUserBody, UpdateUserBody } from "@workspace/api-zod";
 import { requireAuth, requireModule } from '../lib/session.js';
@@ -110,8 +110,28 @@ router.put("/users/profile", requireAuth, async (req, res): Promise<void> => {
       return;
     }
 
+    // Security fix M5: changing the email needs the current password (a stolen sign-in could otherwise move the
+    // account to another email and then reset the password), and two accounts may not share an email.
+    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      res.status(400).json({ error: "Enter a valid email address" });
+      return;
+    }
+    const emailChanged = email.trim().toLowerCase() !== (user.email || "").trim().toLowerCase();
+    if (emailChanged) {
+      if (!currentPassword || !(await bcrypt.compare(String(currentPassword), user.passwordHash))) {
+        res.status(400).json({ error: "Enter your current password to change your email" });
+        return;
+      }
+      const [taken] = await db.select({ id: usersTable.id }).from(usersTable)
+        .where(sql`lower(${usersTable.email}) = ${email.trim().toLowerCase()} and ${usersTable.id} <> ${user.id}`);
+      if (taken) {
+        res.status(400).json({ error: "This email is already used by another account" });
+        return;
+      }
+    }
+
     const updateData: any = {
-      email,
+      email: email.trim(),
       phone: phone ?? null,
     };
 

@@ -21,6 +21,7 @@ import {
 import writeRouter from "./pkg-write.js";
 import { computeStatement, thisMonthIST } from "../lib/pkg-billing.js";
 import { blockedOldModules } from "../lib/pkg-enforce.js";
+import { signInLimit } from "../lib/security.js";
 
 /** Company users who may see billing: the company Admin always, others when the Admin shared it. */
 async function canSeeBilling(req: Request, companyId: number): Promise<boolean> {
@@ -252,7 +253,9 @@ router.get("/pkg/public/signup-packages", handle(async (_req, res) => {
  * Needs the right username + password, so it cannot be used to find out about other companies.
  * Read only; the real sign-in stays the old POST /api/auth/login.
  */
-router.post("/pkg/public/signin-status", handle(async (req, res) => {
+// Security fix H5: this checks a password, so it has the same limit as sign-in (a wrong password counts as a
+// failed try; it answers 401 instead of 200 "unknown", which the sign-in page treats the same way).
+router.post("/pkg/public/signin-status", signInLimit("status"), handle(async (req, res) => {
   const username = str(req.body?.username);
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const unknown = { state: "unknown" };
@@ -267,7 +270,7 @@ router.post("/pkg/public/signin-status", handle(async (req, res) => {
     limit 1`);
   const u = r.rows[0] as Record<string, any> | undefined;
   if (!u || !(await bcrypt.compare(password, u.password_hash))) {
-    res.json(unknown);
+    res.status(401).json(unknown);
     return;
   }
   const { state } = stateOf(u.status ?? null, u.valid_to ?? null);

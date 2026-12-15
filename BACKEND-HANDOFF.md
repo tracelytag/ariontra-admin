@@ -227,6 +227,34 @@ and `BACKEND-CHANGES-README.md` before anything else.
   **Server settings needed when deploying this branch:** `SESSION_SECRET` (24+ random characters, required in
   production), `ALLOWED_ORIGINS` (only if the admin panel and the API are on different web addresses, e.g.
   `https://admin.example.com`), `ALLOW_DB_RESET=on` only on test machines.
+- **Second QC + security fixes: done 15/12/2026** (owner "sab fix kar, sign-up hamesha pending rakh"). Found by a full
+  API / code review; all of these are ALSO on the live `main` until this branch is deployed. Each was first shown to
+  work, then closed, and `pkg-test/security-test.ts` (73 checks) proves it:
+  - C1 passkey register: `username: "supermaster"` alone added the caller's passkey to that account and signed them
+    in (proved on the test database: 2 requests = Super Master). C2 passkey login never checked the signature.
+    Now all 4 passkey routes answer 403 unless `PASSKEYS=on`, and never in production; adding a passkey needs a
+    sign-in and goes to your OWN account. A real WebAuthn check is a later, separate job (passkeys are on hold).
+  - C3 password reset by the 6-digit code alone (any user, no limit): now the link token, or the code + username /
+    email; 10 failed tries per 15 min; strong random code; a new reset stops older ones. Sign-in page and
+    /reset-password send the username (`?id=`).
+  - H1 reset link followed the request's Origin: now `FRONTEND_URL` / `ALLOWED_ORIGINS` (else localhost).
+  - H2 upload took any file (an .html page ran on the panel's address): now PNG / JPG / WEBP / GIF / PDF only, the
+    first bytes are checked, `/api/uploads` sends nosniff + a sandbox (not for PDFs).
+  - H3 `/codes/:id/map` worked on any company's code: now own company's code and location only.
+  - H4 **sign-up is ALWAYS pending** (owner): `/auth/register` writes a pending package row at once (users off);
+    a signed `pkg_signup` cookie (1 hour) lets the sign-up page still send the package request. If the pending mark
+    fails, the new user is switched off anyway. With no packages on the sign-up page it shows "Request sent" too.
+    Note: with `PKG_ENFORCE=off` (dry run) sign-in is NOT switched off.
+  - H5 `/pkg/public/signin-status` (mine) and `/auth/send-test-email` checked passwords with no limit: now the
+    sign-in limit (signin-status answers 401 for a wrong password).
+  - M2 public scan / check: 120 a minute per address. M4 security headers on the API (+ `vercel.json` for the panel).
+    M5 profile email change needs the current password; no duplicate emails. M6 sign-up 5 an hour per address;
+    reset emails 5 per 15 minutes per address.
+  - Still open (bigger, later): M1 the login cookie is the signed user ID and never expires on the server (needs a
+    sessions table); M3 limits are checked in the screens only.
+  **New server settings:** `FRONTEND_URL` (the panel's web address, for reset links: set it when deploying),
+  `PASSKEYS=on` (test machines only), `RATE_LIMITS=off` (test machines only: the test suites other than
+  security-test need it, see `pkg-test/README.md`).
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

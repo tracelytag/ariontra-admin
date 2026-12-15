@@ -181,6 +181,7 @@ export default function Login() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           otpCode: resetOtpCode.trim(),
+          identifier: resetIdentifier.trim(), // security fix: the code works only with the username / email it was sent for
           newPassword: resetNewPassword,
         }),
       });
@@ -394,9 +395,11 @@ export default function Login() {
   /** After any sign-up (form or passkey): send the package request, then show "Request sent". */
   const finishSignUp = async (who: SignUpWho) => {
     if (!pkgOptions?.length || !pkgChoice) {
-      toast.success("Account & Company registered successfully");
-      queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-      handleRedirect();
+      // Security fix (owner 15/12/2026): every sign-up now waits for approval, so show "Request sent" here too.
+      // (was: toast "Account & Company registered successfully" + sign straight in)
+      setRequestSent({ person: who.person, company: who.company, email: who.email, pkg: "" });
+      document.querySelector(".ari-login")?.scrollTo({ top: 0 });
+      queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
       return;
     }
     setPkgBusy(true);
@@ -1123,7 +1126,7 @@ export default function Login() {
                     <h1 className="ari-title">Request sent</h1>
                     <p className="ari-sub">Thanks, {requestSent.person}. {requestSent.company} is waiting for approval. We will email <b>{requestSent.email}</b> as soon as your account is ready.</p>
                     <ol className="ari-pk-steps">
-                      <li className="done"><i><Check /></i><div><b>Request received</b><span>Asked for {requestSent.pkg}</span></div></li>
+                      <li className="done"><i><Check /></i><div><b>Request received</b><span>{requestSent.pkg ? `Asked for ${requestSent.pkg}` : "We will agree the package with you"}</span></div></li>
                       <li><i>2</i><div><b>ARIONTRA confirms package and price</b><span>Usually within 1 working day</span></div></li>
                       <li><i>3</i><div><b>Account opens</b><span>You get an email and can sign in</span></div></li>
                     </ol>
@@ -1853,7 +1856,7 @@ export default function Login() {
                       Didn't get the code? Resend
                     </button>
                     <a
-                      href={`/reset-password${resetOtpCode ? `?code=${encodeURIComponent(resetOtpCode)}` : ""}`}
+                      href={`/reset-password${resetOtpCode ? `?code=${encodeURIComponent(resetOtpCode)}&id=${encodeURIComponent(resetIdentifier.trim())}` : ""}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="ari-link sm ari-ext"

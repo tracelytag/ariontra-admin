@@ -5,6 +5,9 @@
  *   ALLOWED_ORIGINS  comma list of web addresses that may call the API from a browser
  *                    (e.g. https://admin.example.com). Not set: only localhost.
  *   ALLOW_DB_RESET   "on" lets the Super Master use "Reset database" / "Reset ID sequence" (test machines only).
+ *   FRONTEND_URL     web address of the admin panel, used for links in emails (password reset).
+ *   PASSKEYS         "on" turns the (unfinished) passkey routes on, outside production only.
+ *   RATE_LIMITS      "off" skips the sign-up / reset-email / public-scan counters, outside production only (tests).
  */
 import type { RequestHandler } from "express";
 
@@ -96,7 +99,7 @@ export function signInLimit(name: string): RequestHandler {
   return (req, res, next) => {
     const now = Date.now();
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const who = String(body.username ?? body.email ?? body.userId ?? "").trim().toLowerCase().slice(0, 200);
+    const who = String(body.username ?? body.identifier ?? body.email ?? body.userId ?? "").trim().toLowerCase().slice(0, 200);
     const kAddr = `${name}|${req.ip}`;
     const kAcct = `${name}|${req.ip}|${who}`;
     const a = current(kAcct, now);
@@ -119,7 +122,60 @@ export function signInLimit(name: string): RequestHandler {
   };
 }
 
+/**
+ * Simple per-address limit that counts EVERY request (sign-up, public scan). In memory; a restart clears it.
+ */
+const hits = new Map<string, { n: number; until: number }>();
+export function rateLimit(name: string, max: number, windowMs: number, message: string): RequestHandler {
+  return (req, res, next) => {
+    // Test machines only: RATE_LIMITS=off skips these counters (never in production).
+    if ((process.env.RATE_LIMITS || "").toLowerCase() === "off" && !isProductionEnv()) return next();
+    const now = Date.now();
+    const key = `${name}|${req.ip}`;
+    let r = hits.get(key);
+    if (!r || r.until <= now) { r = { n: 0, until: now + windowMs }; hits.set(key, r); }
+    if (r.n >= max) {
+      res.setHeader("Retry-After", String(Math.ceil((r.until - now) / 1000)));
+      res.status(429).json({ error: message });
+      return;
+    }
+    r.n += 1;
+    if (hits.size > 50_000) for (const [k, v] of hits) if (v.until <= now) hits.delete(k);
+    next();
+  };
+}
+
+/** Security headers on every API answer (M4). */
+export const securityHeaders: RequestHandler = (_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "same-origin");
+  if (isProductionEnv()) res.setHeader("Strict-Transport-Security", "max-age=15552000");
+  next();
+};
+
+/** Passkeys (C1, C2): the passkey routes do not check the signature, so they are off unless PASSKEYS=on, and never
+ *  in production, until a proper WebAuthn check is built. */
+export const passkeysGate: RequestHandler = (_req, res, next) => {
+  if ((process.env.PASSKEYS || "").toLowerCase() === "on" && !isProductionEnv()) return next();
+  res.status(403).json({ error: "Passkey sign-in is switched off. Please sign in with your username and password." });
+};
+
+/** Base web address for links in emails (H1): never taken from the request's Origin unless it is an allowed one. */
+export function frontendBase(origin: string | undefined): string {
+  const fixed = (process.env.FRONTEND_URL || "").trim().replace(/\/$/, "");
+  if (fixed) return fixed;
+  if (origin) {
+    let ok = false;
+    corsOrigin(origin, (_e, allow) => { ok = !!allow; });
+    if (ok) { try { const u = new URL(origin); return `${u.protocol}//${u.host}`; } catch { /* fall through */ } }
+  }
+  const first = (process.env.ALLOWED_ORIGINS || "").split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean)[0];
+  return first || "http://localhost:5173";
+}
+
 /** For tests only. */
 export function _resetSignInLimit(): void {
   fails.clear();
+  hits.clear();
 }

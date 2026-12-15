@@ -16,7 +16,8 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
   const text = await res.text(); let json: any = text; try { json = JSON.parse(text); } catch { /* */ }
   return { status: res.status, json, text, cookies: res.headers.getSetCookie?.() ?? [] };
 }
-const sid = (c: string[]) => c.map((x) => x.split(";")[0]).find((x) => x.startsWith("connect.sid=")) ?? "";
+// Security fix H4: after sign-up the pkg_signup cookie is needed too (sign-in is off until approval).
+const sid = (c: string[]) => c.map((x) => x.split(";")[0]).filter((x) => x.startsWith("connect.sid=") || x.startsWith("pkg_signup=")).join("; ");
 const login = async (u: string, p: string) => sid((await call("POST", "/auth/login", undefined, { username: u, password: p })).cookies);
 const q = async (s: ReturnType<typeof sql>) => (await db.execute(s)).rows as any[];
 const mods = async (username: string) => String((await q(sql`select enabled_modules from users where username = ${username}`))[0]?.enabled_modules ?? "").split(",").filter(Boolean);
@@ -121,7 +122,8 @@ async function main() {
   const stamp = Date.now().toString(36);
   const r = await call("POST", "/auth/register", undefined, { username: `t_enf_${stamp}`, email: `enf.${stamp}@test.invalid`, password: "test12345", phone: "9", companyName: `[TEST] Enf ${stamp}`, companyEmail: `enfco.${stamp}@test.invalid`, companyWebsiteUrl: "" });
   const rc = sid(r.cookies);
-  ok("old register still signs in (before the package request)", (await call("GET", "/auth/me", rc)).status === 200);
+  // Security fix H4 (owner 15/12/2026): sign-up is ALWAYS pending, so sign-in is off right after register.
+  ok("register: signed out at once (always pending), even before the package request", (await call("GET", "/auth/me", rc)).status === 401 && (await active(`t_enf_${stamp}`)) === false);
   ok("package request = 201", (await call("POST", "/pkg/my/request", rc, { templateId: growthT.id })).status === 201);
   ok("after the request: signed out until approved", (await call("GET", "/auth/me", rc)).status === 401 && (await active(`t_enf_${stamp}`)) === false);
 

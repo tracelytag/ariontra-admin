@@ -10,7 +10,7 @@ Status: **backend / database approval abhi NAHI hai.** Is file ke kisi bhi phase
 
 ### 🔴 Bahut urgent (aaj ki live problem)
 
-> **15/12/2026: S1–S5 (and S7) closed by Phase S on branch `packages-entitlements`** (see BACKEND-HANDOFF.md). Live `main` still has them until this branch is deployed.
+> **15/12/2026: S1–S5 (and S7) closed by Phase S on branch `packages-entitlements`**, and the second QC closed C1–C3, H1–H5, M2, M4–M6 (passkey takeover, reset by code alone, upload XSS, cross-company mapping, sign-up without approval; see BACKEND-HANDOFF.md). Live `main` still has all of them until this branch is deployed.
 
 | # | Problem | File | Asar |
 |---|---|---|---|

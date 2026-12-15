@@ -16,7 +16,8 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
   const text = await res.text(); let json: any = text; try { json = JSON.parse(text); } catch { /* */ }
   return { status: res.status, json, text, cookies: res.headers.getSetCookie?.() ?? [] };
 }
-const sid = (c: string[]) => c.map((x) => x.split(";")[0]).find((x) => x.startsWith("connect.sid=")) ?? "";
+// Security fix H4: after sign-up the pkg_signup cookie is needed too (sign-in is off until approval).
+const sid = (c: string[]) => c.map((x) => x.split(";")[0]).filter((x) => x.startsWith("connect.sid=") || x.startsWith("pkg_signup=")).join("; ");
 const login = async (u: string, p: string) => sid((await call("POST", "/auth/login", undefined, { username: u, password: p })).cookies);
 const q = async (s: ReturnType<typeof sql>) => (await db.execute(s)).rows as any[];
 const line = (lines: { label: string; amount: number }[], start: string) => lines.find((l) => l.label.startsWith(start))?.amount;

@@ -806,6 +806,31 @@ router.post("/codes/:id/map", requireAuth, requireModule("mapping_code"), async 
     return;
   }
 
+  // Security fix H3: a company user may only map their own company's codes, to their own company's location.
+  // Before, any code of any company could be mapped (and its details were sent back).
+  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+    const [own] = await db
+      .select({ companyId: productsTable.companyId })
+      .from(codesTable)
+      .innerJoin(productsTable, eq(codesTable.productId, productsTable.id))
+      .where(eq(codesTable.id, id));
+    if (!own) {
+      res.status(404).json({ error: "Code not found" });
+      return;
+    }
+    if (!req.user!.companyId || own.companyId !== req.user!.companyId) {
+      res.status(403).json({ error: "Forbidden: this code belongs to another company" });
+      return;
+    }
+    if (parsed.data.locationId != null) {
+      const [loc] = await db.select({ companyId: locationsTable.companyId }).from(locationsTable).where(eq(locationsTable.id, parsed.data.locationId));
+      if (!loc || loc.companyId !== req.user!.companyId) {
+        res.status(400).json({ error: "That location does not belong to your company" });
+        return;
+      }
+    }
+  }
+
   await db
     .update(codesTable)
     .set({

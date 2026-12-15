@@ -5,11 +5,13 @@ import { db, usersTable, companiesTable, passkeysTable, deviceCodesTable, system
 import { LoginBody, LoginResponse, RegisterBody } from "@workspace/api-zod";
 import crypto from "crypto";
 import { sendOtpEmail, sendPasswordResetEmail } from '../lib/mail.js';
-import { signInLimit } from '../lib/security.js';
+import { signInLimit, rateLimit, passkeysGate, frontendBase } from '../lib/security.js';
+import { markSignupPending } from '../lib/pkg-signup.js';
 
 const router: IRouter = Router();
 
-router.post("/auth/register", async (req, res): Promise<void> => {
+// Security fix M6: at most 5 sign-ups per hour from one address.
+router.post("/auth/register", rateLimit("register", 5, 60 * 60 * 1000, "Too many sign-ups from this network. Please try again in an hour."), async (req, res): Promise<void> => {
   const parsed = RegisterBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -77,6 +79,16 @@ router.post("/auth/register", async (req, res): Promise<void> => {
 
     if (!user) {
       throw new Error("Failed to create user");
+    }
+
+    // Security fix H4 (owner 15/12/2026): a new sign-up is ALWAYS pending until the Super Master approves it
+    // (users switched off by the package rules). Before, skipping the package request gave a free, full account.
+    try {
+      await markSignupPending(res, company.id, { id: user.id, username: user.username });
+    } catch (err) {
+      // Fail closed: if the pending mark could not be saved, the new account must still not sign in.
+      req.log.error({ err }, "Could not mark the sign-up as pending; switching the new user off");
+      await db.update(usersTable).set({ isActive: false }).where(eq(usersTable.id, user.id));
     }
 
     const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
@@ -539,7 +551,7 @@ router.post("/auth/stop-impersonation", async (req, res): Promise<void> => {
 
 
 // --- Passkey WebAuthn Endpoints ---
-router.post("/auth/passkey/register-options", async (req, res): Promise<void> => {
+router.post("/auth/passkey/register-options", passkeysGate, async (req, res): Promise<void> => {
   const { username } = req.body;
   const challenge = crypto.randomBytes(32).toString("base64url");
   
@@ -569,7 +581,7 @@ router.post("/auth/passkey/register-options", async (req, res): Promise<void> =>
   });
 });
 
-router.post("/auth/passkey/register-verify", async (req, res): Promise<void> => {
+router.post("/auth/passkey/register-verify", passkeysGate, async (req, res): Promise<void> => {
   const { registrationResponse, userData, isSimulated } = req.body;
   const savedChallenge = req.signedCookies?.["passkey_challenge"];
 
@@ -595,12 +607,19 @@ router.post("/auth/passkey/register-verify", async (req, res): Promise<void> => 
       }
     }
 
-    const { username, email, companyName, companyEmail, companyWebsiteUrl } = userData;
+    const { username, email, companyName, companyEmail, companyWebsiteUrl } = userData ?? {};
 
+    // Security fix C1: a passkey can only be added by a signed-in user, to their OWN account. Before, sending any
+    // username (e.g. "supermaster") added the caller's passkey to that account and signed them in.
+    if (!req.user) {
+      res.status(401).json({ error: "Sign in first to add a passkey to your account." });
+      return;
+    }
     let [user] = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.username, username));
+      .where(eq(usersTable.id, req.user.id));
+    // (was: .where(eq(usersTable.username, username)) and, when not found, a new company + Admin was created here)
 
     if (!user) {
       const [company] = await db
@@ -676,7 +695,7 @@ router.post("/auth/passkey/register-verify", async (req, res): Promise<void> => 
   }
 });
 
-router.post("/auth/passkey/login-options", async (req, res): Promise<void> => {
+router.post("/auth/passkey/login-options", passkeysGate, async (req, res): Promise<void> => {
   const { username } = req.body;
   if (!username || typeof username !== "string" || !username.trim()) {
     res.status(400).json({ error: "Username or email is required for passkey login" });
@@ -737,7 +756,7 @@ router.post("/auth/passkey/login-options", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/auth/passkey/login-verify", async (req, res): Promise<void> => {
+router.post("/auth/passkey/login-verify", passkeysGate, async (req, res): Promise<void> => {
   const { loginResponse, username, isSimulated } = req.body;
   const savedChallenge = req.signedCookies?.["passkey_challenge"];
 
@@ -974,7 +993,7 @@ router.get("/auth/device/verify-code", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/auth/send-test-email", async (req, res): Promise<void> => {
+router.post("/auth/send-test-email", signInLimit("testmail"), async (req, res): Promise<void> => {
   const { password, recipient } = req.body;
   if (!password || !recipient) {
     res.status(400).json({ error: "Password and recipient are required" });
@@ -1104,7 +1123,8 @@ router.post("/auth/device/authorize", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/auth/forgot-password", async (req, res): Promise<void> => {
+// Security fixes: at most 5 reset emails per 15 minutes from one address (no email flooding).
+router.post("/auth/forgot-password", rateLimit("forgot", 5, 15 * 60 * 1000, "Too many reset requests. Please wait 15 minutes and try again."), async (req, res): Promise<void> => {
   const { identifier } = req.body;
   if (!identifier || typeof identifier !== "string" || !identifier.trim()) {
     res.status(400).json({ error: "Email or username is required." });
@@ -1138,8 +1158,11 @@ router.post("/auth/forgot-password", async (req, res): Promise<void> => {
     }
 
     const token = crypto.randomBytes(32).toString("hex");
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Security fix C3: a strong random code (was Math.random), and older unused resets of this user stop working.
+    const otpCode = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    await db.update(passwordResetsTable).set({ used: true })
+      .where(and(eq(passwordResetsTable.userId, user.id), eq(passwordResetsTable.used, false)));
 
     await db.insert(passwordResetsTable).values({
       userId: user.id,
@@ -1149,14 +1172,10 @@ router.post("/auth/forgot-password", async (req, res): Promise<void> => {
       used: false,
     });
 
-    const origin = req.get("origin") || req.get("referer");
-    let baseUrl = origin ? origin.replace(/\/$/, "") : (process.env.FRONTEND_URL || "http://localhost:5173");
-    try {
-      const parsedUrl = new URL(baseUrl);
-      baseUrl = `${parsedUrl.protocol}//${parsedUrl.host}`;
-    } catch {
-      baseUrl = "http://localhost:5173";
-    }
+    // Security fix H1: the link's web address comes from FRONTEND_URL / ALLOWED_ORIGINS, never from whatever
+    // Origin the request sends (an attacker could make the email link point to their own site).
+    // (was: baseUrl from req.get("origin") || req.get("referer"))
+    const baseUrl = frontendBase(req.get("origin") || undefined);
 
     const resetUrl = `${baseUrl}/reset-password?token=${token}`;
 
@@ -1178,7 +1197,28 @@ router.post("/auth/forgot-password", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/auth/verify-reset-token", async (req, res): Promise<void> => {
+/**
+ * Security fix C3: a reset is found by the link's long token, or by the 6-digit code TOGETHER with the username or
+ * email it was sent for. Before, the code alone was enough (any user's code; 10,00,000 guesses with no limit).
+ */
+async function findReset(body: any) {
+  const token = typeof body?.token === "string" ? body.token.trim() : "";
+  const code = typeof body?.otpCode === "string" ? body.otpCode.trim() : "";
+  const ident = typeof body?.identifier === "string" ? body.identifier.trim().toLowerCase() : "";
+  if (token) {
+    return (await db.select().from(passwordResetsTable).where(eq(passwordResetsTable.token, token))).find((r) => !r.used);
+  }
+  if (code && ident) {
+    const [u] = await db.select({ id: usersTable.id }).from(usersTable)
+      .where(or(sql`lower(${usersTable.username}) = ${ident}`, sql`lower(${usersTable.email}) = ${ident}`));
+    if (!u) return undefined;
+    return (await db.select().from(passwordResetsTable)
+      .where(and(eq(passwordResetsTable.userId, u.id), eq(passwordResetsTable.otpCode, code)))).find((r) => !r.used);
+  }
+  return undefined;
+}
+
+router.post("/auth/verify-reset-token", signInLimit("reset"), async (req, res): Promise<void> => {
   const { token, otpCode } = req.body;
 
   if (!token && !otpCode) {
@@ -1187,20 +1227,8 @@ router.post("/auth/verify-reset-token", async (req, res): Promise<void> => {
   }
 
   try {
-    const conditions = [];
-    if (token && typeof token === "string" && token.trim()) {
-      conditions.push(eq(passwordResetsTable.token, token.trim()));
-    }
-    if (otpCode && typeof otpCode === "string" && otpCode.trim()) {
-      conditions.push(eq(passwordResetsTable.otpCode, otpCode.trim()));
-    }
-
-    const records = await db
-      .select()
-      .from(passwordResetsTable)
-      .where(or(...conditions));
-
-    const record = records.find((r) => !r.used);
+    // (was: matched by token OR by the 6-digit code alone; see findReset)
+    const record = await findReset(req.body);
 
     if (!record) {
       res.status(400).json({ valid: false, error: "Invalid or previously used reset request." });
@@ -1218,7 +1246,7 @@ router.post("/auth/verify-reset-token", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/auth/reset-password", async (req, res): Promise<void> => {
+router.post("/auth/reset-password", signInLimit("reset"), async (req, res): Promise<void> => {
   const { token, otpCode, newPassword } = req.body;
 
   if (!newPassword || typeof newPassword !== "string" || newPassword.length < 6) {
@@ -1232,20 +1260,8 @@ router.post("/auth/reset-password", async (req, res): Promise<void> => {
   }
 
   try {
-    const conditions = [];
-    if (token && typeof token === "string" && token.trim()) {
-      conditions.push(eq(passwordResetsTable.token, token.trim()));
-    }
-    if (otpCode && typeof otpCode === "string" && otpCode.trim()) {
-      conditions.push(eq(passwordResetsTable.otpCode, otpCode.trim()));
-    }
-
-    const records = await db
-      .select()
-      .from(passwordResetsTable)
-      .where(or(...conditions));
-
-    const record = records.find((r) => !r.used);
+    // (was: matched by token OR by the 6-digit code alone; see findReset)
+    const record = await findReset(req.body);
 
     if (!record) {
       res.status(400).json({ error: "Invalid or previously used password reset link/code." });

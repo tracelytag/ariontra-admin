@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import router from './routes/index.js';
 import { logger } from './lib/logger.js';
 import { loadUser } from './middlewares/loadUser.js';
-import { assertSessionSecret, corsOrigin } from './lib/security.js';
+import { assertSessionSecret, corsOrigin, securityHeaders, rateLimit } from './lib/security.js';
 
 // Phase S / S4: in production the server will not start without a real SESSION_SECRET.
 assertSessionSecret();
@@ -43,11 +43,18 @@ app.use(
     credentials: true,
   }),
 );
+app.use(securityHeaders); // security fix M4
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use(cookieParser(process.env["SESSION_SECRET"] ?? "dev-insecure-secret"));
 app.use(loadUser);
+
+// Security fix M2: the public scan / check pages (no sign-in) write a row for every unknown code, so one address
+// may call them at most 120 times a minute.
+const publicScanLimit = rateLimit("scan", 120, 60 * 1000, "Too many scans from this network. Please wait a minute.");
+app.use("/api/codes/public", publicScanLimit);
+app.use("/api/codes/check", publicScanLimit);
 
 app.use("/api", router);
 
@@ -58,6 +65,12 @@ const uploadDir = process.env.VERCEL
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
-app.use("/api/uploads", express.static(uploadDir));
+// Security fix H2: uploaded files are never run as a web page (no scripts, shown in a locked-down box).
+app.use("/api/uploads", (req, res, next) => {
+  // PDFs are left to the browser's own PDF viewer (a sandbox would stop it from showing the label PDF).
+  if (!/\.pdf$/i.test(req.path)) res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+}, express.static(uploadDir));
 
 export default app;

@@ -19,6 +19,7 @@ import { approvedMail, rejectedMail, sendPkgMail, newRequestMail } from "../lib/
 import { emailStatement } from "../lib/pkg-billing-jobs.js";
 import { applyPackage } from "../lib/pkg-enforce.js";
 import { runHourlyCheck } from "../lib/pkg-jobs.js";
+import { signupUser, SIGNUP_COOKIE } from "../lib/pkg-signup.js";
 
 const router: IRouter = Router();
 const superMaster = requireRole("super_master");
@@ -66,11 +67,12 @@ const MOD_NAME = Object.fromEntries(PKG_MODULES.map((m) => [m.key, m.name]));
 const LIMIT_NAME: Record<string, string> = { products: "Products", skus: "SKUs", users: "Users", plants: "Plants" };
 const limText = (v: unknown) => (v === null || v === undefined ? "not set" : String(v));
 
-async function history(tx: Tx, req: Request, h: { companyId?: number | null; templateId?: number | null; area: string; action: string; before?: unknown; after?: unknown; reason?: string | null }) {
+async function history(tx: Tx, req: Request, h: { companyId?: number | null; templateId?: number | null; area: string; action: string; before?: unknown; after?: unknown; reason?: string | null; by?: { id: number; username: string } }) {
+  const by = h.by ?? req.user!;
   await tx.execute(sql`insert into pkg_history (company_id, template_id, area, action, before, after, reason, user_id, username)
     values (${h.companyId ?? null}, ${h.templateId ?? null}, ${h.area}, ${h.action.slice(0, 300)},
       ${h.before === undefined ? null : json(h.before)}::jsonb, ${h.after === undefined ? null : json(h.after)}::jsonb,
-      ${h.reason ?? null}, ${req.user!.id}, ${req.user!.username})`);
+      ${h.reason ?? null}, ${by.id}, ${by.username})`);
 }
 
 async function company(tx: Tx | typeof db, id: number): Promise<Row> {
@@ -156,8 +158,11 @@ const dealText = (d: ReturnType<typeof dealRates>) =>
 // ============================================================================================
 
 /** 1. Sign-up: the new company's Admin asks for a package (right after the old POST /auth/register). */
-router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
-  const u = req.user!;
+// Security fix H4: sign-up is always pending, so the person's sign-in is already off here; they are known from the
+// signed sign-up cookie set by POST /auth/register (or, as before, from their sign-in).
+router.post("/pkg/my/request", handle(async (req, res) => {
+  const u = req.user ?? (await signupUser(req));
+  if (!u) throw new HttpError(401, "Please sign up again: this page was open too long.");
   if (u.role !== "admin" || !u.companyId) throw new HttpError(403, "Only the company Admin who signed up can ask for a package");
   const c = new Check(req.body);
   const templateId = c.int("templateId", "Package", { required: true, min: 1 });
@@ -172,10 +177,13 @@ router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
     const co = await company(tx, u.companyId!);
     const ageHours = (Date.now() - new Date(co.created_at).getTime()) / 3600000;
     if (!(ageHours >= 0 && ageHours <= 24)) throw new HttpError(409, "A package can only be asked for at sign-up. Please contact ARIONTRA.");
-    if (await pkgRow(tx, u.companyId!)) throw new HttpError(409, "This company has already asked for a package");
+    // Since sign-up is always pending, the row may already be there (pending, no package chosen yet).
+    const existing = await pkgRow(tx, u.companyId!);
+    if (existing && !(existing.status === "pending" && existing.requested_template_id == null)) throw new HttpError(409, "This company has already asked for a package");
     const t = await template(tx, templateId);
     if (!t.is_active || !t.show_on_signup) throw new HttpError(400, "This package cannot be chosen at sign-up");
-    await tx.execute(sql`insert into pkg_company_packages (company_id, requested_template_id, status) values (${u.companyId}, ${t.id}, 'pending')`);
+    if (existing) await tx.execute(sql`update pkg_company_packages set requested_template_id = ${t.id}, requested_at = now(), updated_at = now() where company_id = ${u.companyId}`);
+    else await tx.execute(sql`insert into pkg_company_packages (company_id, requested_template_id, status) values (${u.companyId}, ${t.id}, 'pending')`);
     // Fill only what is empty or wrong: the old register puts the website into "address" and leaves GSTIN empty.
     const addrIsPlaceholder = !co.address || co.address === website || /^https?:\/\//i.test(String(co.address)) || co.address === co.company_url;
     const fixes: Record<string, string> = {};
@@ -184,13 +192,14 @@ router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
     if (website && !co.company_url) fixes.company_url = website;
     for (const [col, v] of Object.entries(fixes)) await tx.execute(sql`update companies set ${sql.raw(`"${col}"`)} = ${v} where id = ${u.companyId}`);
     if (fullName) await tx.execute(sql`insert into pkg_signups (company_id, user_id, full_name) values (${u.companyId}, ${u.id}, ${fullName}) on conflict (company_id) do nothing`);
-    await history(tx, req, { companyId: u.companyId, area: "request", action: `${fullName || u.username} asked for ${t.name}`, after: { requested: t.name, fullName, ...fixes } });
+    await history(tx, req, { companyId: u.companyId, area: "request", action: `${fullName || u.username} asked for ${t.name}`, after: { requested: t.name, fullName, ...fixes }, by: u });
     await applyPackage(tx, u.companyId!, { id: u.id, username: u.username }); // Phase 4: sign-in off until approved
     const sms = (await tx.execute(sql`select email from users where role = 'super_master' and is_active and email <> ''`)).rows as Row[];
     return { status: "pending", requested: t.name, company: co.name, person: fullName || u.username, superMasters: sms.map((x) => String(x.email)) };
   });
   // Phase 5: tell the Super Master (after the save; never undoes it).
   for (const to of out.superMasters) sendPkgMail(newRequestMail({ companyId: u.companyId!, to, company: out.company, person: out.person, pkg: out.requested }));
+  res.clearCookie(SIGNUP_COOKIE);
   res.status(201).json({ status: out.status, requested: out.requested });
 }));
 

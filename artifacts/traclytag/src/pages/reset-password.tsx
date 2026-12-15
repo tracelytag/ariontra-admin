@@ -16,6 +16,7 @@ export default function ResetPassword() {
 
   const [token, setToken] = useState("");
   const [otpCode, setOtpCode] = useState("");
+  const [identifier, setIdentifier] = useState(""); // security fix: the 6-digit code needs the username / email
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -35,6 +36,10 @@ export default function ResetPassword() {
     if (codeFromUrl) {
       setOtpCode(codeFromUrl);
     }
+    const idFromUrl = params.get("id");
+    if (idFromUrl) {
+      setIdentifier(idFromUrl);
+    }
   }, []);
 
   const hasMinLength = newPassword.length >= 6;
@@ -47,6 +52,10 @@ export default function ResetPassword() {
 
     if (!token && !otpCode) {
       setErrorMessage("Please provide a valid reset token or 6-digit confirmation code.");
+      return;
+    }
+    if (!token && !identifier) {
+      setErrorMessage("Open the link in the reset email, or use \"Forgot password\" on the sign-in page to enter the code.");
       return;
     }
 
@@ -71,6 +80,7 @@ export default function ResetPassword() {
         body: JSON.stringify({
           token: token || undefined,
           otpCode: otpCode || undefined,
+          identifier: identifier || undefined,
           newPassword,
         }),
       });

@@ -26,14 +26,20 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`. `billing-test-helpers.ts` is used by it.
 - `pkg-client-api-test.ts` (client screens backend): 22 checks on contract, blocked old modules, pack banners and the
   client statement detail. Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`.
-- `security-test.ts` (Phase S): 35 checks that S1–S5, S7, CORS and the sign-in limit are closed and normal cookie
-  sign-in / OTP still work. Test database, API without `ALLOW_DB_RESET`; restart the API before running it again
+- `security-test.ts` (Phase S + second QC): 73 checks that S1–S5, S7, CORS and the sign-in limit are closed and normal cookie
+  sign-in / OTP still work, plus the second QC (passkeys, reset by code, upload, mapping, sign-up always pending,
+  password-check limits, headers, profile email, scan / sign-up limits). Test database, API without
+  `ALLOW_DB_RESET` and WITHOUT `RATE_LIMITS=off` (optional `API_LOG=<server log>` for the reset-link check);
+  restart the API before running it again
   (the sign-in limit lives in memory for 15 minutes). Needs the built server (`dist/index.mjs`) for the S4 check.
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
   `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
   `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").
 - `baseline.json`: the result recorded on the UNCHANGED code (107 checks). Do not re-save it after a
   backend change: that would hide a break. Re-save only on old code (e.g. `git stash`).
+
+**Since the second QC (15/12/2026):** start the API with `RATE_LIMITS=off` for every suite except
+`security-test.ts` (the sign-up limit, 5 an hour, would stop the suites that sign up several companies).
 
 ## Run (Linux / Git Bash; on Windows PowerShell use `pnpm.cmd` and `$env:DATABASE_URL="..."`)
 Never point this at the real database.
