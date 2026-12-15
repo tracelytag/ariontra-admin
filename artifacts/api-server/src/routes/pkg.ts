@@ -20,6 +20,19 @@ import {
 } from "../lib/pkg-read.js";
 import writeRouter from "./pkg-write.js";
 import { computeStatement, thisMonthIST } from "../lib/pkg-billing.js";
+import { blockedOldModules } from "../lib/pkg-enforce.js";
+
+/** Company users who may see billing: the company Admin always, others when the Admin shared it. */
+async function canSeeBilling(req: Request, companyId: number): Promise<boolean> {
+  if (req.user!.role === "admin") return true;
+  const r = await db.execute(sql`select billing_visible_to_users from pkg_company_packages where company_id = ${companyId}`);
+  return !!(r.rows[0] as Record<string, unknown> | undefined)?.billing_visible_to_users;
+}
+const OLD_MODULE_WHY: Record<string, string> = {
+  aggregation_off: "Aggregation is not in your package",
+  codes_stopped: "Code generation is stopped for your company",
+  expired: "Your package has ended",
+};
 
 const router: IRouter = Router();
 const superMaster = requireRole("super_master");
@@ -144,7 +157,53 @@ router.get("/pkg/my/package", requireAuth, handle(async (req, res) => {
     res.status(404).json({ error: "This account has no company" });
     return;
   }
-  res.json(await myPackage(companyId));
+  const p = await myPackage(companyId);
+  if (p.legacy) {
+    res.json(p);
+    return;
+  }
+  // Client screens (owner 15/12/2026): contract, old modules the package keeps off (Users page), pack banners.
+  const raw = (await db.execute(sql`select p.status, p.modules, p.codes_stopped, p.valid_to,
+      k.gs1_consulting, k.data_retention_years, k.hosting
+    from pkg_company_packages p left join pkg_contracts k on k.company_id = p.company_id where p.company_id = ${companyId}`)).rows[0] as Record<string, any>;
+  const blocked = blockedOldModules({ status: raw.status, modules: raw.modules, codes_stopped: !!raw.codes_stopped, valid_to: raw.valid_to ? String(raw.valid_to) : null });
+  const banners: Record<string, unknown>[] = [...((p as { banners?: Record<string, unknown>[] }).banners ?? [])];
+  if (raw.status === "active" && (await canSeeBilling(req, companyId))) {
+    const s = await computeStatement(db, companyId, thisMonthIST());
+    if (s.status === "ok" && s.packSize && s.packUsedPct !== null && s.packUsedPct >= 80) {
+      banners.push({ kind: s.packUsedPct >= 100 ? "pack_full" : "pack_80", pct: s.packUsedPct, codes: s.codes, packSize: s.packSize });
+    }
+  }
+  res.json({
+    ...p, banners,
+    contract: raw.gs1_consulting || raw.data_retention_years || raw.hosting
+      ? { gs1Consulting: raw.gs1_consulting ?? null, dataRetentionYears: raw.data_retention_years ?? null, hosting: raw.hosting ?? null } : null,
+    blockedModules: [...blocked].map(([module, why]) => ({ module, why, text: OLD_MODULE_WHY[why] ?? why })),
+  });
+}));
+
+/** One final statement of the user's own company (Admin always; others when billing is shared). */
+router.get("/pkg/my/statements/:month", requireAuth, handle(async (req, res) => {
+  const companyId = req.user!.companyId;
+  if (!companyId) {
+    res.status(404).json({ error: "This account has no company" });
+    return;
+  }
+  const month = String(req.params.month);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    res.status(400).json({ error: "Month must look like 2027-01" });
+    return;
+  }
+  if (!(await canSeeBilling(req, companyId))) {
+    res.status(403).json({ error: "Billing is not shared with your account" });
+    return;
+  }
+  const s = await getStatement(companyId, month);
+  if (!s || s.status !== "final") {
+    res.status(404).json({ error: "No statement for this month" });
+    return;
+  }
+  res.json({ month: s.month, lines: s.lines, adjustments: s.adjustments.map(({ amount, reason }) => ({ amount, reason })), subtotal: s.subtotal, gst: s.gst, total: s.total, emailedAt: s.emailedAt });
 }));
 
 router.get("/pkg/my/billing", requireAuth, handle(async (req, res) => {

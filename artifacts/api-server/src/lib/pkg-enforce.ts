@@ -29,6 +29,20 @@ export const enforceOff = () => process.env.PKG_ENFORCE === "off";
 /** End of the day in India (23:59:59 IST) as the old ISO text column expects. */
 const endOfDayIst = (d: string) => new Date(`${d}T23:59:59.999+05:30`).toISOString();
 
+/**
+ * Which old modules a package keeps out of users.enabled_modules, and why. The ONE place this rule lives:
+ * applyPackage() acts on it, and /pkg/my/package shows it on the Users page.
+ */
+export function blockedOldModules(p: { status: string; modules: string[] | null; codes_stopped: boolean; valid_to: string | null }): Map<string, string> {
+  const remove = new Map<string, string>();
+  if (p.status !== "active") return remove; // pending / rejected: sign-in is off instead
+  const { state } = stateOf(p.status, p.valid_to);
+  if (!(p.modules ?? []).includes("aggregation")) for (const m of AGGREGATION_OLD_MODULES) remove.set(m, "aggregation_off");
+  if (state === "expired") remove.set(CODES_OLD_MODULE, "expired");
+  else if (p.codes_stopped) remove.set(CODES_OLD_MODULE, "codes_stopped");
+  return remove;
+}
+
 export type ApplyResult = { companyId: number; changes: string[]; dryRun: boolean };
 
 /**
@@ -43,14 +57,8 @@ export async function applyPackage(tx: Tx, companyId: number, by: { id: number; 
 
   const { state } = stateOf(p.status, p.valid_to ? String(p.valid_to) : null);
   const holdLogin = p.status === "pending" || p.status === "rejected";
-  // What must be out of users.enabled_modules, and why.
-  const remove = new Map<string, string>();
-  if (!holdLogin) {
-    const mods: string[] = p.modules ?? [];
-    if (!mods.includes("aggregation")) for (const m of AGGREGATION_OLD_MODULES) remove.set(m, "aggregation_off");
-    if (state === "expired") remove.set(CODES_OLD_MODULE, "expired");
-    else if (p.codes_stopped) remove.set(CODES_OLD_MODULE, "codes_stopped");
-  }
+  // What must be out of users.enabled_modules, and why (same rule the Users page shows).
+  const remove = blockedOldModules({ status: p.status, modules: p.modules, codes_stopped: !!p.codes_stopped, valid_to: p.valid_to ? String(p.valid_to) : null });
 
   const users = (await tx.execute(sql`select id, username, is_active, enabled_modules from users
     where company_id = ${companyId} and role not in ('master', 'super_master') order by id for update`)).rows as Row[];

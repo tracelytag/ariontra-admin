@@ -24,6 +24,8 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
 - `pkg-billing-test.ts` (Phase 5): 32 checks with exact amounts over three months (pack / extra / per code, machine,
   AMC, extras, discount, first-deal rule, expiry, final statements, ending-soon and 80% emails once, SKU count by ID).
   Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`. `billing-test-helpers.ts` is used by it.
+- `pkg-client-api-test.ts` (client screens backend): 22 checks on contract, blocked old modules, pack banners and the
+  client statement detail. Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`.
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
   `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
   `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").

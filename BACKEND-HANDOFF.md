@@ -177,6 +177,12 @@ and `BACKEND-CHANGES-README.md` before anything else.
   Screens: "Month so far" card, overview "QR this month" / "Month so far" + "Pack 80%+" filter, Email again, deal date
   hint. Tests: billing 32/32 (exact rupee amounts over three months), enforce 42/42, read 81/81, write 115/115, old flows
   107 checks 0 changed, browser flows 25/25. Not done: statement PDF.
+- **Client screens backend: done 15/12/2026** (owner "Client screens ka work start kar de"). Additive fields on
+  `GET /pkg/my/package`: `contract` (GS1 consulting, retention, hosting; null when not set), `blockedModules` (old
+  modules the package keeps off, with the reason; from `blockedOldModules()` in `lib/pkg-enforce.ts`, the same function
+  Phase 4 acts on), banners `pack_80` / `pack_full` (company Admin always, others when billing is shared). New
+  `GET /pkg/my/statements/:month` (final statements only, own company, Admin or shared billing). Test
+  `pkg-client-api-test.ts` 22/22; read 81, write 115, enforce 42, billing 32, old flows 107 / 0 changed.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**
