@@ -19,6 +19,8 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   approve / reject, Legacy → package, package change with reason and the stale-page lock, renew, stop / start codes,
   company details written to the old `companies` table and seen by the old API, contract, deal, payment, adjustment,
   extras, machines, station keys, templates, billing visibility). Safe to run again on the same test database.
+- `pkg-enforce-test.ts` (Phase 4): 42 checks that the old app follows the packages and Legacy companies do not change.
+  Run it on a FRESH test database with the API started with `PKG_JOBS=off` (so the hourly check does not run first).
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
   `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
   `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").
@@ -34,6 +36,8 @@ DATABASE_URL=postgresql://USER:PASS@localhost:5432/ariontra_pkg_test pnpm --filt
 API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/old-flows-test.ts
 API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/pkg-read-test.ts
 API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/pkg-write-test.ts
+# Phase 4 (fresh test database, API started with PKG_JOBS=off):
+DATABASE_URL=... API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/pkg-enforce-test.ts
 ```
 Run the read test BEFORE the write test on a fresh test database (the write test changes the [TEST] companies).
 Result: `Old flows: 107 checks, 0 changed.` plus PASS lines for the new `/api/pkg` checks. Exit code 1 = something changed.

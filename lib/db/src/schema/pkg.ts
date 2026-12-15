@@ -228,3 +228,18 @@ export const pkgContractsTable = pgTable("pkg_contracts", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// 14. What Phase 4 took away from a company's users, so it can give back exactly that (owner 15/12/2026).
+//     kind "login": the user was switched off (request pending / not approved).
+//     kind "module": one module was taken out of users.enabled_modules (aggregation off, codes stopped, package expired).
+//     A hold is released (released_at) when the reason ends; only held things are ever given back.
+export const pkgHoldsTable = pgTable("pkg_holds", {
+  id: serial("id").primaryKey(),
+  companyId: companyId(),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // login | module
+  module: text("module"),
+  reason: text("reason").notNull(), // pending | rejected | aggregation_off | codes_stopped | expired
+  createdAt: createdAt(),
+  releasedAt: timestamp("released_at", { withTimezone: true }),
+}, (t) => [index("pkg_holds_company_idx").on(t.companyId, t.releasedAt)]);

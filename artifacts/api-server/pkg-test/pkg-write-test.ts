@@ -57,7 +57,8 @@ async function main() {
   ok("request: missing package = 400", (await call("POST", "/pkg/my/request", a.cookie, {})).status === 400);
   const rq = await call("POST", "/pkg/my/request", a.cookie, { templateId: T.growth.id });
   ok("request: new Admin asks for Growth = 201 pending", rq.status === 201 && rq.json.status === "pending", rq.text);
-  ok("request: asking twice = 409", (await call("POST", "/pkg/my/request", a.cookie, { templateId: T.starter.id })).status === 409);
+  // Phase 4: after the request the Admin is signed out until approval, so a second request is refused (401).
+  ok("request: asking twice = refused (signed out until approved)", [401, 409].includes((await call("POST", "/pkg/my/request", a.cookie, { templateId: T.starter.id })).status));
   // (Old companies are refused because they are older than 24 hours; on a fresh test database every company is new,
   //  so here we check the other guards: a company that already has a package, and a non-Admin user.)
   ok("request: company that already has a package = 409", (await call("POST", "/pkg/my/request", await login("test_starter_admin", "test123"), { templateId: T.starter.id })).status === 409);
@@ -231,7 +232,8 @@ async function main() {
   ok("QC: double request = one 201 and one 409", [r1.status, r2.status].sort().join() === "201,409", `${r1.status},${r2.status}`);
   // Users limit counts active users only.
   const usersBefore = (await call("GET", `/pkg/companies/${c4.companyId}/package`, sm)).json.used?.users ?? (await call("GET", `/pkg/companies/${c4.companyId}/package`, sm)).json.limits?.users?.used;
-  ok("QC: users in use counts the active Admin (1)", usersBefore === 1, String(usersBefore));
+  // Phase 4: a pending company's Admin is switched off until approval, so no active user is counted yet.
+  ok("QC: users in use counts active users only (pending Admin is off = 0)", usersBefore === 0, String(usersBefore));
   // History and emails are paged by the database.
   const hp = (await call("GET", `/pkg/companies/${starter}/history?pageSize=2&page=2`, sm)).json;
   ok("QC: history page 2 of size 2", hp.items.length === 2 && hp.page === 2 && hp.total >= 4);

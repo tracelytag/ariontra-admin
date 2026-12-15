@@ -141,6 +141,28 @@ and `BACKEND-CHANGES-README.md` before anything else.
   Still open (old code, Phase S): S1 Bearer bypass also reaches the /api/pkg routes ("Bearer supermaster" = full
   packages and billing access); CORS reflects any origin with credentials; no rate limit on sign-in; S7 OTP in the
   login answer. Do not put this branch on a public server before Phase S.
+- **Owner decisions 15/12/2026:** Phase S (security) is done LAST: order now Phase 4 → Phase 5 → client screens →
+  Phase S → station / mobile keys. Until Phase S this branch must NOT go on a public server (S1 Bearer bypass reaches
+  /api/pkg). Sign-up pending = sign-in off until approved (option a). Approve writes `subscription_plan = enterprise`.
+- **Phase 4 status: done 15/12/2026** (owner "Phase 4 shuru kar"). `lib/pkg-enforce.ts` `applyPackage(tx, companyId)`
+  makes the OLD app follow a package through data only (no old code changed):
+  request pending / rejected → the company's users `is_active = false`; approved → back on + `subscription_plan
+  'enterprise'`, `subscription_status 'active' | 'expired'`, `subscription_expires_at` = end date (23:59 IST);
+  aggregation off → `mapping_code`, `summary` out of `users.enabled_modules`; codes stopped or package expired →
+  `generate_codes` out (the old `requireModule` then answers 403). Legacy companies and Master / Super Master users are
+  never touched. Everything taken is recorded in the new table `pkg_holds` (table 14) and only that is given back.
+  Runs inside every package write (request, approve, reject, give, package change, renew, codes stop / start) and in
+  the hourly check `lib/pkg-jobs.ts` (1 minute after start, then hourly; Postgres advisory lock so one server copy runs
+  it; `PKG_JOBS=off`). `POST /api/pkg/check-now` (Super Master) runs it at once. Switches: `PKG_ENFORCE=off` = change
+  nothing, only log. Emergency undo: `pkg-tools/release-all-holds.ts --yes` (with PKG_ENFORCE=off).
+  One line added in `index.ts` (`startPkgJobs()`).
+  Note: pending only starts when the sign-up page sends the package request (client screens); until then new
+  sign-ups stay Legacy as today. A pending user who signs in gets a cookie but every next call is 401 (the old
+  login does not check is_active); the "request under review" message comes with the client screens.
+  Tests on a fresh test database: enforce 42/42 (dry run, aggregation off/on, codes stop/start with the OLD POST /codes,
+  expiry/renew, pending/approve, Admin-switched-off user stays off, re-ticked module taken again, Legacy and demo
+  untouched, release-all), read 81/81, write 114/114, old flows 107 checks 0 changed, browser flows 25/25,
+  two check-now at once → one runs, the hourly check ran by itself after 1 minute, schema same (154 columns).
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

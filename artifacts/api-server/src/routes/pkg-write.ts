@@ -16,6 +16,8 @@ import { requireAuth, requireRole } from "../lib/session.js";
 import { Check, todayIST, monthStartIST } from "../lib/pkg-validate.js";
 import { PKG_MODULES } from "../lib/pkg-catalog.js";
 import { approvedMail, rejectedMail, sendPkgMail } from "../lib/pkg-mail.js";
+import { applyPackage } from "../lib/pkg-enforce.js";
+import { runHourlyCheck } from "../lib/pkg-jobs.js";
 
 const router: IRouter = Router();
 const superMaster = requireRole("super_master");
@@ -165,6 +167,7 @@ router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
     if (!t.is_active || !t.show_on_signup) throw new HttpError(400, "This package cannot be chosen at sign-up");
     await tx.execute(sql`insert into pkg_company_packages (company_id, requested_template_id, status) values (${u.companyId}, ${t.id}, 'pending')`);
     await history(tx, req, { companyId: u.companyId, area: "request", action: `${u.username} asked for ${t.name}`, after: { requested: t.name } });
+    await applyPackage(tx, u.companyId!, { id: u.id, username: u.username }); // Phase 4: sign-in off until approved
     return { status: "pending", requested: t.name };
   });
   res.status(201).json(out);
@@ -204,6 +207,7 @@ router.post("/pkg/requests/:id/approve", superMaster, handle(async (req, res) =>
       await insertDeal(tx, req, companyId, dealFrom, deal, "Set on approval");
       await history(tx, req, { companyId, area: "billing", action: `Deal set from ${dmy(dealFrom)}: ${dealText(deal)}`, after: deal });
     }
+    await applyPackage(tx, companyId, { id: req.user!.id, username: req.user!.username }); // Phase 4: sign-in on, old plan
     const admin = await firstAdmin(tx, companyId);
     return { co, t, admin };
   });
@@ -225,6 +229,7 @@ router.post("/pkg/requests/:id/reject", superMaster, handle(async (req, res) => 
     if (!p || p.status !== "pending") throw new HttpError(409, "This company is not waiting for approval");
     await tx.execute(sql`update pkg_company_packages set status = 'rejected', reject_reason = ${reason}, decided_at = now(), decided_by_user_id = ${req.user!.id}, updated_at = now() where company_id = ${companyId}`);
     await history(tx, req, { companyId, area: "request", action: "Request not approved", before: { status: "pending" }, after: { status: "rejected" }, reason });
+    await applyPackage(tx, companyId, { id: req.user!.id, username: req.user!.username });
     return { co, admin: await firstAdmin(tx, companyId) };
   });
   if (result.admin?.email) sendPkgMail(rejectedMail({ companyId, to: result.admin.email, name: result.admin.username, company: result.co.name, reason: reason! }));
@@ -253,6 +258,7 @@ router.post("/pkg/companies/:id/package", superMaster, handle(async (req, res) =
       values (${companyId}, ${t.id}, 'active', ${json(modules)}::jsonb, ${json(limits)}::jsonb, ${json(t.modules)}::jsonb, ${json(t.limits)}::jsonb, ${from}, ${to}, now(), ${req.user!.id})`);
     const changes = packageChanges({ name: t.name, modules: t.modules ?? [], limits: t.limits ?? {} }, { name: t.name, modules: modules!, limits: limits! });
     await history(tx, req, { companyId, area: "package", action: `Legacy company given ${t.name}${changes.length ? ` + ${changes.length} change${changes.length > 1 ? "s" : ""}` : ""}, valid ${dmy(from)} – ${dmy(to)}`, before: { status: "legacy" }, after: { package: t.name, modules, limits, validFrom: from, validTo: to, changes }, reason });
+    await applyPackage(tx, companyId, { id: req.user!.id, username: req.user!.username });
   });
   res.status(201).json({ status: "active" });
 }));
@@ -278,6 +284,7 @@ router.put("/pkg/companies/:id/package", superMaster, handle(async (req, res) =>
       template_modules = ${newPackage ? json(t.modules) : json(p.template_modules)}::jsonb, template_limits = ${newPackage ? json(t.limits) : json(p.template_limits)}::jsonb,
       updated_at = now() where company_id = ${companyId}`);
     await history(tx, req, { companyId, area: "package", action: changed.join(", "), before: { package: oldT?.name ?? null, modules: p.modules, limits: p.limits }, after: { package: t.name, modules, limits }, reason });
+    await applyPackage(tx, companyId, { id: req.user!.id, username: req.user!.username });
     return changed;
   });
   res.json({ saved: true, changes });
@@ -295,6 +302,7 @@ router.post("/pkg/companies/:id/renew", superMaster, handle(async (req, res) => 
     if (p.valid_to && validTo! <= String(p.valid_to)) throw new HttpError(400, `The new end date must be after ${dmy(p.valid_to)}`);
     await tx.execute(sql`update pkg_company_packages set valid_to = ${validTo}, updated_at = now() where company_id = ${companyId}`);
     await history(tx, req, { companyId, area: "package", action: `Renewed: valid till ${dmy(p.valid_to)} → ${dmy(validTo)}`, before: { validTo: p.valid_to }, after: { validTo }, reason: note ? `Payment note: ${note}` : null });
+    await applyPackage(tx, companyId, { id: req.user!.id, username: req.user!.username });
   });
   res.json({ validTo });
 }));
@@ -311,6 +319,7 @@ for (const stop of [true, false]) {
       if (!!p.codes_stopped === stop) throw new HttpError(409, stop ? "Code generation is already stopped" : "Code generation is already on");
       await tx.execute(sql`update pkg_company_packages set codes_stopped = ${stop}, codes_stopped_reason = ${stop ? reason : null}, updated_at = now() where company_id = ${companyId}`);
       await history(tx, req, { companyId, area: "package", action: stop ? "Code generation stopped" : "Code generation started again", before: { codesStopped: !stop }, after: { codesStopped: stop }, reason });
+      await applyPackage(tx, companyId, { id: req.user!.id, username: req.user!.username });
     });
     res.json({ codesStopped: stop });
   }));
@@ -716,6 +725,11 @@ router.put("/pkg/my/billing-visibility", requireAuth, handle(async (req, res) =>
     await history(tx, req, { companyId: u.companyId, area: "billing", action: `Billing ${visible ? "shown to" : "hidden from"} the company's other users` });
   });
   res.json({ visible });
+}));
+
+/** Run the hourly package check now (Super Master). Same as the hourly run; safe to repeat. */
+router.post("/pkg/check-now", superMaster, handle(async (_req, res) => {
+  res.json(await runHourlyCheck());
 }));
 
 export default router;
