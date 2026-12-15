@@ -69,6 +69,20 @@ and `BACKEND-CHANGES-README.md` before anything else.
     Known limits: station keys are stored but nothing checks them until a new EXE exists; mobile devices
     start empty (today's device login does not record devices); "who pressed Generate" is not in `codes`.
 - **Phase 2 – read API:** the 29 screens show real data instead of sample data (read only).
+  - **Phase 2a status: done 15/12/2026** (owner "Phase 2a shuru kar, Legacy chip ke saath dikhao"). 16 read-only
+    routes in `routes/pkg.ts`, logic in `lib/pkg-read.ts` (no writes). Super Master: `GET /pkg/companies` (all
+    companies, Legacy included; pending / rejected only in Requests; search, filters ending / expired / stopped /
+    nodeal / legacy, pagination, KPIs), `/pkg/requests`, `/pkg/companies/:id` (+ `/package`, `/billing`,
+    `/statements/:month`, `/machines`, `/history`), `/pkg/billing`, `/pkg/emails`, `/pkg/templates`, `/pkg/templates/:id`.
+    Company users: `GET /pkg/my/package` (banners), `GET /pkg/my/billing` (Admin always, others only if shared);
+    company from the login only. Public: `GET /pkg/public/signup-packages` (names only),
+    `POST /pkg/public/signin-status` (needs the right username + password; says pending / rejected).
+    Rules in the read layer: balance = final statements − payments; products = distinct product names,
+    SKUs = product rows, users = all users of the company, plants = locations (PACKAGES-PLAN question 8 still
+    open); package dates in India time; "ending" = 30 days or less. Station key hashes are never returned.
+    Tests: `pkg-read-test.ts` 81 / 81; old flows 107 checks, 0 changed; typecheck passes.
+    Note: `signin-status` checks a password like the old login does, and like it has no rate limit (Phase S).
+  - **Phase 2b** (next, needs its own "yes"): the 18 `/pkg` screens read these routes instead of sample data.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**
