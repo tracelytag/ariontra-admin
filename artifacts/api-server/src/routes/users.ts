@@ -4,13 +4,15 @@ import { eq, desc, or, sql } from "drizzle-orm";
 import { db, usersTable, companiesTable } from "@workspace/db";
 import { CreateUserBody, UpdateUserBody } from "@workspace/api-zod";
 import { requireAuth, requireModule } from '../lib/session.js';
+import { startSession, endSession, endUserSessions } from '../lib/auth-sessions.js';
 
 const router: IRouter = Router();
 
 
 
 router.post("/users/:id/impersonate", requireAuth, async (req, res): Promise<void> => {
-  const existingImpersonatorId = req.signedCookies?.["impersonator_id"];
+  // Security fix M1: (was: req.signedCookies?.["impersonator_id"], a cookie that never expired)
+  const existingImpersonatorId = req.user!.impersonatedBy ? String(req.user!.impersonatedBy) : undefined;
   let realSuperMasterId: number | null = null;
 
   if (req.user!.role === "super_master") {
@@ -48,21 +50,10 @@ router.post("/users/:id/impersonate", requireAuth, async (req, res): Promise<voi
 
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
 
-  res.cookie("impersonator_id", realSuperMasterId.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24,
-    secure: isProduction,
-    sameSite: "lax",
-  });
-
-  res.cookie("connect.sid", targetUser.id.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 * 7,
-    secure: isProduction,
-    sameSite: "lax",
-  });
+  void isProduction;
+  // Security fix M1: an impersonation session of the target that remembers the Super Master; the current one ends.
+  await endSession(req.user!.sessionId);
+  await startSession(req, res, targetUser.id, { impersonatedBy: realSuperMasterId }); // security fix M1: server-side session (was: cookie = user number)
 
   let companyName: string | null = null;
   let companyUrl: string | null = null;
@@ -178,6 +169,8 @@ router.put("/users/profile", requireAuth, async (req, res): Promise<void> => {
       .set(updateData)
       .where(eq(usersTable.id, req.user!.id))
       .returning();
+    // Security fix M1: a new password signs the account out everywhere else (this browser stays signed in).
+    if (updateData.passwordHash) await endUserSessions(req.user!.id, req.user!.sessionId);
 
     if (!updatedUser) {
       res.status(404).json({ error: "User not found" });
@@ -429,6 +422,8 @@ router.put("/users/:id", async (req, res): Promise<void> => {
       .set(updateData)
       .where(eq(usersTable.id, id))
       .returning();
+    // Security fix M1: switching a user off or setting their password ends their sessions on the server.
+    if (updateData.passwordHash || updateData.isActive === false) await endUserSessions(id, id === req.user!.id ? req.user!.sessionId : null);
 
     let companyName: string | null = null;
     if (updatedUser!.companyId) {

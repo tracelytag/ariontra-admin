@@ -7,6 +7,7 @@ import crypto from "crypto";
 import { sendOtpEmail, sendPasswordResetEmail } from '../lib/mail.js';
 import { signInLimit, rateLimit, passkeysGate, frontendBase } from '../lib/security.js';
 import { markSignupPending } from '../lib/pkg-signup.js';
+import { startSession, endSession, endUserSessions, startOtp, checkOtp } from '../lib/auth-sessions.js';
 
 const router: IRouter = Router();
 
@@ -92,13 +93,7 @@ router.post("/auth/register", rateLimit("register", 5, 60 * 60 * 1000, "Too many
     }
 
     const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
-    res.cookie("connect.sid", user.id.toString(), {
-      signed: true,
-      httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-      secure: isProduction,
-      sameSite: "lax",
-    });
+    await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
     res.status(201).json(
       LoginResponse.parse({
@@ -199,14 +194,9 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
       req.log.error({ err, email: user.email }, "Failed to send OTP email");
     }
 
-    const otpPayload = JSON.stringify({ userId: user.id, otp: otpCode });
-    res.cookie("temp_otp", otpPayload, {
-      signed: true,
-      httpOnly: true,
-      maxAge: 1000 * 60 * 5, // 5 minutes
-      secure: isProduction,
-      sameSite: "lax",
-    });
+    // Security fix M1: the OTP is kept hashed on the server (5 minutes, 5 tries); the cookie holds only a random
+    // token. (was: temp_otp cookie = {"userId":..,"otp":".."}, readable by whoever signed in with the password)
+    await startOtp(req, res, user.id, otpCode);
 
     res.json({
       otpRequired: true,
@@ -218,13 +208,7 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
     return;
   }
 
-  res.cookie("connect.sid", user.id.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-    secure: isProduction,
-    sameSite: "lax",
-  });
+  await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
   res.json(
     LoginResponse.parse({
@@ -246,25 +230,13 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
 
 router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<void> => {
   const { otp } = req.body;
-  const tempOtpPayload = req.signedCookies?.["temp_otp"];
-
-  if (!tempOtpPayload) {
-    res.status(400).json({ error: "Session expired or OTP request invalid. Please log in again." });
+  // Security fix M1: checked against the hashed OTP on the server (was: compared with the OTP inside the cookie).
+  const checked = await checkOtp(req, otp);
+  if ("error" in checked) {
+    res.status(400).json({ error: checked.error });
     return;
   }
-
-  let payload: { userId: number; otp: string };
-  try {
-    payload = JSON.parse(tempOtpPayload);
-  } catch (e) {
-    res.status(400).json({ error: "Invalid session payload. Please log in again." });
-    return;
-  }
-
-  if (payload.otp !== otp) {
-    res.status(400).json({ error: "Incorrect OTP code. Please try again." });
-    return;
-  }
+  const payload = { userId: checked.userId };
 
   const [user] = await db
     .select()
@@ -303,13 +275,7 @@ router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<vo
   res.clearCookie("temp_otp");
 
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
-  res.cookie("connect.sid", user.id.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-    secure: isProduction,
-    sameSite: "lax",
-  });
+  await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
   res.json(
     LoginResponse.parse({
@@ -329,7 +295,8 @@ router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<vo
   );
 });
 
-router.post("/auth/logout", (req, res): void => {
+router.post("/auth/logout", async (req, res): Promise<void> => {
+  await endSession(req.user?.sessionId); // security fix M1: the session ends on the server too
   res.clearCookie("connect.sid");
   res.clearCookie("impersonator_id");
   res.sendStatus(204);
@@ -343,7 +310,8 @@ router.get("/auth/me", async (req, res): Promise<void> => {
 
   let isImpersonating = false;
   let impersonatorUsername: string | undefined = undefined;
-  const impersonatorIdRaw = req.signedCookies?.["impersonator_id"];
+  // Security fix M1: who is impersonating comes from the server-side session (was: the impersonator_id cookie).
+  const impersonatorIdRaw = req.user.impersonatedBy ? String(req.user.impersonatedBy) : undefined;
   if (impersonatorIdRaw) {
     const impId = parseInt(impersonatorIdRaw, 10);
     if (!isNaN(impId)) {
@@ -409,7 +377,8 @@ router.post("/auth/impersonate/:userId", async (req, res): Promise<void> => {
     return;
   }
 
-  const existingImpersonatorId = req.signedCookies?.["impersonator_id"];
+  // Security fix M1: (was: req.signedCookies?.["impersonator_id"], a cookie that never expired)
+  const existingImpersonatorId = req.user.impersonatedBy ? String(req.user.impersonatedBy) : undefined;
   let realSuperMasterId: number | null = null;
 
   if (req.user.role === "super_master") {
@@ -446,21 +415,11 @@ router.post("/auth/impersonate/:userId", async (req, res): Promise<void> => {
 
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
 
-  res.cookie("impersonator_id", realSuperMasterId.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24, // 24 hours
-    secure: isProduction,
-    sameSite: "lax",
-  });
-
-  res.cookie("connect.sid", targetUser.id.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 * 7,
-    secure: isProduction,
-    sameSite: "lax",
-  });
+  void isProduction;
+  // Security fix M1: the impersonation is a session of the target user that remembers the Super Master; the
+  // current session ends. (was: an impersonator_id cookie + a cookie with the target's user number)
+  await endSession(req.user.sessionId);
+  await startSession(req, res, targetUser.id, { impersonatedBy: realSuperMasterId });
 
   let companyName: string | null = null;
   let companyUrl: string | null = null;
@@ -491,7 +450,9 @@ router.post("/auth/impersonate/:userId", async (req, res): Promise<void> => {
 });
 
 router.post("/auth/stop-impersonation", async (req, res): Promise<void> => {
-  const impersonatorIdRaw = req.signedCookies?.["impersonator_id"];
+  // Security fix M1: only from a live impersonation session (was: anyone holding the impersonator_id cookie got a
+  // Super Master sign-in, even without being signed in).
+  const impersonatorIdRaw = req.user?.impersonatedBy ? String(req.user.impersonatedBy) : undefined;
   if (!impersonatorIdRaw) {
     res.status(400).json({ error: "Not currently impersonating" });
     return;
@@ -514,14 +475,13 @@ router.post("/auth/stop-impersonation", async (req, res): Promise<void> => {
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
 
   res.clearCookie("impersonator_id");
+  if (superMasterUser.role !== "super_master" || !superMasterUser.isActive) {
+    res.status(403).json({ error: "Only an active Super Master can return" });
+    return;
+  }
+  await endSession(req.user!.sessionId);
 
-  res.cookie("connect.sid", superMasterUser.id.toString(), {
-    signed: true,
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 * 7,
-    secure: isProduction,
-    sameSite: "lax",
-  });
+  await startSession(req, res, superMasterUser.id); // security fix M1: server-side session (was: cookie = user number)
 
   let companyName: string | null = null;
   let companyUrl: string | null = null;
@@ -673,13 +633,7 @@ router.post("/auth/passkey/register-verify", passkeysGate, async (req, res): Pro
     }
 
     const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
-    res.cookie("connect.sid", user.id.toString(), {
-      signed: true,
-      httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 24 * 7,
-      secure: isProduction,
-      sameSite: "lax",
-    });
+    await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
     res.json({
       id: user.id,
@@ -818,13 +772,7 @@ router.post("/auth/passkey/login-verify", passkeysGate, async (req, res): Promis
     }
 
     const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
-    res.cookie("connect.sid", user.id.toString(), {
-      signed: true,
-      httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 24 * 7,
-      secure: isProduction,
-      sameSite: "lax",
-    });
+    await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
     res.json({
       id: user.id,
@@ -933,13 +881,7 @@ router.post("/auth/device/token", async (req, res): Promise<void> => {
       }
 
       const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
-      res.cookie("connect.sid", user.id.toString(), {
-        signed: true,
-        httpOnly: true,
-        maxAge: 1000 * 60 * 60 * 24 * 7,
-        secure: isProduction,
-        sameSite: "lax",
-      });
+      await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
       res.json({
         status: "success",
@@ -1284,6 +1226,7 @@ router.post("/auth/reset-password", signInLimit("reset"), async (req, res): Prom
       .update(passwordResetsTable)
       .set({ used: true })
       .where(eq(passwordResetsTable.id, record.id));
+    await endUserSessions(record.userId); // security fix M1: a reset signs the account out everywhere
 
     res.json({
       success: true,

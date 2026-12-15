@@ -253,3 +253,22 @@ export const pkgSignupsTable = pgTable("pkg_signups", {
   fullName: text("full_name"),
   createdAt: createdAt(),
 });
+
+// 16. Sign-in sessions (security fix M1, owner 15/12/2026). The login cookie holds a long random token; only its
+// SHA-256 hash is stored here. Logout, a password change and switching a user off end sessions on the server.
+// kind 'otp' = a sign-in waiting for the email OTP (the OTP itself is stored hashed here, never in a cookie).
+export const pkgSessionsTable = pgTable("pkg_sessions", {
+  id: serial("id").primaryKey(),
+  tokenHash: text("token_hash").notNull().unique(),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull().default("login"),
+  impersonatedBy: userRef("impersonated_by"),
+  otpHash: text("otp_hash"),
+  otpTries: integer("otp_tries").notNull().default(0),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+  createdAt: createdAt(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [index("pkg_sessions_user_idx").on(t.userId)]);

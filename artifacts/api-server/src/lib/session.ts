@@ -29,6 +29,9 @@ export interface AuthUser {
   companyId: number | null;
   isActive: boolean;
   enabledModules: string;
+  /** Security fix M1: the server-side session of this request, and who is impersonating (if anyone). */
+  sessionId?: number;
+  impersonatedBy?: number | null;
 }
 
 declare global {

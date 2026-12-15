@@ -332,6 +332,31 @@ export const PKG_TABLES: { name: string; create: string[] }[] = [
 );`,
     ],
   },
+  {
+    // Security fix M1 (owner 15/12/2026): server-side sign-in sessions (and the email-OTP step).
+    name: "pkg_sessions",
+    create: [
+      `CREATE TABLE IF NOT EXISTS "pkg_sessions" (
+  "id" serial PRIMARY KEY NOT NULL,
+  "token_hash" text NOT NULL,
+  "user_id" integer NOT NULL,
+  "kind" text DEFAULT 'login' NOT NULL,
+  "impersonated_by" integer,
+  "otp_hash" text,
+  "otp_tries" integer DEFAULT 0 NOT NULL,
+  "ip" text,
+  "user_agent" text,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "expires_at" timestamp with time zone NOT NULL,
+  "revoked_at" timestamp with time zone,
+  CONSTRAINT "pkg_sessions_token_hash_unique" UNIQUE("token_hash"),
+  CONSTRAINT "pkg_sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action,
+  CONSTRAINT "pkg_sessions_impersonated_by_users_id_fk" FOREIGN KEY ("impersonated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action
+);`,
+      `CREATE INDEX IF NOT EXISTS "pkg_sessions_user_idx" ON "pkg_sessions" USING btree ("user_id");`,
+    ],
+  },
 ];
 
 export async function ensurePkgTables(): Promise<void> {

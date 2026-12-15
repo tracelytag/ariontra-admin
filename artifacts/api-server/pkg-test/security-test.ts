@@ -10,6 +10,7 @@
  */
 import { spawnSync } from "child_process";
 import fs from "fs";
+import crypto from "crypto";
 import path from "path";
 import { sql } from "drizzle-orm";
 import { db, pool } from "@workspace/db";
@@ -80,11 +81,27 @@ async function main() {
     const lr = await call("POST", "/auth/login", { body: { username: "demo_op", password: "op123" } });
     ok("S7: OTP sign-in still asks for the OTP", lr.json?.otpRequired === true, lr.text);
     ok("S7: the answer has no otpCode", lr.json && !("otpCode" in lr.json) && !/\b\d{6}\b/.test(JSON.stringify({ ...lr.json, userId: 0 })), lr.text);
-    // The OTP is still in the signed cookie the server keeps for itself; the real OTP still signs in.
+    // Second-QC fix (M1): the OTP is no longer inside the temp_otp cookie (before, whoever signed in with the
+    // password could read it there). The server prints it in its log when no mail server is set (API_LOG).
     const tmp = cookieOf(lr.cookies, "temp_otp");
-    const otp = JSON.parse(decodeURIComponent(tmp.slice("temp_otp=".length)).replace(/^s:/, "").replace(/\.[^.]+$/, "")).otp as string;
-    const vr = await call("POST", "/auth/verify-otp", { cookie: tmp, body: { otp, userId: lr.json.userId } });
+    const otpFromLog = async () => {
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = [...fs.readFileSync(process.env.API_LOG!, "utf8").matchAll(/OTP Code for [^:]+: >>> (\d{6}) <<</g)];
+      return m[m.length - 1]?.[1] ?? "";
+    };
+    const otp = process.env.API_LOG ? await otpFromLog() : "";
+    ok("M1/OTP: the temp_otp cookie does not contain the OTP", !!tmp && !!otp && !decodeURIComponent(tmp).includes(otp) && !/"otp"/.test(decodeURIComponent(tmp)), decodeURIComponent(tmp).slice(0, 60));
+    const wrong = await call("POST", "/auth/verify-otp", { cookie: tmp, body: { otp: otp === "111111" ? "222222" : "111111" } });
+    ok("M1/OTP: a wrong OTP = 400", wrong.status === 400);
+    const vr = await call("POST", "/auth/verify-otp", { cookie: tmp, body: { otp } });
     ok("S7: the right OTP still signs in", vr.status === 200 && !!cookieOf(vr.cookies, "connect.sid"), `${vr.status} ${vr.text}`);
+    ok("M1/OTP: the same OTP cannot be used twice", (await call("POST", "/auth/verify-otp", { cookie: tmp, body: { otp } })).status === 400);
+    // 5 wrong tries end the OTP step, even for the right code afterwards.
+    const lr2 = await call("POST", "/auth/login", { body: { username: "demo_op", password: "op123" } });
+    const tmp2 = cookieOf(lr2.cookies, "temp_otp");
+    const otp2 = process.env.API_LOG ? await otpFromLog() : "";
+    for (let i = 0; i < 5; i++) await call("POST", "/auth/verify-otp", { cookie: tmp2, body: { otp: String(300000 + i) } });
+    ok("M1/OTP: after 5 wrong codes the right one is refused", (await call("POST", "/auth/verify-otp", { cookie: tmp2, body: { otp: otp2 } })).status === 400);
   } finally {
     await db.execute(sql`delete from system_configs where key = 'enableOtpSystem'`);
     if (old !== undefined) await db.execute(sql`insert into system_configs (key, value) values ('enableOtpSystem', ${old})`);
@@ -224,6 +241,47 @@ async function main() {
     if (r.status === 429) reg429 = true; else regs++;
   }
   ok("M6: sign-up stops after 5 an hour from one address", reg429 && regs === 5, String(regs));
+
+  // ---- M1: sessions kept on the server ----------------------------------------------------------------------
+  const signCookie = (name: string, val: string) => {
+    const sig = crypto.createHmac("sha256", process.env.SESSION_SECRET || "test-only-secret").update(val).digest("base64").replace(/=+$/, "");
+    return `${name}=${encodeURIComponent(`s:${val}.${sig}`)}`;
+  };
+  ok("M1: an old-style cookie (signed user number) no longer signs in (was: user 1 = Super Master)", (await call("GET", "/auth/me", { cookie: signCookie("connect.sid", "1") })).status === 401);
+  ok("M1: a made-up session token = 401", (await call("GET", "/auth/me", { cookie: signCookie("connect.sid", "v2.madeupmadeupmadeupmadeupmadeup") })).status === 401);
+  ok("M1: stop-impersonation with a forged impersonator_id cookie = 400 (was: Super Master sign-in)", (await call("POST", "/auth/stop-impersonation", { cookie: signCookie("impersonator_id", "1") })).status === 400);
+  const l1 = await login("master", "master123");
+  ok("M1: signed in", (await call("GET", "/auth/me", { cookie: l1 })).status === 200);
+  await call("POST", "/auth/logout", { cookie: l1 });
+  ok("M1: after logout the same cookie = 401 (was: still worked if copied)", (await call("GET", "/auth/me", { cookie: l1 })).status === 401);
+  const a1 = await login("master", "master123"), a2 = await login("master", "master123");
+  await call("PUT", "/users/profile", { cookie: a1, body: { username: "master", email: (await call("GET", "/auth/me", { cookie: a1 })).json.email, currentPassword: "master123", password: "master1234" } });
+  ok("M1: after a password change other browsers are signed out", (await call("GET", "/auth/me", { cookie: a2 })).status === 401);
+  ok("M1: ...and this browser stays signed in", (await call("GET", "/auth/me", { cookie: a1 })).status === 200);
+  await call("PUT", "/users/profile", { cookie: a1, body: { username: "master", email: (await call("GET", "/auth/me", { cookie: a1 })).json.email, currentPassword: "master1234", password: "master123" } });
+  const ex = await login("master", "master123");
+  await db.execute(sql`update pkg_sessions set expires_at = now() - interval '1 minute' where id = (select max(id) from pkg_sessions where kind = 'login')`);
+  ok("M1: an expired session = 401", (await call("GET", "/auth/me", { cookie: ex })).status === 401);
+  const smNow = await login("supermaster", "kp_dk@2026");
+  const opId = (await db.execute(sql`select id from users where username = 'test_starter_op'`)).rows[0]!.id;
+  const opC = await login("test_starter_op", "test123");
+  await call("PUT", `/users/${opId}`, { cookie: smNow, body: { isActive: false } });
+  await call("PUT", `/users/${opId}`, { cookie: smNow, body: { isActive: true } });
+  ok("M1: switching a user off ends their session (it does not come back when switched on)", (await call("GET", "/auth/me", { cookie: opC })).status === 401);
+  ok("M1: ...they can sign in again", !!(await login("test_starter_op", "test123")));
+  // Impersonation
+  const target = (await db.execute(sql`select id from users where username = 'test_starter_admin'`)).rows[0]!.id;
+  const imp = await call("POST", `/auth/impersonate/${target}`, { cookie: smNow });
+  const impC = cookieOf(imp.cookies, "connect.sid");
+  const meImp = (await call("GET", "/auth/me", { cookie: impC })).json;
+  ok("M1: impersonate works and shows who is impersonating", imp.status === 200 && meImp?.username === "test_starter_admin" && meImp?.isImpersonating === true && meImp?.impersonatorUsername === "supermaster", JSON.stringify(meImp).slice(0, 120));
+  ok("M1: the Super Master's own session ended when impersonating", (await call("GET", "/auth/me", { cookie: smNow })).status === 401);
+  const back = await call("POST", "/auth/stop-impersonation", { cookie: impC });
+  const backC = cookieOf(back.cookies, "connect.sid");
+  ok("M1: stop impersonation returns to the Super Master", back.status === 200 && (await call("GET", "/auth/me", { cookie: backC })).json?.role === "super_master");
+  ok("M1: the impersonation session ended", (await call("GET", "/auth/me", { cookie: impC })).status === 401);
+  ok("M1: a normal session cannot 'stop impersonation' into the Super Master", (await call("POST", "/auth/stop-impersonation", { cookie: await login("demo_admin", "admin123") })).status === 400);
+  ok("M1: only the token's hash is stored", Number((await db.execute(sql`select count(*)::int n from pkg_sessions where length(token_hash) <> 64`)).rows[0]!.n) === 0);
 
   // ---- S4: production refuses to start without a real SESSION_SECRET ----------------------------------------
   const entry = path.resolve(process.cwd(), "dist/index.mjs");

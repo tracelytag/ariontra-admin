@@ -250,8 +250,20 @@ and `BACKEND-CHANGES-README.md` before anything else.
   - M2 public scan / check: 120 a minute per address. M4 security headers on the API (+ `vercel.json` for the panel).
     M5 profile email change needs the current password; no duplicate emails. M6 sign-up 5 an hour per address;
     reset emails 5 per 15 minutes per address.
-  - Still open (bigger, later): M1 the login cookie is the signed user ID and never expires on the server (needs a
-    sessions table); M3 limits are checked in the screens only.
+  - Still open (bigger, later): M3 limits are checked in the screens only. (M1: done, see below.)
+- **M1 sign-in sessions on the server: done 15/12/2026** (owner "M1 shuru kar, sab dobara login karein"). New table
+  `pkg_sessions` (made at server start like the other pkg_* tables; schema check: same). New `lib/auth-sessions.ts`.
+  The login cookie now holds `v2.<random token>`; the table keeps only its SHA-256 hash, 7 days at most. Logout,
+  password change (other browsers), password reset (all), a user switched off (Users page or the package rules)
+  end sessions on the server. **Old cookies (a bare user number) are refused: everyone signs in once more after
+  deploy** (owner's choice). Also found and fixed in the same code: the email OTP travelled INSIDE the temp_otp
+  cookie (anyone signing in with the password could read it there) and never expired; now it is stored hashed in
+  `pkg_sessions` (kind 'otp', 5 minutes, 5 tries, one use). Impersonation is a session of the target that remembers
+  the Super Master (the `impersonator_id` cookie, which never expired and alone gave a Super Master sign-in through
+  stop-impersonation, is no longer used); the Super Master's own session ends while impersonating and a new one
+  starts on Return. Hourly check removes sessions that ended 30+ days ago. Tests: security 93/93, all suites
+  passing, browser sessions 9/9 (sign in, log out, copied cookie dead, impersonate + Return). Not done (owner: later):
+  a Super Master "sign everyone out" button.
   **New server settings:** `FRONTEND_URL` (the panel's web address, for reset links: set it when deploying),
   `PASSKEYS=on` (test machines only), `RATE_LIMITS=off` (test machines only: the test suites other than
   security-test need it, see `pkg-test/README.md`).

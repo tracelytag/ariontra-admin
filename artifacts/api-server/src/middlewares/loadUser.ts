@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
+import { readSession, type SessionInfo } from "../lib/auth-sessions.js";
 
 export const loadUser: RequestHandler = async (req, res, next) => {
   let userIdRaw = req.signedCookies?.["connect.sid"];
@@ -51,8 +52,18 @@ export const loadUser: RequestHandler = async (req, res, next) => {
   }
   */
 
-  const userId = userIdRaw ? parseInt(userIdRaw, 10) : undefined;
-  if (!userId || Number.isNaN(userId)) {
+  // Security fix M1 (owner 15/12/2026): the cookie holds a session token checked against pkg_sessions (ended on
+  // logout, password change, user switched off; 7 days at most). A bare user number is no longer accepted.
+  // (was: const userId = userIdRaw ? parseInt(userIdRaw, 10) : undefined;)
+  void userIdRaw;
+  let session: SessionInfo | null = null;
+  try {
+    session = await readSession(req);
+  } catch (err) {
+    req.log?.error({ err }, "session lookup failed");
+  }
+  const userId = session?.userId;
+  if (!userId) {
     next();
     return;
   }
@@ -72,6 +83,8 @@ export const loadUser: RequestHandler = async (req, res, next) => {
         companyId: user.companyId,
         isActive: user.isActive,
         enabledModules: user.enabledModules,
+        sessionId: session!.sessionId,
+        impersonatedBy: session!.impersonatedBy,
       };
     }
   }

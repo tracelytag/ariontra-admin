@@ -26,10 +26,11 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`. `billing-test-helpers.ts` is used by it.
 - `pkg-client-api-test.ts` (client screens backend): 22 checks on contract, blocked old modules, pack banners and the
   client statement detail. Fresh test database, API with `PKG_JOBS=off PKG_EMAILS=off`.
-- `security-test.ts` (Phase S + second QC): 73 checks that S1–S5, S7, CORS and the sign-in limit are closed and normal cookie
+- `security-test.ts` (Phase S + second QC + M1 sessions): 93 checks that S1–S5, S7, CORS and the sign-in limit are closed and normal cookie
   sign-in / OTP still work, plus the second QC (passkeys, reset by code, upload, mapping, sign-up always pending,
   password-check limits, headers, profile email, scan / sign-up limits). Test database, API without
-  `ALLOW_DB_RESET` and WITHOUT `RATE_LIMITS=off` (optional `API_LOG=<server log>` for the reset-link check);
+  `ALLOW_DB_RESET` and WITHOUT `RATE_LIMITS=off`, with `API_LOG=<server log file>` (the OTP and reset-link checks
+  read what the server prints when no mail server is set);
   restart the API before running it again
   (the sign-in limit lives in memory for 15 minutes). Needs the built server (`dist/index.mjs`) for the S4 check.
 - `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by

@@ -73,6 +73,8 @@ export async function applyPackage(tx: Tx, companyId: number, by: { id: number; 
       changes.push(`${u.username}: sign-in off (${p.status})`);
       if (!dry) {
         await tx.execute(sql`update users set is_active = false where id = ${u.id}`);
+        // Security fix M1: their sign-in sessions end too (so they do not come back when sign-in is turned on again).
+        await tx.execute(sql`update pkg_sessions set revoked_at = now() where user_id = ${u.id} and revoked_at is null`);
         await tx.execute(sql`insert into pkg_holds (company_id, user_id, kind, reason) values (${companyId}, ${u.id}, 'login', ${p.status})`);
       }
     } else if (!holdLogin && loginHold) {
