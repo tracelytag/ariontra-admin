@@ -12,6 +12,9 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
   every list (companies, users, products, batches, locations, marketed by, codes, scans, all reports, system
   config), the mobile Bearer path, and the write flow (add product, add batch, generate codes as Admin and as
   Operator, public scan, check). It saves or compares the HTTP status + answer shape of each check.
+- `schema-check.sh` (Phase 1): proves the pkg_* tables made by the server at start and the ones made by
+  `db push` are the same (columns, types, defaults, constraints, indexes). Usage:
+  `bash pkg-test/schema-check.sh <url of database A> <url of database B>` (both names must contain "test").
 - `baseline.json`: the result recorded on the UNCHANGED code (107 checks). Do not re-save it after a
   backend change: that would hide a break. Re-save only on old code (e.g. `git stash`).
 
