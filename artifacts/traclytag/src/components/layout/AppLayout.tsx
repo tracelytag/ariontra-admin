@@ -138,7 +138,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { title: "Settings", href: "/settings", icon: Settings },
     ...(user.role === "super_master" ? [{ title: "System", href: "/system", icon: Terminal }] : []),
     // Owner (14/12/2026): packages / billing screens built in React with sample data until the backend phase. Super Master only.
-    ...(user.role === "super_master" ? [{ title: "Packages (preview)", href: "/pkg", icon: Package }] : []),
+    ...(user.role === "super_master" ? [{ title: "Packages", href: "/pkg", icon: Package }] : []),
     { title: "Support", href: "/support", icon: HelpCircle },
   ].filter(item => !item.module || userModules.includes(item.module));
 

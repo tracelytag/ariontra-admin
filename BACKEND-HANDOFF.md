@@ -82,7 +82,23 @@ and `BACKEND-CHANGES-README.md` before anything else.
     open); package dates in India time; "ending" = 30 days or less. Station key hashes are never returned.
     Tests: `pkg-read-test.ts` 81 / 81; old flows 107 checks, 0 changed; typecheck passes.
     Note: `signin-status` checks a password like the old login does, and like it has no rate limit (Phase S).
-  - **Phase 2b** (next, needs its own "yes"): the 18 `/pkg` screens read these routes instead of sample data.
+  - **Phase 2b status: done 15/12/2026** (owner "Phase 2b shuru kar"). `/pkg` is now real React screens with real
+    data: `artifacts/traclytag/src/pages/pkg/live/` (`PkgLive.tsx` router, `api.ts` hooks via the existing
+    `customFetch`, `fmt.ts`, `ui.tsx`, `editor.tsx` package / limits / module editor, `screens/*`). Same classes as
+    the approved v5 screens (`admin.css`, `overrides.css`). Real URLs: `/pkg`, `/pkg/requests[/:id[/reject]]`,
+    `/pkg/company/:id/{package,billing[/payment|/adjustment|/deal|/:month],machines[/new|/:mid],details,history}`,
+    `/pkg/billing`, `/pkg/emails`, `/pkg/packages[/new|/:id]`. The sample-data preview moved to `/pkg-preview`
+    (old `/pkg` routes commented out in `App.tsx`). Sidebar label "Packages (preview)" → "Packages".
+    Read only: every Save / Approve / Reject / Renew / Stop / key button is disabled with "Saving starts in the
+    next phase"; edits (toggles, steppers, package cards) work locally so the change list and save bar show.
+    Legacy companies: "Legacy" chip, filter, and a Legacy panel on Package & limits / Billing / Machines.
+    Checked: frontend typecheck; headless browser at 1366×768 opened all 31 routes as Super Master on the test
+    database: no script errors, no sideways scroll, right empty / not-found states.
+    Gaps found (need the owner, Phase 3): (1) the Contract card (GS1 consulting, data retention, hosting) has no
+    table or column yet; (2) date fields take DD/MM/YYYY typing, the calendar picker comes with saving;
+    (3) the plant picker on Add machine needs the company's locations (Phase 3, read from `locations`);
+    (4) "This month so far" has no live count until billing (Phase 5).
+- **Phase 2b – the 18 `/pkg` screens on real data:** see status above.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

@@ -21,7 +21,7 @@ export default function PkgAdmin() {
 
   useEffect(() => {
     if (!allowed || !ref.current) return;
-    const b = attachAdmin(ref.current, (id: string) => window.history.replaceState(null, "", `/pkg/${id}`));
+    const b = attachAdmin(ref.current, (id: string) => window.history.replaceState(null, "", `/pkg-preview/${id}`));
     const start = SCREENS.some((s: any) => s.id === params.screen) ? params.screen : "a0";
     b.show(start);
     return b.cleanup;

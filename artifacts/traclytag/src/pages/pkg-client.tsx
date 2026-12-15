@@ -41,7 +41,7 @@ export default function PkgClient() {
     <div className="pkg-c" ref={ref}>
       <div className="pkg-note">
         <Info /> <b>Client view preview, sample data.</b> This is what a company user will see. Nothing is saved.
-        <Link href="/pkg" className="pkg-note-l"><ArrowLeft /> Back to Super Master screens</Link>
+        <Link href="/pkg-preview" className="pkg-note-l"><ArrowLeft /> Back to Super Master screens</Link>
       </div>
       <Sprite />
       <Toolbar />

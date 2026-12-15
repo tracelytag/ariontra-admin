@@ -16,6 +16,7 @@ import PublicVerify from "@/pages/public-verify";
 import Activate from "@/pages/activate";
 import PkgAdmin from "@/pages/pkg-admin";
 import PkgClient from "@/pages/pkg-client";
+import PkgLive from "@/pages/pkg/live/PkgLive";
 import { BrandedPortal } from "@/components/BrandedPortal";
 // v4 dashboard replaces the old page on this route; the old file stays untouched (pages/dashboard.tsx)
 // import Dashboard from "@/pages/dashboard";
@@ -264,8 +265,13 @@ function Router() {
       <Route path="/support"><ProtectedRoute component={Support} /></Route>
       <Route path="/profile"><ProtectedRoute component={Profile} /></Route>
       <Route path="/system"><ProtectedRoute component={System} /></Route>
-      <Route path="/pkg"><ProtectedRoute component={PkgAdmin} /></Route>
-      <Route path="/pkg/:screen"><ProtectedRoute component={PkgAdmin} /></Route>
+      {/* Packages Phase 2b (15/12/2026): /pkg now shows real data (pages/pkg/live). The sample-data preview moved to /pkg-preview. */}
+      {/* <Route path="/pkg"><ProtectedRoute component={PkgAdmin} /></Route> */}
+      {/* <Route path="/pkg/:screen"><ProtectedRoute component={PkgAdmin} /></Route> */}
+      <Route path="/pkg-preview"><ProtectedRoute component={PkgAdmin} /></Route>
+      <Route path="/pkg-preview/:screen"><ProtectedRoute component={PkgAdmin} /></Route>
+      <Route path="/pkg"><ProtectedRoute component={PkgLive} /></Route>
+      <Route path="/pkg/*"><ProtectedRoute component={PkgLive} /></Route>
       <Route path="/system/reset"><ProtectedRoute component={SystemReset} /></Route>
       <Route component={NotFound} />
     </Switch>
