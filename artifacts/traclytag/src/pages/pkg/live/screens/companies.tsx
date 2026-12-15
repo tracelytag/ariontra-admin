@@ -98,7 +98,7 @@ export function Requests() {
                 {items.map((r) => r.status === "pending" ? (
                   <tr key={r.companyId}>
                     <td><div className="nm"><Ini name={r.name} /><div><b>{r.name}</b><span>{r.companyUrl || r.email}</span></div></div></td>
-                    <td>{r.signupBy ? <><b style={{ fontWeight: 600, color: "var(--navy)" }}>{r.signupBy.username}</b><div className="hlp">{[r.signupBy.email, r.signupBy.phone].filter(Boolean).join(" · ")}</div></> : <span className="hlp">Not known</span>}</td>
+                    <td>{r.signupBy ? <><b style={{ fontWeight: 600, color: "var(--navy)" }}>{r.signupBy.fullName || r.signupBy.username}</b><div className="hlp">{[r.signupBy.fullName ? r.signupBy.username : null, r.signupBy.email, r.signupBy.phone].filter(Boolean).join(" · ")}</div></> : <span className="hlp">Not known</span>}</td>
                     <td>{r.requested ? <span className="chip c-in">{r.requested.name}</span> : <span className="hlp">Not chosen</span>}</td>
                     <td className="num">{date(r.requestedAt)}</td>
                     <td>{waited(r.requestedAt) === "Today" ? <span className="chip c-ne">Today</span> : <span className="chip c-wa"><span className="d" />{waited(r.requestedAt)}</span>}</td>

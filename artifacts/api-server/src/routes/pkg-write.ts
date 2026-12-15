@@ -100,7 +100,8 @@ async function template(tx: Tx | typeof db, id: number | null | undefined, o: { 
 }
 /** The first Admin of a company (the person who signed up). */
 async function firstAdmin(tx: Tx | typeof db, companyId: number): Promise<Row | undefined> {
-  return one(tx, sql`select id, username, email from users where company_id = ${companyId} and role = 'admin' order by id limit 1`);
+  return one(tx, sql`select u.id, coalesce(s.full_name, u.username) as username, u.email from users u
+    left join pkg_signups s on s.user_id = u.id where u.company_id = ${companyId} and u.role = 'admin' order by u.id limit 1`);
 }
 /** "Starter → Growth", "Products 3 → 15", "Aggregation off → on". */
 function packageChanges(before: { name?: string; modules: string[]; limits: Row }, after: { name?: string; modules: string[]; limits: Row }): string[] {
@@ -160,6 +161,12 @@ router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
   if (u.role !== "admin" || !u.companyId) throw new HttpError(403, "Only the company Admin who signed up can ask for a package");
   const c = new Check(req.body);
   const templateId = c.int("templateId", "Package", { required: true, min: 1 });
+  // Sign-up details the old register does not store (owner 15/12/2026). All optional.
+  if (typeof req.body?.gstin === "string") req.body.gstin = req.body.gstin.trim().toUpperCase();
+  const fullName = c.text("fullName", "Full name", { max: 100 });
+  const gstin = c.text("gstin", "GSTIN", { max: 15, pattern: /^[0-9A-Z]{15}$/, hint: "must be 15 letters and digits" });
+  const address = c.text("address", "Company address", { max: 500 });
+  const website = c.text("website", "Website", { max: 200 });
   bad(c);
   const out = await db.transaction(async (tx) => {
     const co = await company(tx, u.companyId!);
@@ -169,13 +176,21 @@ router.post("/pkg/my/request", requireAuth, handle(async (req, res) => {
     const t = await template(tx, templateId);
     if (!t.is_active || !t.show_on_signup) throw new HttpError(400, "This package cannot be chosen at sign-up");
     await tx.execute(sql`insert into pkg_company_packages (company_id, requested_template_id, status) values (${u.companyId}, ${t.id}, 'pending')`);
-    await history(tx, req, { companyId: u.companyId, area: "request", action: `${u.username} asked for ${t.name}`, after: { requested: t.name } });
+    // Fill only what is empty or wrong: the old register puts the website into "address" and leaves GSTIN empty.
+    const addrIsPlaceholder = !co.address || co.address === website || /^https?:\/\//i.test(String(co.address)) || co.address === co.company_url;
+    const fixes: Record<string, string> = {};
+    if (gstin && !co.gstin) fixes.gstin = gstin;
+    if (address && addrIsPlaceholder) fixes.address = address;
+    if (website && !co.company_url) fixes.company_url = website;
+    for (const [col, v] of Object.entries(fixes)) await tx.execute(sql`update companies set ${sql.raw(`"${col}"`)} = ${v} where id = ${u.companyId}`);
+    if (fullName) await tx.execute(sql`insert into pkg_signups (company_id, user_id, full_name) values (${u.companyId}, ${u.id}, ${fullName}) on conflict (company_id) do nothing`);
+    await history(tx, req, { companyId: u.companyId, area: "request", action: `${fullName || u.username} asked for ${t.name}`, after: { requested: t.name, fullName, ...fixes } });
     await applyPackage(tx, u.companyId!, { id: u.id, username: u.username }); // Phase 4: sign-in off until approved
     const sms = (await tx.execute(sql`select email from users where role = 'super_master' and is_active and email <> ''`)).rows as Row[];
-    return { status: "pending", requested: t.name, company: co.name, superMasters: sms.map((x) => String(x.email)) };
+    return { status: "pending", requested: t.name, company: co.name, person: fullName || u.username, superMasters: sms.map((x) => String(x.email)) };
   });
   // Phase 5: tell the Super Master (after the save; never undoes it).
-  for (const to of out.superMasters) sendPkgMail(newRequestMail({ companyId: u.companyId!, to, company: out.company, person: u.username, pkg: out.requested }));
+  for (const to of out.superMasters) sendPkgMail(newRequestMail({ companyId: u.companyId!, to, company: out.company, person: out.person, pkg: out.requested }));
   res.status(201).json({ status: out.status, requested: out.requested });
 }));
 

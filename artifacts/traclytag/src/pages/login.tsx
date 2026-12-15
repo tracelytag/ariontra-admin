@@ -98,7 +98,8 @@ export default function Login() {
   const [pkgOptions, setPkgOptions] = useState<{ id: number; key: string; name: string; mostChosen: boolean }[] | null>(null);
   const [pkgChoice, setPkgChoice] = useState<number | null>(null);
   const [requestSent, setRequestSent] = useState<null | { person: string; company: string; email: string; pkg: string }>(null);
-  const [requestFailed, setRequestFailed] = useState<null | { person: string; company: string; email: string }>(null);
+  type SignUpWho = { person: string; company: string; email: string; extra?: { fullName?: string; gstin?: string; address?: string; website?: string } };
+  const [requestFailed, setRequestFailed] = useState<null | SignUpWho>(null);
   const [pkgBusy, setPkgBusy] = useState(false);
   const [blockedState, setBlockedState] = useState<null | "pending" | "rejected" | "off">(null);
 
@@ -384,8 +385,14 @@ export default function Login() {
       .catch(() => setPkgOptions([]));
   }, [authMode, pkgOptions]);
 
+  /** Sign-up details the old register does not store; sent with the package request (owner 15/12/2026). */
+  const signUpExtra = (v: Partial<z.infer<typeof signUpSchema>>) => ({
+    fullName: v.fullName?.trim() || undefined, gstin: v.gstNumber?.trim().toUpperCase() || undefined,
+    address: v.companyAddress?.trim() || undefined, website: v.companyWebsiteUrl?.trim() || undefined,
+  });
+
   /** After any sign-up (form or passkey): send the package request, then show "Request sent". */
-  const finishSignUp = async (who: { person: string; company: string; email: string }) => {
+  const finishSignUp = async (who: SignUpWho) => {
     if (!pkgOptions?.length || !pkgChoice) {
       toast.success("Account & Company registered successfully");
       queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
@@ -394,10 +401,10 @@ export default function Login() {
     }
     setPkgBusy(true);
     try {
-      const r = await fetch("/api/pkg/my/request", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId: pkgChoice }) });
+      const r = await fetch("/api/pkg/my/request", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId: pkgChoice, ...(who.extra ?? {}) }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error || "Request not sent");
       setRequestFailed(null);
-      setRequestSent({ ...who, pkg: pkgOptions.find((x) => x.id === pkgChoice)?.name ?? "" });
+      setRequestSent({ person: who.person, company: who.company, email: who.email, pkg: pkgOptions.find((x) => x.id === pkgChoice)?.name ?? "" });
       document.querySelector(".ari-login")?.scrollTo({ top: 0 });
       queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
     } catch {
@@ -553,7 +560,8 @@ export default function Login() {
           localStorage.removeItem("traclytag_login_location");
         }
         // toast.success(...); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignUp: package request first)
-        void finishSignUp({ person: values.fullName.trim() || values.username.trim(), company: values.companyName.trim(), email: values.email.trim() });
+        void finishSignUp({ person: values.fullName.trim() || values.username.trim(), company: values.companyName.trim(), email: values.email.trim(),
+          extra: { fullName: values.fullName.trim(), gstin: values.gstNumber.trim().toUpperCase(), address: values.companyAddress.trim(), website: values.companyWebsiteUrl.trim() } });
       },
       onError: (error: any) => {
         toast.error(error?.data?.error || "Registration failed. Username may already exist.");
@@ -699,7 +707,7 @@ export default function Login() {
           if (!verifyRes.ok) throw new Error(verifyData.error || "Passkey registration failed");
 
           // toast.success(...); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignUp)
-          void finishSignUp({ person: (values as { fullName?: string }).fullName?.trim() || values.username, company: values.companyName, email: values.email });
+          void finishSignUp({ person: (values as { fullName?: string }).fullName?.trim() || values.username, company: values.companyName, email: values.email, extra: signUpExtra(values) });
           return;
         }
       } catch (webauthnErr) {
@@ -753,7 +761,7 @@ export default function Login() {
           setPasskeySuccess(true);
           setTimeout(() => {
             setIsPasskeySimulatorOpen(false);
-            void finishSignUp({ person: (values as { fullName?: string }).fullName?.trim() || values.username, company: values.companyName, email: values.email });
+            void finishSignUp({ person: (values as { fullName?: string }).fullName?.trim() || values.username, company: values.companyName, email: values.email, extra: signUpExtra(values) });
           }, 1000);
         } else {
           const loginBody = {

@@ -243,3 +243,13 @@ export const pkgHoldsTable = pgTable("pkg_holds", {
   createdAt: createdAt(),
   releasedAt: timestamp("released_at", { withTimezone: true }),
 }, (t) => [index("pkg_holds_company_idx").on(t.companyId, t.releasedAt)]);
+
+// 15. What the sign-up form asked for that the old register does not store (owner 15/12/2026): the person's full
+//     name (users has no column for it). GSTIN, address and website go to the companies table itself.
+export const pkgSignupsTable = pgTable("pkg_signups", {
+  id: serial("id").primaryKey(),
+  companyId: companyId().unique(),
+  userId: integer("user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  fullName: text("full_name"),
+  createdAt: createdAt(),
+});

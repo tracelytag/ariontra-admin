@@ -186,6 +186,12 @@ and `BACKEND-CHANGES-README.md` before anything else.
 - **Client screens page 1 (Login / Sign-up): done 15/12/2026.** `pages/login.tsx`: package step, Request sent, sign-in
   blocked note; old register / login / OTP / passkey APIs and fields unchanged (only what happens after success).
   Pages 2–4 (dashboard banners, Settings → Your package / Billing, Users rights + limit full) wait for their own yes.
+- **Sign-up details fix (owner approved 15/12/2026):** the old register drops full name, GSTIN and company address and
+  puts the website into `companies.address`. The old register is NOT changed; `POST /pkg/my/request` (only the new
+  company's Admin, within 24 h) now also takes `fullName`, `gstin`, `address`, `website` and fills `companies.gstin` (if
+  empty), `companies.address` (if empty or holding the website), `companies.company_url` (if empty); the full name goes to
+  the new table `pkg_signups` (table 15, users has no column for it) and is used in Requests and in emails. Not saved
+  when no package is offered at sign-up (no request is sent then). Tests: write 119/119 (+4), browser sign-up 15/15.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**

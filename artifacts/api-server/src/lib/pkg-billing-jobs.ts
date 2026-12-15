@@ -16,7 +16,8 @@ import { endingSoonMail, pack80Mail, sendPkgMail, statementMail } from "./pkg-ma
 type Row = Record<string, any>;
 const rows = async (q: ReturnType<typeof sql>): Promise<Row[]> => (await db.execute(q)).rows as Row[];
 const firstAdmin = async (companyId: number) =>
-  (await rows(sql`select username, email from users where company_id = ${companyId} and role = 'admin' and is_active order by id limit 1`))[0];
+  (await rows(sql`select coalesce(s.full_name, u.username) as username, u.email from users u left join pkg_signups s on s.user_id = u.id
+    where u.company_id = ${companyId} and u.role = 'admin' and u.is_active order by u.id limit 1`))[0];
 const superMasters = async () => rows(sql`select username, email from users where role = 'super_master' and is_active and email <> ''`);
 async function balanceOf(companyId: number): Promise<number> {
   const [r] = await rows(sql`select

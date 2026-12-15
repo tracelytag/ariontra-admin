@@ -159,10 +159,11 @@ export function paginate<T>(list: T[], page = 1, pageSize = 25) {
 async function signupPeople(companyIds: number[]): Promise<Map<number, Row>> {
   if (!companyIds.length) return new Map();
   const r = await rows(sql`
-    select distinct on (company_id) company_id, id, username, email, phone, created_at
-    from users where company_id in (${sql.join(companyIds.map((i) => sql`${i}`), sql`, `)}) and role = 'admin'
-    order by company_id, id`);
-  return new Map(r.map((x) => [x.company_id, { id: x.id, username: x.username, email: x.email, phone: x.phone, createdAt: x.created_at }]));
+    select distinct on (u.company_id) u.company_id, u.id, u.username, u.email, u.phone, u.created_at, s.full_name
+    from users u left join pkg_signups s on s.user_id = u.id
+    where u.company_id in (${sql.join(companyIds.map((i) => sql`${i}`), sql`, `)}) and u.role = 'admin'
+    order by u.company_id, u.id`);
+  return new Map(r.map((x) => [x.company_id, { id: x.id, username: x.username, fullName: x.full_name ?? null, email: x.email, phone: x.phone, createdAt: x.created_at }]));
 }
 
 /** 2. Requests: pending first, then recently rejected. */

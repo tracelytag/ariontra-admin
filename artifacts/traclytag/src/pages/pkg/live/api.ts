@@ -65,7 +65,7 @@ export type CompaniesResp = Paged<CompanyRow> & {
   total: number; matched: number;
   kpis: { companies: number; legacy: number; requests: number; dueFromClients: number; needsAttention: number };
 };
-export type Person = { id: number; username: string; email: string; phone: string | null; createdAt: string } | null;
+export type Person = { id: number; username: string; fullName?: string | null; email: string; phone: string | null; createdAt: string } | null;
 export type RequestRow = {
   companyId: number; name: string; email: string; companyUrl: string | null; gstin: string | null;
   status: "pending" | "rejected"; requestedAt: string; decidedAt: string | null; rejectReason: string | null;

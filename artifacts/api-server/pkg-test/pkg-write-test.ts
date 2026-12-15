@@ -55,8 +55,12 @@ async function main() {
   ok("old register still works (201)", a.status === 201 && !!a.cookie, String(a.status));
   ok("request: unknown package = 400", (await call("POST", "/pkg/my/request", a.cookie, { templateId: 99999 })).status === 400);
   ok("request: missing package = 400", (await call("POST", "/pkg/my/request", a.cookie, {})).status === 400);
-  const rq = await call("POST", "/pkg/my/request", a.cookie, { templateId: T.growth.id });
+  ok("request: bad GSTIN = 400", (await call("POST", "/pkg/my/request", a.cookie, { templateId: T.growth.id, gstin: "123" })).status === 400);
+  const rq = await call("POST", "/pkg/my/request", a.cookie, { templateId: T.growth.id, fullName: "Rakesh Kumar", gstin: "24aabcs1234f1z5", address: "Plot 214, GIDC, Vapi", website: "https://signup.test" });
   ok("request: new Admin asks for Growth = 201 pending", rq.status === 201 && rq.json.status === "pending", rq.text);
+  const sd = (await call("GET", `/pkg/companies/${a.companyId}`, sm)).json;
+  ok("sign-up details saved: GSTIN (upper case), real address (not the website), website", sd.details.gstin === "24AABCS1234F1Z5" && sd.details.address === "Plot 214, GIDC, Vapi" && sd.details.companyUrl === "https://signup.test", JSON.stringify(sd.details));
+  ok("sign-up details: the OLD companies API shows the same", ((await call("GET", "/companies", sm)).json.find?.((x: any) => x.id === a.companyId) ?? {}).gstin === "24AABCS1234F1Z5");
   // Phase 4: after the request the Admin is signed out until approval, so a second request is refused (401).
   ok("request: asking twice = refused (signed out until approved)", [401, 409].includes((await call("POST", "/pkg/my/request", a.cookie, { templateId: T.starter.id })).status));
   // (Old companies are refused because they are older than 24 hours; on a fresh test database every company is new,
@@ -65,6 +69,7 @@ async function main() {
   ok("request: Operator cannot ask = 403", (await call("POST", "/pkg/my/request", await login("test_starter_op", "test123"), { templateId: T.starter.id })).status === 403);
   const reqs = (await call("GET", "/pkg/requests", sm)).json;
   ok("request shows in Requests", reqs.items.some((i: any) => i.companyId === a.companyId && i.status === "pending"));
+  ok("Requests shows the full name from sign-up", reqs.items.find((i: any) => i.companyId === a.companyId)?.signupBy?.fullName === "Rakesh Kumar");
 
   const base = { templateId: T.growth.id, modules: T.growth.modules, limits: T.growth.limits, validFrom: today(), validTo: plusDays(364) };
   ok("approve: Track & trace without Aggregation = 400", (await call("POST", `/pkg/requests/${a.companyId}/approve`, sm, { ...base, modules: ["track_trace"] })).json.error?.includes("needs Aggregation"));
