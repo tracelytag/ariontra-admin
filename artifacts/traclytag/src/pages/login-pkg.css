@@ -1,0 +1,35 @@
+/* Packages on the sign-in / sign-up page (client screens, owner 15/12/2026): package step, request sent, sign-in blocked.
+   Same tokens as login-redesign.css (ARIONTRA palette v1.1). No gradients, no glows. */
+.ari-login .ari-pk-dsc{grid-column:1/-1;margin:-4px 0 2px;font-size:13px;line-height:1.5;color:var(--ari-body)}
+.ari-login .ari-pk-cards{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ari-login .ari-pk-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:76px;padding:14px 16px;border:1px solid var(--ari-line);border-radius:12px;background:#fff;text-align:left;cursor:pointer;color:var(--ari-on);font:inherit}
+.ari-login .ari-pk-card:hover{border-color:var(--ari-sec)}
+.ari-login .ari-pk-card.on{border-color:var(--ari-sec);box-shadow:0 0 0 1px var(--ari-sec);background:#F3FAF9}
+.ari-login .ari-pk-card:focus-visible{outline:2px solid var(--ari-teal);outline-offset:2px}
+.ari-login .ari-pk-card b{font-size:15px;font-weight:700;color:var(--ari-ink);margin-top:auto}
+.ari-login .ari-pk-card .rd{position:absolute;top:14px;right:14px;width:16px;height:16px;border-radius:50%;border:1.5px solid #B8C1CE;background:#fff}
+.ari-login .ari-pk-card.on .rd{border:5px solid var(--ari-sec)}
+.ari-login .ari-pk-card .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#E6F4F3;color:var(--ari-sec);font-size:11px;font-weight:700}
+.ari-login .ari-pk-note{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.5;margin-bottom:6px}
+.ari-login .ari-pk-note b{font-weight:700;color:var(--ari-ink)}
+.ari-login .ari-pk-note span{color:var(--ari-body)}
+.ari-login .ari-pk-note.wa{background:#FFF8EC;border:1px solid #F3DDB3}
+.ari-login .ari-pk-note.bad{background:#FEF3F2;border:1px solid #F7C9C4}
+.ari-login .ari-pk-note .ari-btn-o{margin-top:8px;align-self:flex-start}
+.ari-login .ari-pk-sent{display:flex;flex-direction:column;gap:6px}
+.ari-login .ari-pk-ok{width:44px;height:44px;border-radius:12px;background:#E6F4F3;color:var(--ari-sec);display:grid;place-items:center;margin-bottom:6px}
+.ari-login .ari-pk-ok svg{width:22px;height:22px}
+.ari-login .ari-pk-steps{list-style:none;margin:14px 0 6px;padding:0;display:flex;flex-direction:column;gap:12px}
+.ari-login .ari-pk-steps li{display:flex;gap:12px;align-items:flex-start}
+.ari-login .ari-pk-steps i{flex:none;width:24px;height:24px;border-radius:8px;background:var(--ari-soft);color:var(--ari-body);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.ari-login .ari-pk-steps li.done i{background:#E6F4F3;color:var(--ari-sec)}
+.ari-login .ari-pk-steps i svg{width:14px;height:14px}
+.ari-login .ari-pk-steps b{display:block;font-size:14px;color:var(--ari-ink)}
+.ari-login .ari-pk-steps span{font-size:12.5px;color:var(--ari-body)}
+.ari-login .ari-pk-help{font-size:12.5px;color:var(--ari-body);margin:6px 0 12px}
+.ari-login .ari-pk-sent .ari-btn-o{align-self:flex-start}
+/* "Request sent": everything centred like the page title and logo above it. */
+.ari-login .ari-pk-sent{align-items:center;text-align:center}
+.ari-login .ari-pk-sent .ari-pk-ok{margin-top:18px}
+.ari-login .ari-pk-sent .ari-pk-steps{align-self:stretch;max-width:380px;margin-left:auto;margin-right:auto;text-align:left}
+.ari-login .ari-pk-sent .ari-btn-o{align-self:center}

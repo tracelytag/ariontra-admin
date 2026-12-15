@@ -29,6 +29,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useDevOptionsVisibility } from "@/hooks/use-dev-options-visibility";
 import { SIGNIN_SCENE_SVG, SIGNUP_SCENE_SVG, OTP_SCENE_SVG } from "@/components/auth/authIllustrations";
 import "./login-redesign.css";
+import "./login-pkg.css";
 
 const PINCODE_RE = /^[1-9][0-9]{5}$/;
 const MOBILE_RE = /^[6-9][0-9]{9}$/;
@@ -92,6 +93,14 @@ export default function Login() {
   const [deviceSuccess, setDeviceSuccess] = useState(false);
   const [deviceUser, setDeviceUser] = useState<any>(null);
   const terminalBottomRef = useRef<HTMLDivElement>(null);
+
+  // --- Packages (client screens, owner 15/12/2026): package step at sign-up, request sent, sign-in blocked ---
+  const [pkgOptions, setPkgOptions] = useState<{ id: number; key: string; name: string; mostChosen: boolean }[] | null>(null);
+  const [pkgChoice, setPkgChoice] = useState<number | null>(null);
+  const [requestSent, setRequestSent] = useState<null | { person: string; company: string; email: string; pkg: string }>(null);
+  const [requestFailed, setRequestFailed] = useState<null | { person: string; company: string; email: string }>(null);
+  const [pkgBusy, setPkgBusy] = useState(false);
+  const [blockedState, setBlockedState] = useState<null | "pending" | "rejected" | "off">(null);
 
   // --- OTP States ---
   const [otpRequired, setOtpRequired] = useState(false);
@@ -306,9 +315,9 @@ export default function Login() {
         throw new Error(data.error || "Failed to verify OTP");
       }
 
-      toast.success("OTP verified successfully!");
-      queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-      handleRedirect();
+      // toast.success("OTP verified successfully!"); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignIn)
+      const lv = loginForm.getValues();
+      await finishSignIn({ username: lv.username.trim(), password: lv.password }, "OTP verified successfully!");
     } catch (err: any) {
       toast.error(err.message || "Incorrect OTP code. Please try again.");
     } finally {
@@ -362,6 +371,62 @@ export default function Login() {
       if (pollInterval) clearInterval(pollInterval);
     };
   }, []);
+
+  // Packages: the list shown at sign-up (names only; prices are never shown). No packages offered = sign-up as before.
+  useEffect(() => {
+    if (authMode !== "signup" || pkgOptions) return;
+    fetch("/api/pkg/public/signup-packages")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: { id: number; key: string; name: string; mostChosen: boolean }[]) => {
+        setPkgOptions(Array.isArray(list) ? list : []);
+        setPkgChoice((Array.isArray(list) && (list.find((x) => x.mostChosen) ?? list[0])?.id) || null);
+      })
+      .catch(() => setPkgOptions([]));
+  }, [authMode, pkgOptions]);
+
+  /** After any sign-up (form or passkey): send the package request, then show "Request sent". */
+  const finishSignUp = async (who: { person: string; company: string; email: string }) => {
+    if (!pkgOptions?.length || !pkgChoice) {
+      toast.success("Account & Company registered successfully");
+      queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+      handleRedirect();
+      return;
+    }
+    setPkgBusy(true);
+    try {
+      const r = await fetch("/api/pkg/my/request", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId: pkgChoice }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error || "Request not sent");
+      setRequestFailed(null);
+      setRequestSent({ ...who, pkg: pkgOptions.find((x) => x.id === pkgChoice)?.name ?? "" });
+      document.querySelector(".ari-login")?.scrollTo({ top: 0 });
+      queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
+    } catch {
+      setRequestFailed(who);
+    } finally {
+      setPkgBusy(false);
+    }
+  };
+
+  /** After any sign-in: go in only when the session really works; otherwise say why (request under review, not approved, switched off). */
+  const finishSignIn = async (creds: { username: string; password: string } | null, okMessage: string) => {
+    const me = await fetch("/api/auth/me", { credentials: "include" }).catch(() => null);
+    if (me?.ok) {
+      setBlockedState(null);
+      toast.success(okMessage);
+      queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+      handleRedirect();
+      return;
+    }
+    let state: "pending" | "rejected" | "off" = "off";
+    if (creds?.username && creds.password) {
+      try {
+        const st = await (await fetch("/api/pkg/public/signin-status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(creds) })).json();
+        if (st?.state === "pending" || st?.state === "rejected") state = st.state;
+      } catch { /* keep "off" */ }
+    }
+    setOtpRequired(false);
+    setBlockedState(state);
+  };
 
   const handleRedirect = () => {
     const redirect = sessionStorage.getItem("auth_redirect");
@@ -458,9 +523,8 @@ export default function Login() {
         } else {
           localStorage.removeItem("traclytag_login_location");
         }
-        toast.success("Logged in successfully");
-        queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-        handleRedirect();
+        // toast.success("Logged in successfully"); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignIn)
+        void finishSignIn(loginData, "Logged in successfully");
       },
       onError: (error: any) => {
         toast.error(error?.data?.error || "Invalid username/email or password");
@@ -488,9 +552,8 @@ export default function Login() {
         } else {
           localStorage.removeItem("traclytag_login_location");
         }
-        toast.success("Account & Company registered successfully");
-        queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-        handleRedirect();
+        // toast.success(...); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignUp: package request first)
+        void finishSignUp({ person: values.fullName.trim() || values.username.trim(), company: values.companyName.trim(), email: values.email.trim() });
       },
       onError: (error: any) => {
         toast.error(error?.data?.error || "Registration failed. Username may already exist.");
@@ -561,9 +624,8 @@ export default function Login() {
           const verifyData = await verifyRes.json();
           if (!verifyRes.ok) throw new Error(verifyData.error || "Passkey validation failed");
 
-          toast.success("Passkey login successful!");
-          queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-          handleRedirect();
+          // toast.success(...); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignIn)
+          void finishSignIn(null, "Passkey login successful!");
           return;
         }
       } catch (webauthnErr: any) {
@@ -636,9 +698,8 @@ export default function Login() {
           const verifyData = await verifyRes.json();
           if (!verifyRes.ok) throw new Error(verifyData.error || "Passkey registration failed");
 
-          toast.success("Registered and logged in with Passkey!");
-          queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-          handleRedirect();
+          // toast.success(...); queryClient.invalidateQueries(...); handleRedirect();  (now in finishSignUp)
+          void finishSignUp({ person: (values as { fullName?: string }).fullName?.trim() || values.username, company: values.companyName, email: values.email });
           return;
         }
       } catch (webauthnErr) {
@@ -690,11 +751,9 @@ export default function Login() {
           if (!res.ok) throw new Error(data.error || "Registration verification failed");
 
           setPasskeySuccess(true);
-          toast.success("Registered successfully using Biometric Passkey Simulator!");
           setTimeout(() => {
             setIsPasskeySimulatorOpen(false);
-            queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-            handleRedirect();
+            void finishSignUp({ person: (values as { fullName?: string }).fullName?.trim() || values.username, company: values.companyName, email: values.email });
           }, 1000);
         } else {
           const loginBody = {
@@ -717,11 +776,9 @@ export default function Login() {
           if (!res.ok) throw new Error(data.error || "Login verification failed");
 
           setPasskeySuccess(true);
-          toast.success("Authenticated successfully using Biometric Passkey Simulator!");
           setTimeout(() => {
             setIsPasskeySimulatorOpen(false);
-            queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-            handleRedirect();
+            void finishSignIn(null, "Authenticated successfully using Biometric Passkey Simulator!");
           }, 1000);
         }
       } catch (err: any) {
@@ -858,7 +915,7 @@ export default function Login() {
             )}
             <div className="ari-col">
               <img src="/ariontra-logo.png" alt="ARIONTRA" className="ari-logo" />
-              {(otpRequired || authMode === "signup") && (
+              {(otpRequired || authMode === "signup") && !requestSent && (
                 <>
                   <h1 className="ari-title">{otpRequired ? "Security Code" : "Company Registration"}</h1>
                   <p className="ari-sub">
@@ -941,6 +998,12 @@ export default function Login() {
               ) : authMode === "login" ? (
                 <Form {...loginForm}>
                   <form key="signin" onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="ari-form ari-enter" noValidate>
+                    {blockedState ? (
+                      <div className={`ari-pk-note ${blockedState === "pending" ? "wa" : "bad"}`} role="alert">
+                        <b>{blockedState === "pending" ? "Your company request is under review." : blockedState === "rejected" ? "Your company request was not approved." : "Your account is switched off."}</b>
+                        <span>{blockedState === "pending" ? "We will email you when it is approved. Usually within 1 working day." : blockedState === "rejected" ? "The reason is in the email we sent you. Questions? WhatsApp +91 83208 06645." : "Please contact your company Admin."}</span>
+                      </div>
+                    ) : null}
                     <FormField
                       control={loginForm.control}
                       name="username"
@@ -1045,6 +1108,20 @@ export default function Login() {
                   </form>
                 </Form>
               ) : (
+                requestSent ? (
+                  <div className="ari-pk-sent ari-enter">
+                    <span className="ari-pk-ok"><Check /></span>
+                    <h1 className="ari-title">Request sent</h1>
+                    <p className="ari-sub">Thanks, {requestSent.person}. {requestSent.company} is waiting for approval. We will email <b>{requestSent.email}</b> as soon as your account is ready.</p>
+                    <ol className="ari-pk-steps">
+                      <li className="done"><i><Check /></i><div><b>Request received</b><span>Asked for {requestSent.pkg}</span></div></li>
+                      <li><i>2</i><div><b>ARIONTRA confirms package and price</b><span>Usually within 1 working day</span></div></li>
+                      <li><i>3</i><div><b>Account opens</b><span>You get an email and can sign in</span></div></li>
+                    </ol>
+                    <p className="ari-pk-help">Questions? WhatsApp +91 83208 06645 · info@ariontra.com</p>
+                    <button type="button" className="ari-btn-o" onClick={() => { setRequestSent(null); setAuthMode("login"); }}>Back to sign in</button>
+                  </div>
+                ) : (
                 <Form {...signUpForm}>
                   <form key="signup" onSubmit={signUpForm.handleSubmit(onSignUpSubmit)} className="ari-form ari-enter" noValidate>
                     <div className="ari-sec"><span className="ari-stp">1</span>User details</div>
@@ -1173,9 +1250,32 @@ export default function Login() {
                       )} />
                     </div>
 
+                    {pkgOptions && pkgOptions.length > 0 ? (
+                      <>
+                        <div className="ari-sec"><span className="ari-stp">3</span>Package</div>
+                        <p className="ari-pk-dsc">Pick the package that fits you best. We confirm the final package and price with you before your account opens.</p>
+                        <div className="ari-pk-cards" role="radiogroup" aria-label="Package">
+                          {pkgOptions.map((p) => (
+                            <button key={p.id} type="button" role="radio" aria-checked={pkgChoice === p.id} className={`ari-pk-card${pkgChoice === p.id ? " on" : ""}`} onClick={() => setPkgChoice(p.id)}>
+                              <span className="rd" />
+                              {p.mostChosen ? <span className="tag">Most chosen</span> : null}
+                              <b>{p.name}</b>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    ) : null}
+                    {requestFailed ? (
+                      <div className="ari-pk-note bad" role="alert">
+                        <b>Your company is registered, but the package request did not go through.</b>
+                        <span>Please try again. If it keeps failing, WhatsApp +91 83208 06645.</span>
+                        <button type="button" className="ari-btn-o" disabled={pkgBusy} onClick={() => void finishSignUp(requestFailed)}>{pkgBusy ? <Loader2 className="ari-spin" /> : "Try again"}</button>
+                      </div>
+                    ) : null}
+
                     <div className="ari-row2">
-                      <button type="submit" className="ari-btn" disabled={registerMutation.isPending}>
-                        {registerMutation.isPending ? <Loader2 className="ari-spin" /> : (<><span>Register company</span><ArrowRight className="arr" /></>)}
+                      <button type="submit" className="ari-btn" disabled={registerMutation.isPending || pkgBusy || !!requestFailed}>
+                        {registerMutation.isPending || pkgBusy ? <Loader2 className="ari-spin" /> : (<><span>{pkgOptions && pkgOptions.length > 0 ? "Send request" : "Register company"}</span><ArrowRight className="arr" /></>)}
                       </button>
                       <button
                         type="button"
@@ -1199,6 +1299,7 @@ export default function Login() {
                     </div>
                   </form>
                 </Form>
+                )
               )}
 
               {!hideDevOptions && (

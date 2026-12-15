@@ -183,6 +183,9 @@ and `BACKEND-CHANGES-README.md` before anything else.
   Phase 4 acts on), banners `pack_80` / `pack_full` (company Admin always, others when billing is shared). New
   `GET /pkg/my/statements/:month` (final statements only, own company, Admin or shared billing). Test
   `pkg-client-api-test.ts` 22/22; read 81, write 115, enforce 42, billing 32, old flows 107 / 0 changed.
+- **Client screens page 1 (Login / Sign-up): done 15/12/2026.** `pages/login.tsx`: package step, Request sent, sign-in
+  blocked note; old register / login / OTP / passkey APIs and fields unchanged (only what happens after success).
+  Pages 2–4 (dashboard banners, Settings → Your package / Billing, Users rights + limit full) wait for their own yes.
 - **Phase 3 – write API:** approve / reject, package & limits, renew, stop codes, deal, payment, adjustment,
   machines, keys, devices, templates. Every change with a reason goes to history.
 - **Phase 4 – enforcement using only existing mechanisms (data, not code):**
