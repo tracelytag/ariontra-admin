@@ -12,6 +12,7 @@ import uploadRouter from './upload.js';
 import subscriptionRouter from './subscription.js';
 import marketedByRouter from './marketedBy.js';
 import systemRouter from './system.js';
+import pkgRouter from './pkg.js'; // packages & billing (new, /api/pkg/...)
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(uploadRouter);
 router.use(subscriptionRouter);
 router.use(marketedByRouter);
 router.use(systemRouter);
+router.use(pkgRouter);
 
 export default router;

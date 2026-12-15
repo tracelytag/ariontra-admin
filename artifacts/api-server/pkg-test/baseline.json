@@ -1,0 +1,430 @@
+{
+  "health": {
+    "status": 200,
+    "shape": "{database,status}"
+  },
+  "no login GET /auth/me": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "no login GET /products": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "no login GET /batches": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "no login GET /companies": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "no login GET /users": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "no login GET /codes": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "login supermaster": {
+    "status": 200,
+    "shape": "{companyId,companyName,companyUrl,email,enabledModules,id,isActive,role,username}"
+  },
+  "supermaster GET /auth/me": {
+    "status": 200,
+    "shape": "{company,companyGstin,companyId,companyName,companyUrl,email,enabledModules,id,isActive,isImpersonating,role,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus,username}"
+  },
+  "supermaster GET /companies": {
+    "status": 200,
+    "shape": "array of {address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "supermaster GET /companies/my-company": {
+    "status": 200,
+    "shape": "{address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "supermaster GET /users": {
+    "status": 200,
+    "shape": "array of {companyId,companyName,createdAt,email,enabledModules,id,isActive,phone,role,username}"
+  },
+  "supermaster GET /products": {
+    "status": 200,
+    "shape": "array of {cautionLogoUrl,companyGstin,companyId,companyName,countryOfOrigin,createdAt,description,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "supermaster GET /batches": {
+    "status": 200,
+    "shape": "array of {batchNumber,createdAt,expiryDate,id,mfgDate,productId,productName}"
+  },
+  "supermaster GET /locations": {
+    "status": 200,
+    "shape": "array of {address,city,companyId,contactNo,createdAt,gln,id,locationName,locationType,state,uniqueName}"
+  },
+  "supermaster GET /marketed-by": {
+    "status": 200,
+    "shape": "array"
+  },
+  "supermaster GET /codes": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,companyAddress,companyGstin,companyName,companyUrl,createdAt,expiryDate,gtin,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,productId,productName,rawString,registrationNo,serialNumber,ssccCode}"
+  },
+  "supermaster GET /codes/scans": {
+    "status": 200,
+    "shape": "array of {batch,batchDate,city,codeId,count,customer,events,level,mobile,product,qr,scanDate,scanTime,type}"
+  },
+  "supermaster GET /reports/dashboard": {
+    "status": 200,
+    "shape": "{codesByLevel,customerScansByCity,recentCodes,totalBatches,totalCodes,totalCompanies,totalCustomerScans,totalLocations,totalMapped,totalProducts,totalUnmapped,totalUsers}"
+  },
+  "supermaster GET /reports/stock": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,location,mapped,productId,productName,totalCodes,unmapped}"
+  },
+  "supermaster GET /reports/product": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,createdAt,mapped,productId,productName,size,total,unmapped}"
+  },
+  "supermaster GET /reports/shipper-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,productId,productName,shipperMapped,shipperUnmapped,size,total}"
+  },
+  "supermaster GET /reports/pallet-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,palletMapped,palletUnmapped,productId,productName,size,total}"
+  },
+  "supermaster GET /reports/marked-by": {
+    "status": 200,
+    "shape": "array of {batchNumber,codeId,level,locationName,mappedAt,mappedByUsername,productName,rawString}"
+  },
+  "supermaster GET /system-config": {
+    "status": 200,
+    "shape": "{datamatrixUrlMode,enableCustomerScanOtp,enableOtpSystem,hideMappingCode,hidePackagingHierarchy,hidePackagingLevel}"
+  },
+  "login master": {
+    "status": 200,
+    "shape": "{companyId,companyName,companyUrl,email,enabledModules,id,isActive,role,username}"
+  },
+  "master GET /auth/me": {
+    "status": 200,
+    "shape": "{company,companyGstin,companyId,companyName,companyUrl,email,enabledModules,id,isActive,isImpersonating,role,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus,username}"
+  },
+  "master GET /companies": {
+    "status": 200,
+    "shape": "array of {address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "master GET /companies/my-company": {
+    "status": 404,
+    "shape": "{error}"
+  },
+  "master GET /users": {
+    "status": 200,
+    "shape": "array of {companyId,companyName,createdAt,email,enabledModules,id,isActive,phone,role,username}"
+  },
+  "master GET /products": {
+    "status": 200,
+    "shape": "array of {cautionLogoUrl,companyGstin,companyId,companyName,countryOfOrigin,createdAt,description,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "master GET /batches": {
+    "status": 200,
+    "shape": "array of {batchNumber,createdAt,expiryDate,id,mfgDate,productId,productName}"
+  },
+  "master GET /locations": {
+    "status": 200,
+    "shape": "array of {address,city,companyId,contactNo,createdAt,gln,id,locationName,locationType,state,uniqueName}"
+  },
+  "master GET /marketed-by": {
+    "status": 200,
+    "shape": "array"
+  },
+  "master GET /codes": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,companyAddress,companyGstin,companyName,companyUrl,createdAt,expiryDate,gtin,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,productId,productName,rawString,registrationNo,serialNumber,ssccCode}"
+  },
+  "master GET /codes/scans": {
+    "status": 200,
+    "shape": "array of {batch,batchDate,city,codeId,count,customer,events,level,mobile,product,qr,scanDate,scanTime,type}"
+  },
+  "master GET /reports/dashboard": {
+    "status": 200,
+    "shape": "{codesByLevel,customerScansByCity,recentCodes,totalBatches,totalCodes,totalCompanies,totalCustomerScans,totalLocations,totalMapped,totalProducts,totalUnmapped,totalUsers}"
+  },
+  "master GET /reports/stock": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,location,mapped,productId,productName,totalCodes,unmapped}"
+  },
+  "master GET /reports/product": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,createdAt,mapped,productId,productName,size,total,unmapped}"
+  },
+  "master GET /reports/shipper-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,productId,productName,shipperMapped,shipperUnmapped,size,total}"
+  },
+  "master GET /reports/pallet-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,palletMapped,palletUnmapped,productId,productName,size,total}"
+  },
+  "master GET /reports/marked-by": {
+    "status": 200,
+    "shape": "array of {batchNumber,codeId,level,locationName,mappedAt,mappedByUsername,productName,rawString}"
+  },
+  "master GET /system-config": {
+    "status": 200,
+    "shape": "{datamatrixUrlMode,enableCustomerScanOtp,enableOtpSystem,hideMappingCode,hidePackagingHierarchy,hidePackagingLevel}"
+  },
+  "login demo_admin": {
+    "status": 200,
+    "shape": "{companyId,companyName,companyUrl,email,enabledModules,id,isActive,role,username}"
+  },
+  "demo_admin GET /auth/me": {
+    "status": 200,
+    "shape": "{company,companyGstin,companyId,companyName,companyUrl,email,enabledModules,id,isActive,isImpersonating,role,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus,username}"
+  },
+  "demo_admin GET /companies": {
+    "status": 200,
+    "shape": "array of {address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "demo_admin GET /companies/my-company": {
+    "status": 200,
+    "shape": "{address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "demo_admin GET /users": {
+    "status": 200,
+    "shape": "array of {companyId,companyName,createdAt,email,enabledModules,id,isActive,phone,role,username}"
+  },
+  "demo_admin GET /products": {
+    "status": 200,
+    "shape": "array of {cautionLogoUrl,companyGstin,companyId,companyName,countryOfOrigin,createdAt,description,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "demo_admin GET /batches": {
+    "status": 200,
+    "shape": "array of {batchNumber,createdAt,expiryDate,id,mfgDate,productId,productName}"
+  },
+  "demo_admin GET /locations": {
+    "status": 200,
+    "shape": "array of {address,city,companyId,contactNo,createdAt,gln,id,locationName,locationType,state,uniqueName}"
+  },
+  "demo_admin GET /marketed-by": {
+    "status": 200,
+    "shape": "array"
+  },
+  "demo_admin GET /codes": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,companyAddress,companyGstin,companyName,companyUrl,createdAt,expiryDate,gtin,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,productId,productName,rawString,registrationNo,serialNumber,ssccCode}"
+  },
+  "demo_admin GET /codes/scans": {
+    "status": 200,
+    "shape": "array of {batch,batchDate,city,codeId,count,customer,events,level,mobile,product,qr,scanDate,scanTime,type}"
+  },
+  "demo_admin GET /reports/dashboard": {
+    "status": 200,
+    "shape": "{codesByLevel,customerScansByCity,recentCodes,totalBatches,totalCodes,totalCompanies,totalCustomerScans,totalLocations,totalMapped,totalProducts,totalUnmapped,totalUsers}"
+  },
+  "demo_admin GET /reports/stock": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,location,mapped,productId,productName,totalCodes,unmapped}"
+  },
+  "demo_admin GET /reports/product": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,createdAt,mapped,productId,productName,size,total,unmapped}"
+  },
+  "demo_admin GET /reports/shipper-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,productId,productName,shipperMapped,shipperUnmapped,size,total}"
+  },
+  "demo_admin GET /reports/pallet-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,palletMapped,palletUnmapped,productId,productName,size,total}"
+  },
+  "demo_admin GET /reports/marked-by": {
+    "status": 200,
+    "shape": "array of {batchNumber,codeId,level,locationName,mappedAt,mappedByUsername,productName,rawString}"
+  },
+  "demo_admin GET /system-config": {
+    "status": 200,
+    "shape": "{datamatrixUrlMode,enableCustomerScanOtp,enableOtpSystem,hideMappingCode,hidePackagingHierarchy,hidePackagingLevel}"
+  },
+  "login demo_manager": {
+    "status": 200,
+    "shape": "{companyId,companyName,companyUrl,email,enabledModules,id,isActive,role,username}"
+  },
+  "demo_manager GET /auth/me": {
+    "status": 200,
+    "shape": "{company,companyGstin,companyId,companyName,companyUrl,email,enabledModules,id,isActive,isImpersonating,role,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus,username}"
+  },
+  "demo_manager GET /companies": {
+    "status": 200,
+    "shape": "array of {address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "demo_manager GET /companies/my-company": {
+    "status": 200,
+    "shape": "{address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "demo_manager GET /users": {
+    "status": 403,
+    "shape": "{error}"
+  },
+  "demo_manager GET /products": {
+    "status": 200,
+    "shape": "array of {cautionLogoUrl,companyGstin,companyId,companyName,countryOfOrigin,createdAt,description,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "demo_manager GET /batches": {
+    "status": 200,
+    "shape": "array of {batchNumber,createdAt,expiryDate,id,mfgDate,productId,productName}"
+  },
+  "demo_manager GET /locations": {
+    "status": 200,
+    "shape": "array of {address,city,companyId,contactNo,createdAt,gln,id,locationName,locationType,state,uniqueName}"
+  },
+  "demo_manager GET /marketed-by": {
+    "status": 200,
+    "shape": "array"
+  },
+  "demo_manager GET /codes": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,companyAddress,companyGstin,companyName,companyUrl,createdAt,expiryDate,gtin,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,productId,productName,rawString,registrationNo,serialNumber,ssccCode}"
+  },
+  "demo_manager GET /codes/scans": {
+    "status": 200,
+    "shape": "array of {batch,batchDate,city,codeId,count,customer,events,level,mobile,product,qr,scanDate,scanTime,type}"
+  },
+  "demo_manager GET /reports/dashboard": {
+    "status": 200,
+    "shape": "{codesByLevel,customerScansByCity,recentCodes,totalBatches,totalCodes,totalCompanies,totalCustomerScans,totalLocations,totalMapped,totalProducts,totalUnmapped,totalUsers}"
+  },
+  "demo_manager GET /reports/stock": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,location,mapped,productId,productName,totalCodes,unmapped}"
+  },
+  "demo_manager GET /reports/product": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,createdAt,mapped,productId,productName,size,total,unmapped}"
+  },
+  "demo_manager GET /reports/shipper-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,productId,productName,shipperMapped,shipperUnmapped,size,total}"
+  },
+  "demo_manager GET /reports/pallet-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,palletMapped,palletUnmapped,productId,productName,size,total}"
+  },
+  "demo_manager GET /reports/marked-by": {
+    "status": 200,
+    "shape": "array of {batchNumber,codeId,level,locationName,mappedAt,mappedByUsername,productName,rawString}"
+  },
+  "demo_manager GET /system-config": {
+    "status": 200,
+    "shape": "{datamatrixUrlMode,enableCustomerScanOtp,enableOtpSystem,hideMappingCode,hidePackagingHierarchy,hidePackagingLevel}"
+  },
+  "login demo_op": {
+    "status": 200,
+    "shape": "{companyId,companyName,companyUrl,email,enabledModules,id,isActive,role,username}"
+  },
+  "demo_op GET /auth/me": {
+    "status": 200,
+    "shape": "{company,companyGstin,companyId,companyName,companyUrl,email,enabledModules,id,isActive,isImpersonating,role,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus,username}"
+  },
+  "demo_op GET /companies": {
+    "status": 200,
+    "shape": "array of {address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "demo_op GET /companies/my-company": {
+    "status": 200,
+    "shape": "{address,apiKey,cin,companyPrefix,companyUrl,createdAt,drugLicenseNo,email,fssaiLicenseNo,gstin,id,iecCode,msmeRegistrationNo,name,pan,razorpayOrderId,razorpayPaymentId,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus}"
+  },
+  "demo_op GET /users": {
+    "status": 403,
+    "shape": "{error}"
+  },
+  "demo_op GET /products": {
+    "status": 200,
+    "shape": "array of {cautionLogoUrl,companyGstin,companyId,companyName,countryOfOrigin,createdAt,description,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "demo_op GET /batches": {
+    "status": 200,
+    "shape": "array of {batchNumber,createdAt,expiryDate,id,mfgDate,productId,productName}"
+  },
+  "demo_op GET /locations": {
+    "status": 200,
+    "shape": "array of {address,city,companyId,contactNo,createdAt,gln,id,locationName,locationType,state,uniqueName}"
+  },
+  "demo_op GET /marketed-by": {
+    "status": 200,
+    "shape": "array"
+  },
+  "demo_op GET /codes": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,companyAddress,companyGstin,companyName,companyUrl,createdAt,expiryDate,gtin,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,productId,productName,rawString,registrationNo,serialNumber,ssccCode}"
+  },
+  "demo_op GET /codes/scans": {
+    "status": 200,
+    "shape": "array of {batch,batchDate,city,codeId,count,customer,events,level,mobile,product,qr,scanDate,scanTime,type}"
+  },
+  "demo_op GET /reports/dashboard": {
+    "status": 200,
+    "shape": "{codesByLevel,customerScansByCity,recentCodes,totalBatches,totalCodes,totalCompanies,totalCustomerScans,totalLocations,totalMapped,totalProducts,totalUnmapped,totalUsers}"
+  },
+  "demo_op GET /reports/stock": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,location,mapped,productId,productName,totalCodes,unmapped}"
+  },
+  "demo_op GET /reports/product": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,createdAt,mapped,productId,productName,size,total,unmapped}"
+  },
+  "demo_op GET /reports/shipper-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,productId,productName,shipperMapped,shipperUnmapped,size,total}"
+  },
+  "demo_op GET /reports/pallet-summary": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,palletMapped,palletUnmapped,productId,productName,size,total}"
+  },
+  "demo_op GET /reports/marked-by": {
+    "status": 200,
+    "shape": "array of {batchNumber,codeId,level,locationName,mappedAt,mappedByUsername,productName,rawString}"
+  },
+  "demo_op GET /system-config": {
+    "status": 200,
+    "shape": "{datamatrixUrlMode,enableCustomerScanOtp,enableOtpSystem,hideMappingCode,hidePackagingHierarchy,hidePackagingLevel}"
+  },
+  "login wrong password": {
+    "status": 401,
+    "shape": "{error}"
+  },
+  "bearer GET /auth/me": {
+    "status": 200,
+    "shape": "{company,companyGstin,companyId,companyName,companyUrl,email,enabledModules,id,isActive,isImpersonating,role,subscriptionExpiresAt,subscriptionPlan,subscriptionStatus,username}"
+  },
+  "bearer GET /products": {
+    "status": 200,
+    "shape": "array of {cautionLogoUrl,companyGstin,companyId,companyName,countryOfOrigin,createdAt,description,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "bearer GET /codes": {
+    "status": 200,
+    "shape": "array of {batchId,batchNumber,companyAddress,companyGstin,companyName,companyUrl,createdAt,expiryDate,gtin,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,productId,productName,rawString,registrationNo,serialNumber,ssccCode}"
+  },
+  "demo_admin POST /products": {
+    "status": 201,
+    "shape": "{cautionLogoUrl,companyId,countryOfOrigin,createdAt,expiryDate,gstRate,gtin,hsnCode,id,isGs1Compliant,l1Size,l2Size,labelPdfUrl,marketedBy,mrp,name,packagingType,productLogoUrl,registrationNo,sapDescription,shelfLifeDays,shipperSize,skuId,skuSize,unit,weightUnit,weightValue}"
+  },
+  "demo_admin POST /batches": {
+    "status": 201,
+    "shape": "{batchNumber,createdAt,expiryDate,id,mfgDate,productId,productName}"
+  },
+  "demo_admin POST /codes (3 unit)": {
+    "status": 201,
+    "shape": "{codes,generated}"
+  },
+  "public GET /codes/public/:serial": {
+    "status": 200,
+    "shape": "{alreadyScanned,batchId,batchNumber,companyAddress,companyFssai,companyGstin,companyName,createdAt,expiryDate,factoryAddress,factoryCity,factoryLocationName,factoryState,firstScannedAt,id,level,locationId,locationName,mapped,mappedAt,mappedByUserId,mappedByUsername,marketedBy,mfgDate,mrp,previousScan,productId,productLogoUrl,productName,rawString,registrationNo,sapDescription,scanCount,serialNumber,ssccCode}"
+  },
+  "public GET /codes/check/:serial": {
+    "status": 200,
+    "shape": "{alreadyScanned,previousScan,scanCount}"
+  },
+  "demo_op POST /codes": {
+    "status": 201,
+    "shape": "{codes,generated}"
+  }
+}

@@ -1,6 +1,7 @@
 import app from './app.js';
 import { logger } from './lib/logger.js';
 import { bootstrapDatabase } from './lib/bootstrap.js';
+import { ensurePkgTables } from './lib/pkg-tables.js';
 
 const rawPort = process.env["PORT"] || "3000";
 
@@ -12,6 +13,8 @@ if (Number.isNaN(port) || port <= 0) {
 
 async function start() {
   await bootstrapDatabase();
+  // Packages & billing: new pkg_* tables only; never stops the server.
+  await ensurePkgTables().catch((err) => logger.warn({ err }, "pkg: table setup skipped"));
 
   app.listen(port, (err) => {
     if (err) {

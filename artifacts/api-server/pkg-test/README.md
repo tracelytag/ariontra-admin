@@ -1,0 +1,27 @@
+# Packages work: test database + old-flows test
+
+Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the old app still works.
+
+## Files
+- `setup-test-db.ts`: fills a TEST database with the normal demo data (supermaster, master, demo_admin,
+  demo_manager, demo_op) and 5 sample companies: `[TEST] Starter Co`, `[TEST] Growth Co`, `[TEST] Enterprise Co`,
+  `[TEST] Expired Co` (expiry 10 days ago), `[TEST] Legacy Co` (default columns, like old companies).
+  Each has an Admin login `test_<key>_admin` / `test123`. Refuses to run if the database name has no "test".
+  Only inserts; safe to run again.
+- `old-flows-test.ts`: calls the running API as all 5 roles. It checks login, wrong password, no-login 401s,
+  every list (companies, users, products, batches, locations, marketed by, codes, scans, all reports, system
+  config), the mobile Bearer path, and the write flow (add product, add batch, generate codes as Admin and as
+  Operator, public scan, check). It saves or compares the HTTP status + answer shape of each check.
+- `baseline.json`: the result recorded on the UNCHANGED code (107 checks). Do not re-save it after a
+  backend change: that would hide a break. Re-save only on old code (e.g. `git stash`).
+
+## Run (Linux / Git Bash; on Windows PowerShell use `pnpm.cmd` and `$env:DATABASE_URL="..."`)
+Never point this at the real database.
+```
+DATABASE_URL=postgresql://USER:PASS@localhost:5432/ariontra_pkg_test pnpm --filter @workspace/db run push
+DATABASE_URL=postgresql://USER:PASS@localhost:5432/ariontra_pkg_test pnpm --filter @workspace/api-server exec tsx pkg-test/setup-test-db.ts
+# start the API on the test database, port 3100 (PORT=3100), then:
+API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/old-flows-test.ts
+```
+Result: `Old flows: 107 checks, 0 changed.` plus PASS lines for the new `/api/pkg` checks. Exit code 1 = something changed.
+Running the API rebuilds `artifacts/api-server/api/`: run `git restore artifacts/api-server/api` afterwards.

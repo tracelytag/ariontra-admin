@@ -46,6 +46,11 @@ and `BACKEND-CHANGES-README.md` before anything else.
   by the new API module at start with `CREATE TABLE IF NOT EXISTS` (so Docker works too). Only additive.
   One added line in `routes/index.ts` to register the new router (adding, not changing). A test database with
   sample companies and an automatic test of the old flows.
+  - **Status: done 15/12/2026** (owner "let's start"). `routes/pkg.ts` (`GET /api/pkg/health`, Super Master only),
+    `lib/pkg-tables.ts` (`ensurePkgTables()`, empty list, refuses names without `pkg_`), one line each in
+    `routes/index.ts` and `index.ts`. Test kit in `artifacts/api-server/pkg-test/` (README there): baseline of
+    107 old checks recorded on the unchanged code; after Phase 0: 107 checks, 0 changed; `/api/pkg/health`
+    401 / 403 / 200 as expected. Backend typecheck passes after `pnpm run typecheck:libs`.
 - **Phase 1 – tables:** package templates (modules, limits, sign-up name, most chosen), company package
   (package, validity, status pending / active / rejected, module and limit overrides, reason), deal (rates with
   "from" date), machines, station keys (hash only), mobile devices, statements, payments, adjustments,
@@ -69,6 +74,10 @@ and `BACKEND-CHANGES-README.md` before anything else.
 - A company Admin can re-tick modules for its users in the old Users page; the new system re-applies the package
   on every package change and on a daily check.
 - Security holes S1–S5 (`PACKAGES-PLAN.md`) stay open; they live in old code. Owner decides separately.
+
+## New finding (Phase 0, 15/12/2026) — not fixed, old code
+- **S7:** `POST /api/auth/login` sends the OTP back in the answer (`otpCode`, "fallback for developer/offline
+  testing", `routes/auth.ts`). Anyone with a user's password can skip the email OTP. Owner decides (with Phase S).
 
 ## Open questions for the owner (ask before the phase that needs them)
 1. Sign-up "pending": (a) new sign-ups' users set inactive until Approve (recommended, matches the agreed flow),
