@@ -6,6 +6,7 @@ import { LoginBody, LoginResponse, RegisterBody } from "@workspace/api-zod";
 import crypto from "crypto";
 import { sendOtpEmail, sendPasswordResetEmail, getTransporter } from '../lib/mail.js';
 import { isAllowedSupermasterEmail, isPasswordUnset, SUPERMASTER_OTP_RECIPIENT } from '../lib/supermasters.js';
+import { newCustomerOtp, setCustomerOtp, checkCustomerOtp, normEmail, looksLikeEmail } from '../lib/customer-otp.js';
 import { signInLimit, rateLimit, passkeysGate, frontendBase } from '../lib/security.js';
 import { markSignupPending } from '../lib/pkg-signup.js';
 import { startSession, endSession, endUserSessions, startOtp, checkOtp } from '../lib/auth-sessions.js';
@@ -290,7 +291,42 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
   */
 });
 
+// Customer verify page: send the email code (Dhyey / owner, 16/12/2026). The page already called this route; it did not exist.
+// Email stays optional on the page (owner); this is only used when the customer types an email.
+router.post("/auth/send-otp", rateLimit("customer-otp", 5, 15 * 60 * 1000, "Too many codes requested. Please wait 15 minutes and try again."), async (req, res): Promise<void> => {
+  const email = normEmail(req.body?.email);
+  if (!email || !looksLikeEmail(email)) {
+    res.status(400).json({ error: "Please enter a valid email address." });
+    return;
+  }
+  const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
+  const otpCode = newCustomerOtp();
+  try {
+    await sendOtpEmail(email, otpCode, { purpose: "customer_scan", throwOnError: isProduction });
+  } catch (err: any) {
+    req.log.error({ err }, "Failed to send customer verification OTP email");
+    res.status(502).json({ error: "Unable to send verification email right now. Please try again." });
+    return;
+  }
+  setCustomerOtp(res, email, otpCode);
+  // Like the sign-in OTP (S7), the code is never sent back here (Dhyey's code returned it outside production).
+  res.json({ success: true, message: "Verification code sent to email" });
+});
+
 router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<void> => {
+  // Customer verify page: { email, otp } (Dhyey / owner, 16/12/2026). Sign-in OTP sends no email, so it never takes this branch.
+  const customerEmail = normEmail(req.body?.email);
+  if (customerEmail) {
+    const otpRaw = typeof req.body?.otp === "string" ? req.body.otp.trim() : String(req.body?.otp ?? "").trim();
+    const r = checkCustomerOtp(req, res, customerEmail, otpRaw);
+    if ("error" in r) {
+      res.status(400).json({ error: r.error });
+      return;
+    }
+    res.json({ success: true, verified: true });
+    return;
+  }
+
   const { otp } = req.body;
   // Security fix M1: checked against the hashed OTP on the server (was: compared with the OTP inside the cookie).
   const checked = await checkOtp(req, otp);
