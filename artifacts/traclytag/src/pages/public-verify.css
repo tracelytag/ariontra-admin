@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap");
 /* Customer Verify page (public, mobile). Scoped to .ari-cv so no other page is affected. See UI-REDESIGN.md. */
-.ari-cv-bg{min-height:100vh;min-height:100dvh;background:#F6F5F1}
+.ari-cv-bg{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;background:#F6F5F1}
 .ari-cv{
  --paper:#F6F5F1;--card:#FFFFFF;--ink:#12161F;--ink2:#2A3040;--body:#555B6B;--muted:#7A7F8E;--ph:#A9ADB8;
  --line:#E8E6E0;--line2:#F0EEE9;--ok:#0E8A4F;--ok2:#E9F7EF;--okb:#BFE6CF;--am:#B45309;--am2:#FFF6E5;--amb:#F4D9A6;

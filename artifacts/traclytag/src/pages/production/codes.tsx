@@ -194,8 +194,8 @@ function DataMatrixBarcode({
   return (
     <canvas 
       ref={canvasRef} 
-      className="max-w-full aspect-square"
-      style={{ width: `${size}px`, height: `${size}px` }} 
+      className="block max-w-full aspect-square"
+      style={{ width: `${size}px`, height: "auto" }} 
     />
   );
 }
@@ -439,8 +439,8 @@ const renderGs1Text = (codeObj: any, onCopy: () => void) => {
   if (parsed.sscc) {
     const validSscc = fixSsccCheckDigit(parsed.sscc);
     return (
-      <div className="w-full flex items-center justify-between gap-1 font-mono">
-        <div className="text-xs font-bold text-slate-900">(00){validSscc}</div>
+      <div className="w-full min-w-0 flex items-start justify-between gap-1.5 font-mono">
+        <div className="min-w-0 break-all text-[11px] leading-snug font-bold text-slate-900">(00){validSscc}</div>
         <button type="button" onClick={onCopy} className="text-slate-400 hover:text-blue-600 p-0.5 rounded cursor-pointer transition-colors shrink-0" title="Copy raw DataMatrix code">
           <Copy className="h-4 w-4" />
         </button>
@@ -467,8 +467,8 @@ const renderGs1Text = (codeObj: any, onCopy: () => void) => {
     <div className="text-[11px] font-mono text-slate-900 text-left space-y-0.5 w-full leading-tight">
       {/* If GTIN is available, show (01) line */}
       {rawGtin ? (
-        <div className="flex items-center justify-between gap-1">
-          <span className="font-bold text-blue-700">(01){rawGtin}</span>
+        <div className="min-w-0 flex items-start justify-between gap-1.5">
+          <span className="min-w-0 break-all leading-snug font-bold text-blue-700">(01){rawGtin}</span>
           <button
             type="button"
             onClick={onCopy}
@@ -1219,7 +1219,10 @@ export default function Codes() {
 
       {/* dialog modal for View Batch QR Codes */}
       <Dialog open={viewCodesDialogOpen} onOpenChange={setViewCodesDialogOpen}>
-        <DialogContent className="ari-pg ari-dlg sm:max-w-[1100px] w-[calc(100vw-56px)] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0">
+        <DialogContent
+          style={{ maxWidth: "min(1440px, calc(100vw - 40px))" }}
+          className="ari-pg ari-dlg w-[calc(100vw-40px)] !max-w-[min(1440px,calc(100vw-40px))] max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden rounded-[18px] border-0"
+        >
           <DialogHeader className="dlg-h text-left space-y-0">
             <div>
               <DialogTitle asChild>
@@ -1244,10 +1247,10 @@ export default function Codes() {
                 <button type="button" className={cn(viewMode === "list" && "on")} onClick={() => setViewMode("list")}><List /> List</button>
               </div>
               {viewMode === "grid" && (
-                <div className="cols">
-                  <span>Columns</span>
-                  <Slider value={[gridCols]} onValueChange={(val) => setGridCols(val[0] || 3)} min={1} max={6} step={1} className="w-32 cursor-pointer" />
-                  <b>{gridCols}</b>
+                <div className="cols shrink-0">
+                  <span className="shrink-0 whitespace-nowrap">Columns</span>
+                  <Slider value={[gridCols]} onValueChange={(val) => setGridCols(val[0] || 3)} min={1} max={6} step={1} className="w-32 shrink-0 cursor-pointer" />
+                  <b className="shrink-0">{gridCols}</b>
                 </div>
               )}
               <span className="sp" />
