@@ -189,6 +189,7 @@ export default function Settings() {
               scope="me"
               control={<Toggle id="sso-options-toggle" checked={!hideSsoOptions} onChange={(on) => setSsoVisibility(!on)} />}
             />
+            {/* Owner, 16/12/2026: email OTP at sign-in is now always on for every user (server no longer reads this switch).
             <Row
               id="otp-system-toggle"
               title="Email OTP at sign-in"
@@ -196,6 +197,7 @@ export default function Settings() {
               scope="all"
               control={<Toggle id="otp-system-toggle" checked={enableOtpSystem} onChange={toggleOtpSystem} />}
             />
+            */}
           </Group>
 
           <Group n={2} title="Customer verify page">

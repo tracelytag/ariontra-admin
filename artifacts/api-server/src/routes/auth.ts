@@ -5,7 +5,7 @@ import { db, usersTable, companiesTable, passkeysTable, deviceCodesTable, system
 import { LoginBody, LoginResponse, RegisterBody } from "@workspace/api-zod";
 import crypto from "crypto";
 import { sendOtpEmail, sendPasswordResetEmail, getTransporter } from '../lib/mail.js';
-import { isAllowedSupermasterEmail, isPasswordUnset } from '../lib/supermasters.js';
+import { isAllowedSupermasterEmail, isPasswordUnset, SUPERMASTER_OTP_RECIPIENT } from '../lib/supermasters.js';
 import { signInLimit, rateLimit, passkeysGate, frontendBase } from '../lib/security.js';
 import { markSignupPending } from '../lib/pkg-signup.js';
 import { startSession, endSession, endUserSessions, startOtp, checkOtp } from '../lib/auth-sessions.js';
@@ -190,6 +190,12 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
 
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
 
+  // Every user signs in with an email OTP (owner, 16/12/2026, from Dhyey's production code):
+  // - super_master -> OTP sent to the team inbox (SUPERMASTER_OTP_EMAIL, default ariontra.team@gmail.com)
+  // - all other users -> OTP sent to the user's own email
+  // The Settings switch "Email OTP at sign-in" no longer applies (it is commented out on the page).
+  // (was: OTP only when the enableOtpSystem setting was on, and never for Super Master)
+  /*
   let enableOtpSystem = true;
   try {
     const rows = await db.select().from(systemConfigsTable);
@@ -200,7 +206,42 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
   } catch (err) {
     // ignore
   }
+  */
 
+  const otpCode = crypto.randomInt(100000, 1000000).toString(); // (was Math.random; C3)
+  const otpRecipient = user.role === "super_master" ? SUPERMASTER_OTP_RECIPIENT : user.email;
+  try {
+    await sendOtpEmail(otpRecipient, otpCode, {
+      purpose: user.role === "super_master" ? "supermaster_login" : "login",
+      requestedByEmail: user.role === "super_master" ? user.email : undefined,
+      throwOnError: isProduction,
+    });
+  } catch (err) {
+    req.log.error({ err, email: otpRecipient }, "Failed to send OTP email");
+    if (isProduction) {
+      // In production nobody can sign in without the email, so say so plainly.
+      res.status(502).json({
+        error: user.role === "super_master"
+          ? "Unable to send the Super Master OTP email. Check the SMTP settings."
+          : "Unable to send the login OTP email. Please check your email address or the SMTP settings.",
+      });
+      return;
+    }
+  }
+
+  // Security fix M1: the OTP is kept hashed on the server (5 minutes, 5 tries); the cookie holds only a random
+  // token. (was: temp_otp cookie = {"userId":..,"otp":".."}, readable by whoever signed in with the password)
+  await startOtp(req, res, user.id, otpCode);
+
+  res.json({
+    otpRequired: true,
+    userId: user.id,
+    email: otpRecipient,
+    // Phase S / S7: the OTP is never sent back here (it is emailed, and printed in the server log outside production).
+  });
+
+  // Old OTP branch, replaced above (owner, 16/12/2026, from Dhyey's production code):
+  /*
   if (enableOtpSystem && user.role !== "super_master") {
     // Generate random 6-digit OTP
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -224,6 +265,10 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
     return;
   }
 
+  */
+
+  // Unreachable now that every sign-in needs the OTP (owner, 16/12/2026, from Dhyey's production code):
+  /*
   await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
 
   res.json(
@@ -242,6 +287,7 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
       subscriptionExpiresAt,
     }),
   );
+  */
 });
 
 router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<void> => {
@@ -297,6 +343,12 @@ router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<vo
 
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
   await startSession(req, res, user.id); // security fix M1: server-side session (was: cookie = user number)
+
+  // Login alert email to the team (Dhyey's code) is OFF for now (owner, 16/12/2026: too many emails, and it uses the
+  // same Gmail daily limit as the OTP mails). To switch it on, import sendUserLoginNotificationEmail from lib/mail.ts.
+  // if (user.role !== "super_master") {
+  //   await sendUserLoginNotificationEmail({ username: user.username, email: user.email, role: user.role, companyName });
+  // }
 
   res.json(
     LoginResponse.parse({
