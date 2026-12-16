@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { useLeaveConfirm } from "@/components/ari/LeaveConfirm";
 import {
@@ -19,6 +19,7 @@ import { ChevronRight, ArrowLeft, Check } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { phoneError, glnError } from "@/lib/validators";
 import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 /* v4: the old Button / Input / native Select imports are no longer used (all fields use the .f3 form look and the shared pickers). */
 
@@ -32,7 +33,7 @@ const locationSchema = z.object({
   locationType: z.string().min(1, "Type is required"),
   uniqueName: z.string().min(1, "Unique location code is required"), // Final QC: matches the field label
   locationName: z.string().min(1, "Location name is required"),
-  contactNo: z.string().min(1, "Contact number is required"),
+  contactNo: z.string().trim().min(1, "Contact number is required"),
   address: z.string().min(1, "Address is required"),
   city: z.string().min(1, "City is required"),
   state: z.string().min(1, "State is required"),
@@ -40,11 +41,17 @@ const locationSchema = z.object({
     .string()
     .optional()
     .or(z.literal(""))
-    .refine(
-      (val) => !val || /^\d{13}$/.test(val),
-      "Invalid GLN format. Expected standard 13 digits."
-    ),
+    .transform((val) => val?.trim()),
+    // Was: .refine((val) => !val || /^\d{13}$/.test(val), "Invalid GLN format. Expected standard 13 digits.")
 });
+/* Format checks (owner, 16/12/2026) from lib/validators.ts: phone (mobile, or landline with STD code) and GLN
+   (13 digits with the GS1 check digit). In Edit a field is checked only when it was changed. */
+const LOC_CHECKS = { contactNo: phoneError, gln: glnError } as const;
+const SECTION_OF: Record<string, string> = {
+  locationType: "Basic location details", uniqueName: "Basic location details", locationName: "Basic location details", gln: "Basic location details",
+  contactNo: "Contact information",
+  address: "Address details", city: "Address details", state: "Address details",
+};
 
 import { useConfirmAlerts, requestMultipleConfirmations } from "@/hooks/useConfirmAlerts";
 
@@ -112,8 +119,18 @@ export default function NewLocation() {
     setLocation(targetPath);
   };
 
+  const savedRef = useRef<Record<string, string>>({});
+  const schema = useMemo(() => locationSchema.superRefine((v, ctx) => {
+    for (const k of Object.keys(LOC_CHECKS) as (keyof typeof LOC_CHECKS)[]) {
+      if (String(v[k] ?? "").trim() === String(savedRef.current[k] ?? "").trim()) continue;
+      const m = LOC_CHECKS[k](v[k]);
+      if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: m });
+    }
+  }), []);
+
   const form = useForm<LocationForm>({
-    resolver: zodResolver(locationSchema),
+    resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
       locationType: "Warehouse",
       uniqueName: "",
@@ -128,6 +145,7 @@ export default function NewLocation() {
 
   useEffect(() => {
     if (isEdit && loc) {
+      savedRef.current = { contactNo: loc.contactNo || "", gln: loc.gln || "" };
       form.reset({
         locationType: loc.locationType || "Warehouse",
         uniqueName: loc.uniqueName || "",
@@ -161,6 +179,11 @@ export default function NewLocation() {
 
   const handleSaveSection = async (sectionName: string) => {
     if (!isEdit || !id) return;
+    // Bug fix (16/12/2026): "Save section" saved without checking the fields. Now the same checks as the full form run first.
+    if (!(await form.trigger())) {
+      toast.error("Some fields are not valid. Fix the fields marked in red, then save.");
+      return;
+    }
     const confirmed = await requestMultipleConfirmations(confirmCount, sectionName);
     if (!confirmed) return;
 
@@ -179,7 +202,9 @@ export default function NewLocation() {
       queryClient.invalidateQueries({
         queryKey: getListLocationsQueryKey(),
       });
-      markSectionClean(sectionName);
+      // The PUT sends every field, so every section is saved now.
+      savedRef.current = { contactNo: String(payload.contactNo ?? ""), gln: String(payload.gln ?? "") };
+      setDirtySections({});
       toast.success(`${sectionName} saved successfully`);
     } catch (error: any) {
       toast.error(error.message || `Failed to update ${sectionName}`);
@@ -256,7 +281,8 @@ export default function NewLocation() {
           </FormLabel>
           <div className="in">
             <FormControl>
-              <input type={o.type || "text"} placeholder={placeholder} className={o.mono ? "mono" : undefined} {...field} />
+              <input type={o.type || "text"} placeholder={placeholder} className={o.mono ? "mono" : undefined} maxLength={name === "gln" ? 13 : undefined} {...field}
+                onChange={(e) => { field.onChange(e.target.value); if (isEdit) markSectionDirty(SECTION_OF[name]); }} />
             </FormControl>
           </div>
           {o.hint && <p className="hlp">{o.hint}</p>}
@@ -329,20 +355,20 @@ export default function NewLocation() {
                   render={({ field }) => (
                     <FormItem className={cn("ff", errs.locationType && "er")}>
                       <FormLabel className="fl">Location type <i className="rq">*</i></FormLabel>
-                      <SelectMenu ariaLabel="Location type" placeholder="Select type" options={typeOptions} value={field.value} onChange={(v) => field.onChange(v)} />
+                      <SelectMenu ariaLabel="Location type" placeholder="Select type" options={typeOptions} value={field.value} onChange={(v) => { field.onChange(v); if (isEdit) markSectionDirty(SECTION_OF.locationType); }} />
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 {tf("uniqueName", "Unique location code", "e.g. WH-PUNE-01", { req: true, mono: true })}
                 {tf("locationName", "Location name", "e.g. Pune Central Warehouse", { req: true, full: true })}
-                {tf("gln", "GLN (13 digits)", "e.g. 8901023000017", { mono: true, full: true, hint: "GS1 Global Location Number of this plant or warehouse." })}
+                {tf("gln", "GLN (13 digits)", "e.g. 8901023000010", { mono: true, full: true, hint: "GS1 Global Location Number of this plant or warehouse. The last digit is a check digit." })}
                 {isMaster && (
                   <div className="ff full">
                     <label className="fl">Assign to company <span className="opt">Optional</span></label>
                     <ComboBox
                       ariaLabel="Assign to company" options={companyOptions} value={selectedCompanyId}
-                      onChange={(v) => setSelectedCompanyId(v || "none")}
+                      onChange={(v) => { setSelectedCompanyId(v || "none"); if (isEdit) markSectionDirty("Basic location details"); }}
                       placeholder="No company (system location)" searchPlaceholder="Search company..." countNoun="companies" countNounOne="company" emptyText="No companies found"
                     />
                     <p className="hlp">Leave as "No company" for a system location, or pick the company this site belongs to.</p>
@@ -352,7 +378,7 @@ export default function NewLocation() {
 
               {section(2, "Contact information", "How to reach the site", <>
                 {/* Hidden (not saved anywhere): contact person name and email address inputs (states contactPerson / emailAddress are kept above). */}
-                {tf("contactNo", "Phone number", "+91 98765 43210", { req: true, type: "tel", full: true })}
+                {tf("contactNo", "Phone number", "+91 98765 43210", { req: true, type: "tel", full: true, hint: "10-digit mobile, or landline with STD code (e.g. 020 2612 3456)" })}
               </>)}
 
               {section(3, "Address details", "Where it is", <>
