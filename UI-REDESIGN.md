@@ -1047,7 +1047,8 @@ Found while redesigning. Reported here for the dev team.
    - Location: phone `12345` → error; `020 2612 3456` and `+91 98765 43210` → OK. GLN `8901023000017` → check digit error; `8901023000010` → OK.
    - Add / Edit user: phone and email errors show under the field.
    - Sign-up: website `abc` → error; `www.company.com` → OK.
-12. **Packages pickers (16/12/2026):** Add machine → Plant dropdown: search box on top, list below, city on one line. AMC → "First AMC due on" calendar near the bottom opens in full (the page makes room and scrolls).
+12. **Packages deal (16/12/2026):** Set a deal from "1st of next month" → Billing card shows "Saved, starts 01/…" with the rates; Change deal opens filled with the same rates and date.
+13. **Packages pickers (16/12/2026):** Add machine → Plant dropdown: search box on top, list below, city on one line. AMC → "First AMC due on" calendar near the bottom opens in full (the page makes room and scrolls).
 
 ---
 
@@ -1232,3 +1233,4 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-16 | `eefd4e9` | Packages → Company details: same format checks; GS1 hint 7 to 11 digits; domain example without https:// |
 | 2026-12-16 | `5f12ec8` | Packages: calendar / dropdown near the bottom no longer cut off |
 | 2026-12-16 | `e370f25` | Sign-up: stricter GST, email and website checks |
+| 2026-12-16 | `c68acdd` | Packages → Billing: a deal saved to start later shows on the Billing card and fills Change deal (was empty "Set deal", looked unsaved) |
