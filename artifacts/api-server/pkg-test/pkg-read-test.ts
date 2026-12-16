@@ -5,6 +5,7 @@
  * Checks: who may call each route (401 / 403 / 200), the data is right, a company sees only its own
  * data, and secrets (station key hash, deal reasons, stop reason) never leave the server.
  */
+import { loginWithOtp } from "./otp-login.js"; // every sign-in needs the email OTP (owner, 16/12/2026)
 const API = (process.env.API_URL || "http://localhost:3100").replace(/\/$/, "") + "/api";
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean, detail = "") => {
@@ -23,15 +24,15 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
   return { status: res.status, json, text };
 }
 async function login(username: string, password: string) {
-  const res = await fetch(API + "/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }) });
-  const sid = (res.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).find((c) => c.startsWith("connect.sid="));
+  const res = await loginWithOtp(API, username, password); // (was: one POST /auth/login)
+  const sid = res.cookies.map((c) => c.split(";")[0]).find((c) => c.startsWith("connect.sid="));
   if (!sid) throw new Error(`login failed: ${username} (${res.status})`);
   return sid;
 }
 
 async function main() {
   const sm = await login("supermaster", "kp_dk@2026");
-  const master = await login("master", "master123");
+  // const master = await login("master", "master123"); // "master" role removed (owner, 16/12/2026)
   const demoAdmin = await login("demo_admin", "admin123");
   const stAdmin = await login("test_starter_admin", "test123");
   const stOp = await login("test_starter_op", "test123");
@@ -40,7 +41,7 @@ async function main() {
   const smRoutes = ["/pkg/companies", "/pkg/requests", "/pkg/billing", "/pkg/emails", "/pkg/templates"];
   for (const u of smRoutes) {
     ok(`${u} without login = 401`, (await call("GET", u)).status === 401);
-    ok(`${u} as Master = 403`, (await call("GET", u, master)).status === 403);
+    // ok(`${u} as Master = 403`, (await call("GET", u, master)).status === 403); // "master" role removed (owner, 16/12/2026)
     ok(`${u} as company Admin = 403`, (await call("GET", u, stAdmin)).status === 403);
     ok(`${u} as Super Master = 200`, (await call("GET", u, sm)).status === 200);
   }

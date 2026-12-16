@@ -4,6 +4,7 @@
  *   API_URL=http://localhost:3100 pnpm --filter @workspace/api-server exec tsx pkg-test/pkg-write-test.ts
  * Each run uses new names, so it can be run again.
  */
+import { loginWithOtp } from "./otp-login.js"; // every sign-in needs the email OTP (owner, 16/12/2026)
 const API = (process.env.API_URL || "http://localhost:3100").replace(/\/$/, "") + "/api";
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean, detail = "") => {
@@ -20,7 +21,7 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
 // Security fix H4: after sign-up the pkg_signup cookie is needed too (sign-in is off until approval).
 const sid = (cookies: string[]) => cookies.map((c) => c.split(";")[0]).filter((c) => c.startsWith("connect.sid=") || c.startsWith("pkg_signup=")).join("; ");
 async function login(username: string, password: string) {
-  const r = await call("POST", "/auth/login", undefined, { username, password });
+  const r = await loginWithOtp(API, username, password); // (was: one POST /auth/login)
   if (!sid(r.cookies)) throw new Error(`login failed: ${username}`);
   return sid(r.cookies);
 }
@@ -30,7 +31,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const sm = await login("supermaster", "kp_dk@2026");
-  const master = await login("master", "master123");
+  // const master = await login("master", "master123"); // "master" role removed (owner, 16/12/2026)
   const demoAdmin = await login("demo_admin", "admin123");
   const stamp = Date.now().toString(36);
   const tpls = (await call("GET", "/pkg/templates", sm)).json.templates as any[];
@@ -43,7 +44,7 @@ async function main() {
   const smWrites: [string, string][] = [["POST", `/pkg/requests/${starter}/approve`], ["PUT", `/pkg/companies/${starter}/package`], ["POST", `/pkg/companies/${starter}/payments`], ["POST", "/pkg/templates"], ["PUT", `/pkg/companies/${starter}/details`]];
   for (const [m, u] of smWrites) {
     ok(`${m} ${u} without login = 401`, (await call(m, u, undefined, {})).status === 401);
-    ok(`${m} ${u} as Master = 403`, (await call(m, u, master, {})).status === 403);
+    // ok(`${m} ${u} as Master = 403`, (await call(m, u, master, {})).status === 403); // "master" role removed (owner, 16/12/2026)
     ok(`${m} ${u} as company Admin = 403`, (await call(m, u, demoAdmin, {})).status === 403);
   }
 

@@ -14,6 +14,7 @@ import crypto from "crypto";
 import path from "path";
 import { sql } from "drizzle-orm";
 import { db, pool } from "@workspace/db";
+import { loginWithOtp } from "./otp-login.js"; // every sign-in needs the email OTP (owner, 16/12/2026)
 
 const API = (process.env.API_URL || "http://localhost:3100").replace(/\/$/, "") + "/api";
 let pass = 0, fail = 0;
@@ -27,7 +28,7 @@ async function call(method: string, url: string, opts: { cookie?: string; body?:
   return { status: res.status, json, text, headers: res.headers, cookies: res.headers.getSetCookie?.() ?? [] };
 }
 const cookieOf = (c: string[], name: string) => c.map((x) => x.split(";")[0]).find((x) => x.startsWith(name + "=")) ?? "";
-const login = async (u: string, p: string) => cookieOf((await call("POST", "/auth/login", { body: { username: u, password: p } })).cookies, "connect.sid");
+const login = async (u: string, p: string) => cookieOf((await loginWithOtp(API, u, p)).cookies, "connect.sid"); // (was: one POST /auth/login)
 
 async function main() {
   // ---- S1: Bearer shortcut is closed -------------------------------------------------------------------
@@ -113,7 +114,7 @@ async function main() {
   ok("limit: the first 10 wrong passwords answer normally", codes.slice(0, 10).every((c) => c === 401 || c === 400), codes.join(","));
   ok("limit: the 11th try is stopped (429)", codes[10] === 429, codes.join(","));
   ok("limit: even the right password waits now", (await call("POST", "/auth/login", { body: { username: "demo_manager", password: "manager123" } })).status === 429);
-  ok("limit: other users are not affected", !!(await login("master", "master123")));
+  ok("limit: other users are not affected", !!(await login("demo_admin", "admin123")));
 
 
   // ======================== Second QC fixes (15/12/2026) =====================================================
@@ -213,7 +214,7 @@ async function main() {
 
   // ---- H5: password checks outside sign-in are limited too ------------------------------------------------
   const ss: number[] = [];
-  for (let i = 0; i < 11; i++) ss.push((await call("POST", "/pkg/public/signin-status", { body: { username: "master", password: "wrong" + i } })).status);
+  for (let i = 0; i < 11; i++) ss.push((await call("POST", "/pkg/public/signin-status", { body: { username: "demo_admin", password: "wrong" + i } })).status);
   ok("H5: sign-in status: 11th wrong password = 429", ss[10] === 429, ss.join(","));
   const tm: number[] = [];
   for (let i = 0; i < 11; i++) tm.push((await call("POST", "/auth/send-test-email", { body: { password: "wrong" + i, recipient: "x@test.invalid" } })).status);
@@ -250,16 +251,16 @@ async function main() {
   ok("M1: an old-style cookie (signed user number) no longer signs in (was: user 1 = Super Master)", (await call("GET", "/auth/me", { cookie: signCookie("connect.sid", "1") })).status === 401);
   ok("M1: a made-up session token = 401", (await call("GET", "/auth/me", { cookie: signCookie("connect.sid", "v2.madeupmadeupmadeupmadeupmadeup") })).status === 401);
   ok("M1: stop-impersonation with a forged impersonator_id cookie = 400 (was: Super Master sign-in)", (await call("POST", "/auth/stop-impersonation", { cookie: signCookie("impersonator_id", "1") })).status === 400);
-  const l1 = await login("master", "master123");
+  const l1 = await login("demo_admin", "admin123");
   ok("M1: signed in", (await call("GET", "/auth/me", { cookie: l1 })).status === 200);
   await call("POST", "/auth/logout", { cookie: l1 });
   ok("M1: after logout the same cookie = 401 (was: still worked if copied)", (await call("GET", "/auth/me", { cookie: l1 })).status === 401);
-  const a1 = await login("master", "master123"), a2 = await login("master", "master123");
-  await call("PUT", "/users/profile", { cookie: a1, body: { username: "master", email: (await call("GET", "/auth/me", { cookie: a1 })).json.email, currentPassword: "master123", password: "master1234" } });
+  const a1 = await login("demo_admin", "admin123"), a2 = await login("demo_admin", "admin123");
+  await call("PUT", "/users/profile", { cookie: a1, body: { username: "demo_admin", email: (await call("GET", "/auth/me", { cookie: a1 })).json.email, currentPassword: "admin123", password: "admin1234" } });
   ok("M1: after a password change other browsers are signed out", (await call("GET", "/auth/me", { cookie: a2 })).status === 401);
   ok("M1: ...and this browser stays signed in", (await call("GET", "/auth/me", { cookie: a1 })).status === 200);
-  await call("PUT", "/users/profile", { cookie: a1, body: { username: "master", email: (await call("GET", "/auth/me", { cookie: a1 })).json.email, currentPassword: "master1234", password: "master123" } });
-  const ex = await login("master", "master123");
+  await call("PUT", "/users/profile", { cookie: a1, body: { username: "demo_admin", email: (await call("GET", "/auth/me", { cookie: a1 })).json.email, currentPassword: "admin1234", password: "admin123" } });
+  const ex = await login("demo_admin", "admin123");
   await db.execute(sql`update pkg_sessions set expires_at = now() - interval '1 minute' where id = (select max(id) from pkg_sessions where kind = 'login')`);
   ok("M1: an expired session = 401", (await call("GET", "/auth/me", { cookie: ex })).status === 401);
   const smNow = await login("supermaster", "kp_dk@2026");

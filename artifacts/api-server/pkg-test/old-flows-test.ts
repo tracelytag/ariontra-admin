@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loginWithOtp } from "./otp-login.js"; // every sign-in needs the email OTP (owner, 16/12/2026)
 
 const API = (process.env.API_URL || "http://localhost:3100").replace(/\/$/, "") + "/api";
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,7 +51,10 @@ async function check(name: string, method: string, url: string, cookie?: string,
 }
 
 async function login(username: string, password: string): Promise<string> {
-  const r = await check(`login ${username}`, "POST", "/auth/login", undefined, { username, password });
+  // (was: one POST /auth/login; now password + email OTP, and the check records the final answer)
+  const a = await loginWithOtp(API, username, password);
+  results[`login ${username}`] = { status: a.status, shape: shapeOf(a.json) };
+  const r = { status: a.status, setCookie: a.cookies };
   const sid = r.setCookie.map((c) => c.split(";")[0]).find((c) => c.startsWith("connect.sid="));
   if (!sid) throw new Error(`Login failed for ${username} (status ${r.status}). Is the test database set up?`);
   return sid;
@@ -58,7 +62,7 @@ async function login(username: string, password: string): Promise<string> {
 
 const ROLES = [
   ["supermaster", "kp_dk@2026"],
-  ["master", "master123"],
+  // ["master", "master123"], // "master" role removed (owner, 16/12/2026)
   ["demo_admin", "admin123"],
   ["demo_manager", "manager123"],
   ["demo_op", "op123"],

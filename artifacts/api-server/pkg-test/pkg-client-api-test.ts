@@ -5,6 +5,7 @@
  */
 import { sql } from "drizzle-orm";
 import { db, pool } from "@workspace/db";
+import { loginWithOtp } from "./otp-login.js"; // every sign-in needs the email OTP (owner, 16/12/2026)
 
 const API = (process.env.API_URL || "http://localhost:3100").replace(/\/$/, "") + "/api";
 let pass = 0, fail = 0;
@@ -15,7 +16,7 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
   return { status: res.status, json, text, cookies: res.headers.getSetCookie?.() ?? [] };
 }
 const sid = (c: string[]) => c.map((x) => x.split(";")[0]).find((x) => x.startsWith("connect.sid=")) ?? "";
-const login = async (u: string, p: string) => sid((await call("POST", "/auth/login", undefined, { username: u, password: p })).cookies);
+const login = async (u: string, p: string) => sid((await loginWithOtp(API, u, p)).cookies); // (was: one POST /auth/login)
 const q = async (s: ReturnType<typeof sql>) => (await db.execute(s)).rows as any[];
 const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()).slice(0, 7);
 const prevMonth = (() => { const [y, m] = thisMonth.split("-").map(Number) as [number, number]; return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; })();

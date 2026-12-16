@@ -39,6 +39,13 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
 - `baseline.json`: the result recorded on the UNCHANGED code (107 checks). Do not re-save it after a
   backend change: that would hide a break. Re-save only on old code (e.g. `git stash`).
 
+**Since 16/12/2026 (every sign-in needs the email OTP, "master" removed):** start the API for EVERY suite with
+`API_LOG=<server log file>` (stdout + stderr of the server) and run the suites with the same `API_LOG`:
+`otp-login.ts` reads the OTP the server prints when no mail server is set. Also start the API with
+`SUPERMASTER_OTP_EMAIL=otp-inbox@test.invalid` so no real inbox is used. `setup-test-db.ts` gives the first authorized
+Super Master the test login `supermaster` / `kp_dk@2026` (test database only). The `master` checks are commented
+out; old-flows now shows 18 changed checks, all of them `master` ones (expected).
+
 **Since the second QC (15/12/2026):** start the API with `RATE_LIMITS=off` for every suite except
 `security-test.ts` (the sign-up limit, 5 an hour, would stop the suites that sign up several companies).
 

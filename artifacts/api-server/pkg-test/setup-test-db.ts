@@ -17,6 +17,7 @@ import { sql } from "drizzle-orm";
 import { db, pool, usersTable, companiesTable } from "@workspace/db";
 import { seedDatabase } from "../src/lib/db-reset.js";
 import { ensurePkgTables } from "../src/lib/pkg-tables.js";
+import { SUPERMASTER_ALLOWED_EMAILS } from "../src/lib/supermasters.js";
 
 const SAMPLE_COMPANIES = [
   { key: "starter", name: "[TEST] Starter Co", plan: "standard", expiresInDays: 365 },
@@ -43,6 +44,14 @@ async function main() {
   } else {
     console.log("Demo data already present: skipped.");
   }
+
+  // TEST DATABASE ONLY (owner, 16/12/2026): Super Master is now one of the 3 authorized emails, created with no
+  // password. The suites still sign in as "supermaster" / "kp_dk@2026", so the first authorized account gets that
+  // username and password here. Never do this on a real database (this script refuses non-test databases above).
+  const smEmail = SUPERMASTER_ALLOWED_EMAILS[0];
+  await db.execute(sql`update users set username = 'supermaster', password_hash = ${await bcrypt.hash("kp_dk@2026", 10)}
+    where email = ${smEmail} and role = 'super_master'`);
+  console.log(`Test Super Master: supermaster / kp_dk@2026 (email ${smEmail}).`);
 
   await ensurePkgTables();
   const passwordHash = await bcrypt.hash("test123", 10);

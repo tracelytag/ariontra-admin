@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import { db, pool } from "@workspace/db";
 import { applyPackage, releaseAllHolds } from "../src/lib/pkg-enforce.js";
+import { loginWithOtp } from "./otp-login.js"; // every sign-in needs the email OTP (owner, 16/12/2026)
 
 const API = (process.env.API_URL || "http://localhost:3100").replace(/\/$/, "") + "/api";
 let pass = 0, fail = 0;
@@ -18,7 +19,7 @@ async function call(method: string, url: string, cookie?: string, body?: unknown
 }
 // Security fix H4: after sign-up the pkg_signup cookie is needed too (sign-in is off until approval).
 const sid = (c: string[]) => c.map((x) => x.split(";")[0]).filter((x) => x.startsWith("connect.sid=") || x.startsWith("pkg_signup=")).join("; ");
-const login = async (u: string, p: string) => sid((await call("POST", "/auth/login", undefined, { username: u, password: p })).cookies);
+const login = async (u: string, p: string) => sid((await loginWithOtp(API, u, p)).cookies); // (was: one POST /auth/login)
 const q = async (s: ReturnType<typeof sql>) => (await db.execute(s)).rows as any[];
 const mods = async (username: string) => String((await q(sql`select enabled_modules from users where username = ${username}`))[0]?.enabled_modules ?? "").split(",").filter(Boolean);
 const active = async (username: string) => (await q(sql`select is_active from users where username = ${username}`))[0]?.is_active as boolean;
