@@ -15,8 +15,13 @@ pipeline {
         booleanParam(name: 'PUSH_TO_DOCKER_HUB', defaultValue: true, description: 'Push built images to Docker Hub')
         booleanParam(name: 'AUTO_BOOTSTRAP_K3S', defaultValue: true, description: 'Auto-install lightweight K3s cluster on VPS if not detected')
         booleanParam(name: 'TRIGGER_ROLLOUT_RESTART', defaultValue: true, description: 'Enforce zero-downtime rolling restart of microservices')
-        booleanParam(name: 'PURGE_AND_RESET_ALL', defaultValue: false, description: 'Wipe all existing K8s pods, delete old Docker images and build caches before deploying')
+        booleanParam(name: 'PURGE_AND_RESET_ALL', defaultValue: false, description: 'Wipe all existing K8s pods, old Docker images and build caches before deploying (database disk / PVC is kept)')
+        booleanParam(name: 'SEED_DEFAULT_USERS', defaultValue: true, description: 'Automatically seed default users (demo_admin) and ensure authorized super_master accounts')
         booleanParam(name: 'NO_CACHE', defaultValue: true, description: 'Build Docker images with --no-cache to guarantee fresh code')
+        string(name: 'SMTP_HOST', defaultValue: 'smtp.gmail.com', description: 'SMTP server host (e.g. smtp.gmail.com)')
+        string(name: 'SMTP_PORT', defaultValue: '587', description: 'SMTP server port (587 for STARTTLS)')
+        string(name: 'SMTP_USER', defaultValue: 'ariontra.team@gmail.com', description: 'SMTP sender email address')
+        password(name: 'SMTP_PASS', defaultValue: '', description: 'Gmail 16-char App Password (leave empty if using Jenkins credential smtp-credentials)')
     }
 
     environment {
@@ -30,6 +35,7 @@ pipeline {
         FRONTEND_IMAGE_LATEST = "${env.DOCKER_USER}/tracly-tag-final-frontend:latest"
         
         DOCKER_REGISTRY_CREDENTIALS_ID = 'docker-hub-credentials'
+        SMTP_CREDENTIALS_ID = 'smtp-credentials'
         K8S_DIR = 'k8s'
         KUBECONFIG = "${WORKSPACE}/.kube/config"
         PATH = "${WORKSPACE}/bin:${env.PATH}"
@@ -101,29 +107,6 @@ pipeline {
             }
         }
 
-        stage('Purge & Reset Existing Deployments') {
-            when {
-                expression { return params.PURGE_AND_RESET_ALL }
-            }
-            steps {
-                script {
-                    echo "[!] RESET TRIGGERED: Purging previous workloads and build caches..."
-                    sh '''
-                        export KUBECONFIG="${WORKSPACE}/.kube/config"
-
-                        echo "[*] Deleting previous deployments in namespace ${NAMESPACE}..."
-                        kubectl delete deployment --all -n "${NAMESPACE}" --timeout=60s || true
-                        kubectl delete statefulset --all -n "${NAMESPACE}" --timeout=60s || true
-                        kubectl delete pod --all -n "${NAMESPACE}" --force --grace-period=0 || true
-
-                        echo "[*] Purging unused Docker build cache & dangling images..."
-                        docker image prune -af || true
-                        docker builder prune -af || true
-                    '''
-                }
-            }
-        }
-
         stage('Verify VPS Cluster Reachability') {
             steps {
                 script {
@@ -181,6 +164,31 @@ pipeline {
                                 exit 1
                             fi
                         fi
+                    '''
+                }
+            }
+        }
+
+        stage('Purge & Reset Existing Deployments') {
+            when {
+                expression { return params.PURGE_AND_RESET_ALL }
+            }
+            steps {
+                script {
+                    echo "[!] RESET TRIGGERED: Purging previous workloads and build caches (PVCs kept)..."
+                    sh '''
+                        export KUBECONFIG="${WORKSPACE}/.kube/config"
+
+                        echo "[*] Deleting previous deployments in namespace ${NAMESPACE} (PVC storage kept)..."
+                        kubectl delete deployment --all -n "${NAMESPACE}" --timeout=60s || true
+                        kubectl delete statefulset --all -n "${NAMESPACE}" --timeout=60s || true
+                        # Owner 16/12/2026: never delete the PVCs here (that would erase the database disk).
+                        # kubectl delete pvc --all -n "${NAMESPACE}" --timeout=60s || true
+                        kubectl delete pod --all -n "${NAMESPACE}" --force --grace-period=0 || true
+
+                        echo "[*] Purging unused Docker build cache & dangling images..."
+                        docker image prune -af || true
+                        docker builder prune -af || true
                     '''
                 }
             }
@@ -259,10 +267,42 @@ pipeline {
             steps {
                 script {
                     echo "[*] Step 1: Applying Namespace and ConfigMaps/Secrets..."
-                    sh '''
-                        kubectl apply -f "${K8S_DIR}/00-namespace.yaml"
-                        kubectl apply -f "${K8S_DIR}/01-configmap-secrets.yaml"
-                    '''
+                    sh """
+                        kubectl apply -f "${env.K8S_DIR}/00-namespace.yaml"
+                        kubectl apply -f "${env.K8S_DIR}/01-configmap-secrets.yaml"
+                        kubectl patch configmap tracelytag-config -n "${env.NAMESPACE}" --type=merge \
+                          -p '{"data":{"SMTP_HOST":"${params.SMTP_HOST ?: 'smtp.gmail.com'}","SMTP_PORT":"${params.SMTP_PORT ?: '587'}","SMTP_SECURE":"false"}}'
+                    """
+
+                    // Inject Gmail SMTP credentials from Build parameter OR Jenkins Credentials (never stored in Git)
+                    def smtpPassVal = (env.SMTP_PASS ?: '').trim()
+                    if (smtpPassVal) {
+                        withEnv(["SMTP_USER_VAL=${params.SMTP_USER ?: 'ariontra.team@gmail.com'}", "SMTP_PASS_VAL=${smtpPassVal}"]) {
+                            sh '''
+                                set +x
+                                kubectl patch secret tracelytag-secrets -n "${NAMESPACE}" --type=merge \
+                                  -p "$(printf '{"stringData":{"SMTP_USER":"%s","SMTP_PASS":"%s"}}' "${SMTP_USER_VAL}" "${SMTP_PASS_VAL}")"
+                                echo "[+] Injected SMTP credentials from build parameters into tracelytag-secrets."
+                            '''
+                        }
+                    } else {
+                        try {
+                            withCredentials([usernamePassword(
+                                credentialsId: env.SMTP_CREDENTIALS_ID,
+                                usernameVariable: 'SMTP_USER_VAL',
+                                passwordVariable: 'SMTP_PASS_VAL'
+                            )]) {
+                                sh '''
+                                    set +x
+                                    kubectl patch secret tracelytag-secrets -n "${NAMESPACE}" --type=merge \
+                                      -p "$(printf '{"stringData":{"SMTP_USER":"%s","SMTP_PASS":"%s"}}' "${SMTP_USER_VAL}" "${SMTP_PASS_VAL}")"
+                                    echo "[+] Injected SMTP credentials from Jenkins into tracelytag-secrets."
+                                '''
+                            }
+                        } catch (Exception e) {
+                            echo "[INFO] Jenkins credential '${env.SMTP_CREDENTIALS_ID}' not configured and SMTP_PASS not provided; preserving any existing SMTP_USER/SMTP_PASS in cluster."
+                        }
+                    }
 
                     echo "[*] Step 2: Applying Data Layer & Mail Server (PostgreSQL, PgBouncer, Redis, Mailpit)..."
                     sh '''
@@ -321,6 +361,20 @@ pipeline {
 
                         echo "Waiting for frontend deployment rollout to complete..."
                         kubectl rollout status deployment/tracelytag-frontend -n "${env.NAMESPACE}" --timeout=180s
+                    """
+                }
+            }
+        }
+
+        stage('Seed Default Users & Ensure Logins') {
+            when {
+                expression { return params.SEED_DEFAULT_USERS || params.PURGE_AND_RESET_ALL }
+            }
+            steps {
+                script {
+                    echo "[*] Seeding default database users (demo_admin) and ensuring authorized super_master accounts..."
+                    sh """
+                        kubectl exec -n "${env.NAMESPACE}" deployment/tracelytag-backend -- node ./artifacts/api-server/dist/seed.mjs || echo "[!] Seed notice: check backend logs if already seeded."
                     """
                 }
             }
