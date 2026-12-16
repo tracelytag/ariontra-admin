@@ -588,6 +588,14 @@ These go beyond a pure UI change and were explicitly approved.
 13. **Marketed by: Add / Edit as a page (owner, 2026-12-08):** the Add / Edit popup became the page `pages/new-marketed-by.tsx` with two new frontend routes, `/marketed-by/new` and `/marketed-by/:id/edit`. Same fields, same API calls (POST / PUT); no backend change.
 14. **No popups for Edit / forms (owner, 2026-12-08, standing rule):** anything that is an Edit or a form must be a page, not a popup or a drawer. Done so far: Marketed by (13), **Users Edit** → new route `/users/:id/edit` (`pages/edit-user.tsx`), **Companies DNS popup** → folded into section 5 of the Edit company page (the globe icon on the list opens that page), **System reset database** → new route `/system/reset` (`pages/system-reset.tsx`). All frontend only: same fields, same API calls, same checks, same messages; the old popup code is kept commented out. Stay as popups: small Delete / Regenerate confirms (AlertDialog), read-only viewers (View codes, batch detail, report detail) and the Customer scan history drawer. The Generate Codes popup and the Mapping Code wizard were already unreachable (Generate is the page `/production/codes/new`; the wizard is hidden, exception 11), so nothing to convert there.
 
+
+15. **Field format checks across forms (owner, 16/12/2026: "GST, PAN, MSME, CIN are examples; every field with a fixed format gets a check, with auto-fill where the data is already there").** Frontend only; backend not changed (no backend approval), so a direct API call can still save a wrong value.
+   - One rule file: `artifacts/traclytag/src/lib/validators.ts`. Rules: GSTIN (15 chars, state code 01–38/97/99, PAN part, check character), PAN (10 chars, 4th letter = holder type), GSTIN and PAN must match, CIN (21 chars), MSME (Udyam `UDYAM-XX-00-0000000` or old Udyog Aadhaar), FSSAI (14 digits, starts 1 or 2), Drug licence (4–60 letters/digits and / - . , ( ) &: formats differ by state), IEC (10 digits or the PAN form, IECs since 2019), GLN (13 digits + GS1 check digit), GS1 prefix (7–11 digits), email, phone (10-digit mobile or landline with STD code; +91 and spaces allowed), pincode, website.
+   - Forms: Add / Edit company, Add / Edit marketed by, Add / Edit location, Add / Edit user, Packages → Company details, Sign-up.
+   - **Edit rule:** a field is checked only when it was changed, so records saved earlier with an old-format value still save (no surprise data change).
+   - **Auto-fill:** a valid GSTIN fills an empty PAN (characters 3 to 12 of the GSTIN), with a small toast.
+   - Typing stops at the longest allowed length (GSTIN 15, PAN 10, CIN 21, MSME 19, FSSAI 14, IEC 10, GLN 13). Identifiers are saved trimmed and in capitals; MSME typed with spaces is saved as `UDYAM-XX-00-0000000`.
+   - Was: Company form had loose GSTIN / PAN / FSSAI / IEC (digits only) / GS1 checks; Location only GLN length; others none. Old rules are commented out in the code.
 ---
 
 ## 3a. Roles & access (owner decisions, 2026-11-28)
@@ -1031,6 +1039,15 @@ Found while redesigning. Reported here for the dev team.
    - **Mappls map (2026-12-10):** with `VITE_MAPPLS_KEY` in `artifacts/traclytag/.env.local` (restart the frontend after adding it): the Mappls map loads, India shows the official boundary (full Jammu & Kashmir and Ladakh), circles are in the risk colours; click a circle → page filters to that city, the map moves there and the bottom-left card shows its numbers; click again → all cities; reset button frames all cities. Remove the key and restart → the map card says "Map is not available right now" and the rest of the page works. Browser console has no Mappls errors.
 9. **Visual checks:** at 1440×900 and 1280×800, the logo, icons and both illustrations animate; switching Sign In ↔ Registration crossfades.
 10. Run `pnpm run typecheck` from the repo root (it builds the shared libs first) and confirm there are no errors.
+11. **Field format checks (16/12/2026):**
+   - Add company: GSTIN `27AAACA1234F1ZB` → "last character does not match"; `27AAACA1234F1ZA` → OK and PAN `AAACA1234F` fills by itself. PAN `ABCDE1234F` → holder-type error. CIN 20 chars → length error. MSME `udyam gj 01 1234567` → saved as `UDYAM-GJ-01-1234567`.
+   - Edit an old company whose GSTIN is in an old format: change only the name and save → it saves. Change the GSTIN to a wrong one → error under the field.
+   - Edit company: type in a section → "Unsaved changes" chip shows; leaving asks to confirm. "Save section" with a wrong field → red error, nothing saved.
+   - Marketed by / Packages → Company details: same GSTIN, PAN and auto-fill checks; in Company details Save stays off until the error is fixed.
+   - Location: phone `12345` → error; `020 2612 3456` and `+91 98765 43210` → OK. GLN `8901023000017` → check digit error; `8901023000010` → OK.
+   - Add / Edit user: phone and email errors show under the field.
+   - Sign-up: website `abc` → error; `www.company.com` → OK.
+12. **Packages pickers (16/12/2026):** Add machine → Plant dropdown: search box on top, list below, city on one line. AMC → "First AMC due on" calendar near the bottom opens in full (the page makes room and scrolls).
 
 ---
 
@@ -1207,3 +1224,11 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-16 | (see git log) | Deploy files from the production code: Jenkinsfile (SMTP settings as build parameters / Jenkins credential `smtp-credentials`, a "Seed default users & ensure logins" stage that runs `dist/seed.mjs`, purge moved after the cluster check; **the PVC delete is commented out**, owner: purge must never erase the database disk); `build.mjs` also builds `dist/seed.mjs`; `SYSTEM_DOCUMENTATION.md` added with a note on what differs on this branch. |
 | 2026-12-16 | (see git log) | Super Master rule changed (owner): (1) accounts are **switched off, never deleted** (old `master` accounts and Super Masters not on the list). To bring a Super Master back, add the email to `SUPERMASTER_EMAILS` and restart (the Users page refuses it otherwise, and a restart would switch it off again); an old `master` account can be given another role on Edit user and switched on; old `master` accounts get a clear "This account type has been removed" at sign-in. (2) The emails are **settings, not code**: `SUPERMASTER_EMAILS` (comma list) and `SUPERMASTER_OTP_EMAIL` (empty = own email); `ADMIN_NOTIFICATION_EMAIL` for the (off) login alert. Empty `SUPERMASTER_EMAILS` = rule off: nobody is switched off and a fresh database gets the old demo `supermaster` (so a missing setting can never lock everyone out). Added to `.env.example` and as Jenkins parameters (written to the cluster only when given). Login demo list and System seed data show the `supermaster` line again (local demo). |
 | 2026-12-16 | (see git log) | QC fixes: Jenkinsfile no longer has an email address as the SMTP_USER default (empty = Jenkins credential `smtp-credentials`); the "switch back on" note corrected (see the row above). |
+| 2026-12-16 | `9214ad0` | Shared field format checks (`lib/validators.ts`) + Company form; fix Save section without checks and the missing Unsaved changes chip |
+| 2026-12-16 | `19abef1` | Marketed by form: format checks, GSTIN → PAN auto-fill |
+| 2026-12-16 | `cfa52df` | Location form: phone and GLN checks; fix Save section and Unsaved changes |
+| 2026-12-16 | `8249c9d` | Add / Edit user: email and phone checks |
+| 2026-12-16 | `5fcb7ff` | Packages: Plant dropdown layout fixed (class clash with the checkbox card) |
+| 2026-12-16 | `eefd4e9` | Packages → Company details: same format checks; GS1 hint 7 to 11 digits; domain example without https:// |
+| 2026-12-16 | `5f12ec8` | Packages: calendar / dropdown near the bottom no longer cut off |
+| 2026-12-16 | `e370f25` | Sign-up: stricter GST, email and website checks |
