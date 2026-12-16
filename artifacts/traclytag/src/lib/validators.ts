@@ -252,6 +252,7 @@ export function tidy(key: string, v: unknown): string {
   if (["gstin", "pan", "cin", "iecCode", "drugLicenseNo"].includes(key)) return s.toUpperCase();
   if (key === "msmeRegistrationNo") return normalizeUdyam(s);
   if (key === "fssaiLicenseNo") return s.replace(/\s/g, "");
+  if (key === "companyUrl") return s.toLowerCase();
   if (key === "email") return s;
   return s;
 }

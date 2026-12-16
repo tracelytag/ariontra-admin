@@ -3,6 +3,15 @@ import { useState } from "react";
 import { usePkg, usePkgSave, type HistoryResp, type CompanyResp } from "../api";
 import { date, HISTORY_AREAS } from "../fmt";
 import { CompanyHeader, I, PageState, Pager, SaveError, toast, useCompany } from "../ui";
+import { FIELD_CHECKS, gstinPanMismatch, panFromGstin, tidy } from "@/lib/validators";
+
+/* Format checks (owner, 16/12/2026): the same rules as the Companies form (lib/validators.ts), checked only for the
+   fields that were changed, so old values can stay. The verify domain follows the Companies form rule (verify.*). */
+const MAXLEN: Record<string, number> = { gstin: 15, pan: 10, cin: 21, msmeRegistrationNo: 19, fssaiLicenseNo: 14, iecCode: 10, companyPrefix: 11 };
+const domainError = (v: unknown) => {
+  const d = String(v ?? "").trim().toLowerCase();
+  return !d || (d.startsWith("verify.") && d.split(".").filter(Boolean).length >= 3) ? null : "Must start with verify. (e.g. verify.company.com), without https://";
+};
 
 function Fact({ k, v, mono }: { k: string; v: string | null | undefined; mono?: boolean }) {
   return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined}>{v}</b> : <b className="no">Not added</b>}</div>;
@@ -17,10 +26,32 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; 
   const val = (k: string) => ((d as Record<string, unknown>)[k] as string | null) ?? "";
   const [f, setF] = useState<Record<string, string>>({});
   const save = usePkgSave("PUT", `/pkg/companies/${id}/details`);
-  const start = () => { setF(Object.fromEntries(fields.map((x) => [x.key, val(x.key)]))); save.reset(); setEditing(true); };
+  const start = () => { setF(Object.fromEntries(fields.map((x) => [x.key, val(x.key)]))); setTouched({}); save.reset(); setEditing(true); };
   const changed = fields.filter((x) => (f[x.key] ?? "").trim() !== val(x.key));
-  const ok = changed.length > 0 && fields.every((x) => !x.required || (f[x.key] ?? "").trim());
-  const submit = () => save.mutateAsync(Object.fromEntries(changed.map((x) => [x.key, (f[x.key] ?? "").trim() || null]))).then(() => { toast(`${title} saved.`); setEditing(false); }, () => {});
+  // Errors of the changed fields only (shown under each field; Save stays off while any is left).
+  const errs: Record<string, string> = {};
+  for (const x of changed) {
+    const check = x.key === "companyUrl" ? domainError : FIELD_CHECKS[x.key];
+    const m = check ? check(f[x.key]) : null;
+    if (m) errs[x.key] = m;
+  }
+  if (!errs.pan && fields.some((x) => x.key === "pan") && changed.some((x) => x.key === "gstin" || x.key === "pan")) {
+    const mm = gstinPanMismatch(f.gstin, f.pan);
+    if (mm) errs.pan = mm;
+  }
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const ok = changed.length > 0 && fields.every((x) => !x.required || (f[x.key] ?? "").trim()) && Object.keys(errs).length === 0;
+  const submit = () => save.mutateAsync(Object.fromEntries(changed.map((x) => [x.key, tidy(x.key, f[x.key] ?? "") || null]))).then(() => { toast(`${title} saved.`); setEditing(false); }, () => {});
+  const onType = (x: Field, raw: string) => {
+    const v = x.upper ? raw.toUpperCase() : raw;
+    const next = { ...f, [x.key]: v };
+    // Auto-fill: a valid GSTIN fills an empty PAN (characters 3 to 12 of the GSTIN).
+    if (x.key === "gstin" && "pan" in f && !String(f.pan ?? "").trim() && panFromGstin(v)) {
+      next.pan = panFromGstin(v);
+      toast(`PAN ${next.pan} filled from the GSTIN.`);
+    }
+    setF(next);
+  };
   const isEmpty = fields.every((x) => !val(x.key));
   return (
     <section className={editing ? "card editing" : "card"}>
@@ -37,7 +68,8 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; 
             {fields.map((x) => (
               <div key={x.key} className={x.full ? "ff full" : "ff"}>
                 <span className="fl">{x.label} {x.required ? <i className="rq">*</i> : <span className="opt">Optional</span>}{x.dsc ? <span className="dsc">{x.dsc}</span> : null}</span>
-                <div className="in"><input className={x.mono ? "mono" : undefined} value={f[x.key] ?? ""} placeholder={x.placeholder} onChange={(e) => setF({ ...f, [x.key]: x.upper ? e.target.value.toUpperCase() : e.target.value })} /></div>
+                <div className="in" style={touched[x.key] && errs[x.key] ? { borderColor: "var(--bad)" } : undefined}><input className={x.mono ? "mono" : undefined} value={f[x.key] ?? ""} placeholder={x.placeholder} maxLength={MAXLEN[x.key]} onChange={(e) => onType(x, e.target.value)} onBlur={() => setTouched((t) => ({ ...t, [x.key]: true }))} /></div>
+                {touched[x.key] && errs[x.key] ? <span className="hlp" style={{ color: "var(--bad)" }}>{errs[x.key]}</span> : null}
               </div>
             ))}
           </div>
@@ -103,14 +135,14 @@ export function CompanyDetails({ id }: { id: number }) {
               { key: "name", label: "Company name", required: true }, { key: "email", label: "Email", required: true }, { key: "address", label: "Address", full: true },
             ]} />
             <EditCard id={id} title="Tax and licences" dsc="Add only the ones the company has." d={d} fields={[
-              { key: "gstin", label: "GSTIN", mono: true, upper: true, placeholder: "e.g. 24AABCS1234F1Z5" }, { key: "pan", label: "PAN", mono: true, upper: true, placeholder: "e.g. AABCS1234F" },
-              { key: "cin", label: "CIN", mono: true }, { key: "msmeRegistrationNo", label: "MSME registration", mono: true }, { key: "fssaiLicenseNo", label: "FSSAI licence", mono: true },
-              { key: "drugLicenseNo", label: "Drug licence", mono: true }, { key: "iecCode", label: "IEC code", mono: true },
+              { key: "gstin", label: "GSTIN", mono: true, upper: true, placeholder: "e.g. 24AAACA1234F1ZG" }, { key: "pan", label: "PAN", mono: true, upper: true, placeholder: "e.g. AAACA1234F" },
+              { key: "cin", label: "CIN", mono: true, upper: true, placeholder: "21 characters" }, { key: "msmeRegistrationNo", label: "MSME registration", mono: true, upper: true, placeholder: "e.g. UDYAM-GJ-01-1234567" }, { key: "fssaiLicenseNo", label: "FSSAI licence", mono: true, placeholder: "14 digits" },
+              { key: "drugLicenseNo", label: "Drug licence", mono: true, upper: true }, { key: "iecCode", label: "IEC code", mono: true, upper: true, placeholder: "PAN or 10 digits" },
             ]} />
             <EditCard id={id} title="GS1 company prefix" d={d} addLabel
-              fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 10 digits, from the GS1 India certificate." }]}
+              fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 11 digits, from the GS1 India certificate." }]}
               empty={<div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>} />
-            <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. https://verify.company.in" }]} />
+            <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]} />
             <ContractCard id={id} c={c!.contract} />
           </div>
           <aside className="rail"><div className="card rc"><h5>Ready to make codes</h5>
