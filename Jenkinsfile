@@ -22,7 +22,7 @@ pipeline {
         string(name: 'SMTP_PORT', defaultValue: '587', description: 'SMTP server port (587 for STARTTLS)')
         string(name: 'SUPERMASTER_EMAILS', defaultValue: '', description: 'Comma-separated authorized Super Master emails (empty = keep the value already in the cluster)')
         string(name: 'SUPERMASTER_OTP_EMAIL', defaultValue: '', description: 'Inbox for the Super Master sign-in OTP (empty = keep the value already in the cluster)')
-        string(name: 'SMTP_USER', defaultValue: 'ariontra.team@gmail.com', description: 'SMTP sender email address')
+        string(name: 'SMTP_USER', defaultValue: '', description: 'SMTP sender email address (needed together with SMTP_PASS; empty = use the Jenkins credential smtp-credentials)')
         password(name: 'SMTP_PASS', defaultValue: '', description: 'Gmail 16-char App Password (leave empty if using Jenkins credential smtp-credentials)')
     }
 
@@ -290,8 +290,10 @@ pipeline {
 
                     // Inject Gmail SMTP credentials from Build parameter OR Jenkins Credentials (never stored in Git)
                     def smtpPassVal = (env.SMTP_PASS ?: '').trim()
-                    if (smtpPassVal) {
-                        withEnv(["SMTP_USER_VAL=${params.SMTP_USER ?: 'ariontra.team@gmail.com'}", "SMTP_PASS_VAL=${smtpPassVal}"]) {
+                    // Owner 16/12/2026: no email address in the repo; the sender comes from the SMTP_USER parameter.
+                    def smtpUserVal = (params.SMTP_USER ?: '').trim()
+                    if (smtpPassVal && smtpUserVal) {
+                        withEnv(["SMTP_USER_VAL=${smtpUserVal}", "SMTP_PASS_VAL=${smtpPassVal}"]) {
                             sh '''
                                 set +x
                                 kubectl patch secret tracelytag-secrets -n "${NAMESPACE}" --type=merge \

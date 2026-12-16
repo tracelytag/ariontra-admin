@@ -48,8 +48,8 @@ export function isPasswordUnset(passwordHash: string | null | undefined): boolea
  * other super_master account and the old "master" accounts, creates missing authorized accounts without a
  * fixed password, and emails a password-setup link to any super_master account that hasn't set a password yet.
  *
- * Owner 16/12/2026: accounts are SWITCHED OFF (is_active = false), never deleted, so a mistake can be undone
- * from the Users page. (was, in Dhyey's code: DELETE of those users)
+ * Owner 16/12/2026: accounts are SWITCHED OFF (is_active = false), never deleted, so nothing is lost. To bring a
+ * Super Master back, add the email to SUPERMASTER_EMAILS and restart. (was, in Dhyey's code: DELETE of those users)
  */
 export async function ensureSupermasterAccounts(dbInstance: any): Promise<void> {
   const allowed = supermasterEmails();

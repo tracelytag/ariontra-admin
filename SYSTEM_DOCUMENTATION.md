@@ -49,12 +49,10 @@ The system has **4 user roles** (`lib/api-zod/src/generated/api.ts` & `artifacts
 | `operator` | **Operator** | Single Company (`companyId`) | Line/facility operator: accesses only modules enabled in `enabledModules` (e.g. code mapping); cannot manage users. |
 
 ### Super Master Governance (`artifacts/api-server/src/lib/supermasters.ts`)
-- Only these **3 emails** are authorized for `super_master`:
-  - `dhyey2112004@gmail.com`
-  - `parthpd006@gmail.com`
-  - `keval.j.patel9978@gmail.com`
+- Only the emails in the **`SUPERMASTER_EMAILS`** server setting (comma-separated) are authorized for `super_master`
+  (this branch: the emails are a setting, not written in the code; empty setting = rule off).
 - No fixed/default password is set for `super_master` accounts. On startup/seed, any `super_master` without a password receives a password-setup link (`/reset-password?token=...`) in their own Gmail inbox.
-- Creating or promoting any other email to `super_master` is blocked (`403 Forbidden`). Any legacy `super_master` or deprecated `master` accounts are automatically cleaned up by `ensureSupermasterAccounts()`.
+- Creating or promoting any other email to `super_master` is blocked (`403 Forbidden`). Any other `super_master` and the old `master` accounts are **switched off** (not deleted) by `ensureSupermasterAccounts()` on this branch.
 
 ---
 
@@ -64,14 +62,15 @@ The system has **4 user roles** (`lib/api-zod/src/generated/api.ts` & `artifacts
 Every user login requires 6-digit email OTP verification:
 - **`super_master` login**:
   - Password is verified against the user's personal bcrypt hash.
-  - A 6-digit OTP is **always** sent to **`ariontra.team@gmail.com`** (with the requesting owner's email shown in the email).
+  - A 6-digit OTP is **always** sent to the inbox in the **`SUPERMASTER_OTP_EMAIL`** setting (empty = the owner's own email), with the requesting owner's email shown in the email.
 - **All other users (`admin`, `client_admin`, `operator`)**:
   - A 6-digit OTP is **always** sent to the user's own email address (`user.email`).
-  - Once OTP is verified (`POST /api/auth/verify-otp`), a login alert email is sent to **`ariontra.team@gmail.com`** with username, email, role, company, and UTC timestamp.
+  - Login alert email (to `ADMIN_NOTIFICATION_EMAIL`) after OTP verification: **off on this branch** (owner, 16/12/2026).
 
 ### Signup Flow (`POST /api/auth/register` → `POST /api/auth/verify-otp`)
-- Submitting the Company Registration / Sign Up form validates the inputs, hashes the password, stores the pending registration in a signed `httpOnly` `temp_otp` cookie (5-minute TTL), and emails a 6-digit verification OTP to the registering user.
-- Upon OTP verification, the company and `admin` user are created in PostgreSQL, the `connect.sid` session cookie is issued, and a new-user alert is sent to `ariontra.team@gmail.com`.
+- **This branch (checked against the code, 16/12/2026):** `POST /api/auth/register` creates the company and its Admin and
+  the sign-up then **waits for Super Master approval** (Packages: request → approve / reject); there is no sign-up OTP
+  step and no new-user alert email. (The production text described a sign-up OTP flow that is not in the code.)
 
 ### Password Reset (`POST /api/auth/forgot-password` → `/reset-password`)
 - Generates a 32-byte reset token + 6-digit code in `password_resets` (15-minute expiry for user requests; 24-hour expiry for initial `super_master` setup) and emails the reset link to the user's registered email.
