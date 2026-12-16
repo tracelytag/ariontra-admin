@@ -2,6 +2,7 @@ import { db, usersTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { seedDatabase } from "./db-reset.js";
+import { ensureSupermasterAccounts } from "./supermasters.js";
 import { logger } from "./logger.js";
 import path from "path";
 import fs from "fs";
@@ -45,6 +46,10 @@ export async function bootstrapDatabase(): Promise<void> {
       await seedDatabase(db);
       logger.info("System bootstrap completed successfully.");
     }
+
+    // Always enforce the 3 authorized supermaster accounts & remove legacy supermaster / master accounts (Dhyey / owner, 16/12/2026).
+    // Runs after the empty-database seed (Dhyey ran it before, which made a fresh database skip the demo seed).
+    await ensureSupermasterAccounts(db);
   } catch (err: any) {
     logger.warn({ err }, "Database bootstrap notice (system will continue)");
   }

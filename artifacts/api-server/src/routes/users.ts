@@ -5,6 +5,7 @@ import { db, usersTable, companiesTable } from "@workspace/db";
 import { CreateUserBody, UpdateUserBody } from "@workspace/api-zod";
 import { requireAuth, requireModule } from '../lib/session.js';
 import { startSession, endSession, endUserSessions } from '../lib/auth-sessions.js';
+import { isAllowedSupermasterEmail } from '../lib/supermasters.js';
 
 const router: IRouter = Router();
 
@@ -108,6 +109,11 @@ router.put("/users/profile", requireAuth, async (req, res): Promise<void> => {
       return;
     }
     const emailChanged = email.trim().toLowerCase() !== (user.email || "").trim().toLowerCase();
+    // Super Master stays on one of the 3 authorized emails (Dhyey / owner, 16/12/2026) (else the next server start would delete the account)
+    if (emailChanged && user.role === "super_master" && !isAllowedSupermasterEmail(email)) {
+      res.status(403).json({ error: "Super Master accounts must use one of the authorized owner emails." });
+      return;
+    }
     if (emailChanged) {
       if (!currentPassword || !(await bcrypt.compare(String(currentPassword), user.passwordHash))) {
         res.status(400).json({ error: "Enter your current password to change your email" });
@@ -266,10 +272,16 @@ router.post("/users", async (req, res): Promise<void> => {
     }
   }
 
-  // Prevent standard master from creating super_master users
-  if (parsed.data.role === "super_master" && req.user!.role !== "super_master") {
-    res.status(403).json({ error: "Forbidden: Cannot create super master users" });
-    return;
+  // Prevent non-super_master from creating super_master users & restrict super_master to the 3 allowed emails (Dhyey / owner, 16/12/2026)
+  if (parsed.data.role === "super_master") {
+    if (req.user!.role !== "super_master") {
+      res.status(403).json({ error: "Forbidden: Cannot create super master users" });
+      return;
+    }
+    if (!isAllowedSupermasterEmail(parsed.data.email)) {
+      res.status(403).json({ error: "Forbidden: super_master role is restricted to the 3 authorized owner emails only." });
+      return;
+    }
   }
 
   // Prevent duplicate user creation (username or email)
@@ -361,6 +373,13 @@ router.put("/users/:id", async (req, res): Promise<void> => {
 
     if (req.user!.role === "operator") {
       res.status(403).json({ error: "Forbidden: Operators cannot manage users" });
+      return;
+    }
+
+    // Restrict super_master role to the 3 authorized owner emails only (Dhyey / owner, 16/12/2026)
+    if ((targetUser.role === "super_master" || parsed.data.role === "super_master") &&
+        !isAllowedSupermasterEmail(parsed.data.email ?? targetUser.email)) {
+      res.status(403).json({ error: "Forbidden: super_master role is restricted to the 3 authorized owner emails only." });
       return;
     }
 

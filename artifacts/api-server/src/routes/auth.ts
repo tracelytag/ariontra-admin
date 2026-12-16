@@ -4,7 +4,8 @@ import { eq, or, and, sql } from "drizzle-orm";
 import { db, usersTable, companiesTable, passkeysTable, deviceCodesTable, systemConfigsTable, passwordResetsTable } from "@workspace/db";
 import { LoginBody, LoginResponse, RegisterBody } from "@workspace/api-zod";
 import crypto from "crypto";
-import { sendOtpEmail, sendPasswordResetEmail } from '../lib/mail.js';
+import { sendOtpEmail, sendPasswordResetEmail, getTransporter } from '../lib/mail.js';
+import { isAllowedSupermasterEmail, isPasswordUnset } from '../lib/supermasters.js';
 import { signInLimit, rateLimit, passkeysGate, frontendBase } from '../lib/security.js';
 import { markSignupPending } from '../lib/pkg-signup.js';
 import { startSession, endSession, endUserSessions, startOtp, checkOtp } from '../lib/auth-sessions.js';
@@ -143,6 +144,21 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
     return;
   }
 
+  // Only the 3 authorized emails may sign in as Super Master (Dhyey / owner, 16/12/2026)
+  if (user.role === "super_master" && !isAllowedSupermasterEmail(user.email)) {
+    res.status(403).json({ error: "This account is not authorized for Super Master access." });
+    return;
+  }
+
+  // New Super Master accounts have no password until they set one with the emailed link (Dhyey / owner, 16/12/2026)
+  if (isPasswordUnset(user.passwordHash)) {
+    res.status(403).json({
+      error: "Password not set yet. Please click 'Forgot Password' with your email to set your personal password.",
+      passwordSetupRequired: true,
+    });
+    return;
+  }
+
   const ok = await bcrypt.compare(parsed.data.password, user.passwordHash);
   if (!ok) {
     res.status(401).json({ error: "Invalid credentials" });
@@ -245,6 +261,11 @@ router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<vo
 
   if (!user) {
     res.status(401).json({ error: "User not found" });
+    return;
+  }
+
+  if (user.role === "super_master" && !isAllowedSupermasterEmail(user.email)) { // (Dhyey / owner, 16/12/2026)
+    res.status(403).json({ error: "This account is not authorized for Super Master access." });
     return;
   }
 
@@ -943,50 +964,46 @@ router.post("/auth/send-test-email", signInLimit("testmail"), async (req, res): 
   }
 
   try {
-    // 1. Fetch the supermaster user from the database
-    const supermasterUsername = process.env.SUPERMASTER_USERNAME || "supermaster";
-    const [supermaster] = await db
+    // 1. Fetch authorized super_master accounts from the database (Dhyey / owner, 16/12/2026)
+    // (was: the single user named SUPERMASTER_USERNAME || "supermaster")
+    const supermasters = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.username, supermasterUsername));
+      .where(eq(usersTable.role, "super_master"));
 
-    if (!supermaster || supermaster.role !== "super_master") {
-      res.status(403).json({ error: "Super Master account not found" });
+    const authorizedSupermasters = supermasters.filter(
+      (sm) => isAllowedSupermasterEmail(sm.email) && !isPasswordUnset(sm.passwordHash)
+    );
+
+    if (authorizedSupermasters.length === 0) {
+      res.status(403).json({ error: "No Super Master account with a configured password was found." });
       return;
     }
 
-    // 2. Validate password
-    const isPasswordCorrect = await bcrypt.compare(password, supermaster.passwordHash);
+    // 2. Validate password against any authorized Super Master account
+    let isPasswordCorrect = false;
+    for (const sm of authorizedSupermasters) {
+      if (await bcrypt.compare(password, sm.passwordHash)) {
+        isPasswordCorrect = true;
+        break;
+      }
+    }
     if (!isPasswordCorrect) {
       res.status(401).json({ error: "Invalid Super Master credentials" });
       return;
     }
 
-    // 3. Try to send email using nodemailer configuration directly
-    const host = process.env.SMTP_HOST || "smtp.gmail.com";
-    const port = parseInt(process.env.SMTP_PORT || "587", 10);
-    const secure = process.env.SMTP_SECURE === "true";
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
+    // 3. Try to send email using the shared SMTP configuration (lib/mail.ts) (Dhyey / owner, 16/12/2026)
+    const { transporter, hasValidAuth, host, port, secure, user } = getTransporter();
 
-    if (!user || !pass) {
+    if (!hasValidAuth) {
       res.status(400).json({ 
-        error: "SMTP configuration missing in environment variables. Please check SMTP_USER and SMTP_PASS." 
+        error: "SMTP configuration missing in environment variables. Please check SMTP_USER/GMAIL_USER and SMTP_PASS/GMAIL_APP_PASSWORD." 
       });
       return;
     }
 
-    const nodemailer = await import("nodemailer");
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: {
-        user,
-        pass,
-      },
-      connectionTimeout: 8000
-    });
+    await transporter.verify();
 
     const mailOptions = {
       from: `"TracelyTag SMTP Test" <${user}>`,
