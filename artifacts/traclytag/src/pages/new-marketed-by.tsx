@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ChevronRight, ArrowLeft, Check, AlertTriangle, Briefcase } from "lucide-react";
 import { ComboBox } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { FIELD_CHECKS, gstinPanMismatch, panFromGstin, tidy } from "@/lib/validators";
 import type { MarketedByItem } from "@/pages/marketed-by";
 
 /*
@@ -13,6 +14,9 @@ import type { MarketedByItem } from "@/pages/marketed-by";
  * Same fields, same API calls (POST /api/marketed-by, PUT /api/marketed-by/:id), same required name, same payload.
  * The edit page finds the entry in the same GET /api/marketed-by list the list page uses (no new API call).
  */
+
+/* Longest value each identifier can have (typing stops there). */
+const MAXLEN: Partial<Record<string, number>> = { gstin: 15, pan: 10, cin: 21, fssaiLicenseNo: 14 };
 
 const EMPTY = {
   companyId: undefined as number | undefined,
@@ -103,16 +107,42 @@ export default function NewMarketedBy() {
   });
 
   const [nameErr, setNameErr] = useState(false);
+  /* Format checks (owner, 16/12/2026), same rules as every form (lib/validators.ts). In Edit a field is checked only
+     when it was changed, so an entry saved earlier with an old-format value can still be saved. */
+  const [errs, setErrs] = useState<Partial<Record<keyof FormData, string>>>({});
+  const CHECKED = ["gstin", "pan", "cin", "fssaiLicenseNo", "drugLicenseNo", "email", "phone"] as const;
+  const checkAll = (d: FormData) => {
+    const out: Partial<Record<keyof FormData, string>> = {};
+    const same = (k: keyof FormData) => !!editingItem && String(d[k] ?? "").trim().toUpperCase() === String((editingItem as any)[k] ?? "").trim().toUpperCase();
+    for (const k of CHECKED) {
+      if (same(k)) continue;
+      const m = FIELD_CHECKS[k](d[k]);
+      if (m) out[k] = m;
+    }
+    if (!out.pan && !(same("gstin") && same("pan"))) {
+      const mm = gstinPanMismatch(d.gstin, d.pan);
+      if (mm) out.pan = mm;
+    }
+    return out;
+  };
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const found = checkAll(formData);
+    setErrs(found);
     if (!formData.name.trim()) {
       // Final QC: the error also shows under the field (was a browser bubble "Please fill out this field").
       setNameErr(true);
       toast.error("Marketed by name is required");
       return;
     }
+    if (Object.keys(found).length) {
+      toast.error("Some fields are not valid. Fix the fields marked in red, then save.");
+      return;
+    }
     const finalPayload = {
       ...formData,
+      // Same fields; values saved cleaned (trimmed, identifiers in capitals).
+      ...Object.fromEntries((["gstin", "pan", "cin", "fssaiLicenseNo", "drugLicenseNo", "email", "phone"] as const).map((k) => [k, tidy(k, formData[k])])),
       companyId: isMaster ? formData.companyId : (user?.companyId || formData.companyId),
     };
     if (isEdit && editingItem) {
@@ -140,7 +170,7 @@ export default function NewMarketedBy() {
     id: string, label: string, key: keyof FormData, placeholder: string,
     o: { req?: boolean; full?: boolean; mono?: boolean; upper?: boolean; type?: string; hint?: string; area?: boolean } = {}
   ) => (
-    <div className={cn("ff", o.full && "full", key === "name" && nameErr && "er")}>
+    <div className={cn("ff", o.full && "full", ((key === "name" && nameErr) || errs[key]) && "er")}>
       <label className="fl" htmlFor={id}>{label}{o.req && <> <i className="rq">*</i></>}</label>
       <div className={cn("in", o.area && "ta")}>
         {o.area ? (
@@ -149,11 +179,25 @@ export default function NewMarketedBy() {
           <input
             id={id} type={o.type || "text"} placeholder={placeholder} required={o.req} className={o.mono ? "mono" : undefined}
             value={String(formData[key] ?? "")}
-            onChange={(e) => { if (key === "name") setNameErr(false); setFormData({ ...formData, [key]: o.upper ? e.target.value.toUpperCase() : e.target.value }); }}
+            maxLength={MAXLEN[key]}
+            onChange={(e) => {
+              if (key === "name") setNameErr(false);
+              const v = o.upper ? e.target.value.toUpperCase() : e.target.value;
+              const next = { ...formData, [key]: v };
+              // Auto-fill: a valid GSTIN fills an empty PAN (characters 3 to 12 of the GSTIN).
+              if (key === "gstin" && panFromGstin(v) && !formData.pan.trim()) {
+                next.pan = panFromGstin(v);
+                toast.success(`PAN ${next.pan} filled from the GSTIN`);
+              }
+              setFormData(next);
+              if (errs[key] || (key === "gstin" && errs.pan)) setErrs((p) => ({ ...p, [key]: undefined, ...(key === "gstin" ? { pan: undefined } : {}) }));
+            }}
+            onBlur={() => { if (key !== "name" && key !== "address" && String(formData[key] ?? "").trim()) setErrs((p) => ({ ...p, [key]: checkAll(formData)[key] })); }}
           />
         )}
       </div>
       {key === "name" && nameErr && <p className="erm">Marketed by name is required</p>}
+      {errs[key] && <p className="erm">{errs[key]}</p>}
       {o.hint && <p className="hlp">{o.hint}</p>}
     </div>
   );
@@ -257,8 +301,8 @@ export default function NewMarketedBy() {
               {field("mb-address", "Registered office address", "address", "Full address with city, state and PIN", { full: true, area: true })}
             </>)}
             {section(2, "Tax IDs", "Optional", <>
-              {field("mb-gstin", "GSTIN", "gstin", "27AAAAA0000A1Z5", { mono: true, upper: true })}
-              {field("mb-pan", "PAN", "pan", "ABCDE1234F", { mono: true, upper: true })}
+              {field("mb-gstin", "GSTIN", "gstin", "27AAACA1234F1ZA", { mono: true, upper: true })}
+              {field("mb-pan", "PAN", "pan", "AAACA1234F", { mono: true, upper: true })}
               {field("mb-cin", "CIN", "cin", "L01111MH2020PLC123456", { mono: true, upper: true, full: true })}
             </>)}
             {section(3, "Licences", "Optional · food or pharma", <>
@@ -267,7 +311,7 @@ export default function NewMarketedBy() {
             </>)}
             {section(4, "Contact", "Optional", <>
               {field("mb-email", "Email", "email", "contact@brand.com", { type: "email" })}
-              {field("mb-phone", "Phone", "phone", "+91 98765 43210")}
+              {field("mb-phone", "Phone", "phone", "+91 98765 43210", { type: "tel" })}
             </>)}
           </div>
 
