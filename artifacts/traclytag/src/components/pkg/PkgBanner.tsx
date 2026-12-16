@@ -20,7 +20,7 @@ const n = (x?: number) => (x ?? 0).toLocaleString("en-IN");
 
 export function PkgBanner() {
   const { data: user } = useGetCurrentUser();
-  const isCompanyUser = !!user && !!user.companyId && user.role !== "master" && user.role !== "super_master";
+  const isCompanyUser = !!user && !!user.companyId && user.role !== "super_master";
   const { data } = useQuery<MyPackage>({
     queryKey: ["pkg", "/pkg/my/package", "banner"],
     queryFn: () => customFetch<MyPackage>("/api/pkg/my/package", { method: "GET" }),

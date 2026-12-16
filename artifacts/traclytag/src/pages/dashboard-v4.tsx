@@ -87,7 +87,7 @@ const SAMPLE_BATCHES: BatchStat[] = [
   { productName: "Aloe Face Wash", batchNumber: "B-2605", printed: 27000, machineVerified: 26100, machineRejected: 900 },
 ];
 
-const ROLE_NAME: Record<string, string> = { super_master: "Super Master", master: "Master", admin: "Admin", client_admin: "Manager", operator: "Operator" };
+const ROLE_NAME: Record<string, string> = { super_master: "Super Master", /* master: "Master", (role removed 16/12/2026) */ admin: "Admin", client_admin: "Manager", operator: "Operator" };
 
 /* ---------- helpers ---------- */
 function scanIso(s?: string): string {
@@ -462,7 +462,7 @@ export default function DashboardV4() {
   const [, setLocation] = useLocation();
   const { data: user } = useGetCurrentUser();
   const role = String(user?.role || "");
-  const isMaster = role === "master" || role === "super_master";
+  const isMaster = role === "super_master";
   const isSuper = role === "super_master";
   const isAdminRole = role === "admin";
   const modules = useMemo(() => {

@@ -38,7 +38,7 @@ export default function MarketedByPage() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const { data: user } = useGetCurrentUser();
-  const isMaster = user?.role === "master" || user?.role === "super_master";
+  const isMaster = user?.role === "super_master";
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
 
   const [search, setSearch] = useState("");

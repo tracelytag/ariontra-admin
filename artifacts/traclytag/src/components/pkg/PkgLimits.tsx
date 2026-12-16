@@ -17,7 +17,7 @@ type MyPackage = { legacy: boolean; limits?: Record<LimitKey, LimitUse>; blocked
 
 export function usePkgLimits() {
   const { data: user } = useGetCurrentUser();
-  const isCompanyUser = !!user?.companyId && user.role !== "master" && user.role !== "super_master";
+  const isCompanyUser = !!user?.companyId && user.role !== "super_master";
   const { data } = useQuery<MyPackage>({
     queryKey: ["pkg", "/pkg/my/package", "limits"],
     queryFn: () => customFetch<MyPackage>("/api/pkg/my/package", { method: "GET" }),

@@ -39,7 +39,7 @@ export default function Support() {
   const getAuthToken = () => {
     if (!currentUser) return "";
     if (currentUser.role === "super_master") return "supermaster";
-    if (currentUser.role === "master") return "master";
+    // if (currentUser.role === "master") return "master"; // "master" role removed (owner, 16/12/2026)
     if (currentUser.role === "client_admin") return "demo_admin";
     return "demo_op";
   };
@@ -205,7 +205,7 @@ export default function Support() {
     }
   };
 
-  const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  const isMaster = currentUser?.role === "super_master";
 
   // Widget Code Generation
   const appOrigin = window.location.origin;

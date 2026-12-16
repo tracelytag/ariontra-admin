@@ -10,7 +10,7 @@ router.use("/locations", requireAuth, requireModule("locations"));
 
 router.get("/locations", async (req, res): Promise<void> => {
   const rows =
-    (req.user!.role === "master" || req.user!.role === "super_master")
+    req.user!.role === "super_master"
       ? await db
           .select()
           .from(locationsTable)
@@ -33,7 +33,7 @@ router.post("/locations", async (req, res): Promise<void> => {
   }
 
   let companyId: number | null = null;
-  if (req.user!.role === "master" || req.user!.role === "super_master") {
+  if (req.user!.role === "super_master") {
     const rawCid = (parsed.data as any).companyId ?? req.body.companyId;
     companyId = rawCid ? Number(rawCid) : null;
     if (!companyId) {
@@ -116,7 +116,7 @@ router.put("/locations/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     if (!req.user!.companyId || targetLocation.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot edit locations outside your assigned company" });
       return;
@@ -148,7 +148,7 @@ router.put("/locations/:id", async (req, res): Promise<void> => {
     gln: parsed.data.gln ?? null,
   };
 
-  if (req.user!.role === "master" || req.user!.role === "super_master") {
+  if (req.user!.role === "super_master") {
     const rawCid = (parsed.data as any).companyId ?? req.body.companyId;
     if (rawCid !== undefined) {
       updateFields.companyId = rawCid ? Number(rawCid) : null;
@@ -182,7 +182,7 @@ router.delete("/locations/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     if (!req.user!.companyId || targetLocation.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot delete locations outside your assigned company" });
       return;

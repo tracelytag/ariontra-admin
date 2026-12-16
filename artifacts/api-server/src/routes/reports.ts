@@ -17,7 +17,7 @@ const router: IRouter = Router();
 router.use("/reports", requireAuth);
 
 function companyScope(user: NonNullable<typeof globalThis> extends never ? never : { role: string; companyId: number | null }) {
-  return (user.role === "master" || user.role === "super_master")
+  return user.role === "super_master"
     ? undefined
     : eq(productsTable.companyId, user.companyId!);
 }
@@ -46,7 +46,7 @@ router.get("/reports/dashboard", requireModule("dashboard"), async (req, res): P
     .select({ count: count() })
     .from(productsTable)
     .where(
-      (req.user!.role === "master" || req.user!.role === "super_master")
+      req.user!.role === "super_master"
         ? undefined
         : eq(productsTable.companyId, req.user!.companyId!),
     );
@@ -71,7 +71,7 @@ router.get("/reports/dashboard", requireModule("dashboard"), async (req, res): P
     .select({ count: count() })
     .from(locationsTable)
     .where(
-      (req.user!.role === "master" || req.user!.role === "super_master")
+      req.user!.role === "super_master"
         ? undefined
         : eq(locationsTable.companyId, req.user!.companyId!),
     );
@@ -80,7 +80,7 @@ router.get("/reports/dashboard", requireModule("dashboard"), async (req, res): P
     .select({ count: count() })
     .from(usersTable)
     .where(
-      (req.user!.role === "master" || req.user!.role === "super_master")
+      req.user!.role === "super_master"
         ? undefined
         : eq(usersTable.companyId, req.user!.companyId!),
     );
@@ -89,7 +89,7 @@ router.get("/reports/dashboard", requireModule("dashboard"), async (req, res): P
     .select({ count: count() })
     .from(companiesTable)
     .where(
-      (req.user!.role === "master" || req.user!.role === "super_master")
+      req.user!.role === "super_master"
         ? undefined
         : req.user!.companyId
           ? eq(companiesTable.id, req.user!.companyId)

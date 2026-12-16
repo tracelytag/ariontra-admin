@@ -182,14 +182,14 @@ export default function NewCompany() {
     }
   }, [company, isEdit]);
 
-  if (user?.role !== "master" && user?.role !== "super_master" && user?.role !== "admin") {
+  if (user?.role !== "super_master" && user?.role !== "admin") {
     // Final QC: same "Access denied" state as the Companies list. Was: plain red text at the top of an empty page.
     return (
       <div className="ari-pg v4 sheet-sc">
         <div className="empty pf-load">
           <div className="ei g"><Info /></div>
           <p>Access denied</p>
-          <span>Master or Admin role required.</span>
+          <span>Super Master or Admin role required.</span>
         </div>
       </div>
     );

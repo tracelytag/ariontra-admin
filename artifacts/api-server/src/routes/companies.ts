@@ -113,7 +113,7 @@ router.get("/companies", async (req, res): Promise<void> => {
     .orderBy(desc(companiesTable.createdAt));
 
   const filtered =
-    (req.user!.role === "master" || req.user!.role === "super_master")
+    req.user!.role === "super_master"
       ? rows
       : rows.filter((c) => c.id === req.user!.companyId);
 
@@ -122,7 +122,7 @@ router.get("/companies", async (req, res): Promise<void> => {
 
 router.post(
   "/companies",
-  requireRole("master", "super_master"), // owner 2026-11-28: admins only edit their own company (an admin could create a company it could never see),
+  requireRole("super_master"), // owner 2026-11-28: admins only edit their own company (an admin could create a company it could never see),
   async (req, res): Promise<void> => {
     const parsed = CreateCompanyBody.safeParse(req.body);
     if (!parsed.success) {
@@ -192,7 +192,7 @@ router.post(
 
 router.put(
   "/companies/:id",
-  requireRole("master", "super_master", "admin"),
+  requireRole("super_master", "admin"),
   async (req, res): Promise<void> => {
     const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const id = parseInt(raw ?? "", 10);
@@ -200,7 +200,7 @@ router.put(
       res.status(400).json({ error: "Invalid id" });
       return;
     }
-    if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+    if (req.user!.role !== "super_master") {
       if (id !== req.user!.companyId) {
         res.status(403).json({ error: "Forbidden: Cannot edit companies outside your assigned company" });
         return;
@@ -247,7 +247,7 @@ router.delete(
       res.status(400).json({ error: "Invalid id" });
       return;
     }
-    if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+    if (req.user!.role !== "super_master") {
       if (id !== req.user!.companyId) {
         res.status(403).json({ error: "Forbidden: Cannot delete companies outside your assigned company" });
         return;

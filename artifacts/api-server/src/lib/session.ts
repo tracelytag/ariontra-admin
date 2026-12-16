@@ -25,7 +25,7 @@ export interface AuthUser {
   id: number;
   username: string;
   email: string;
-  role: "super_master" | "master" | "admin" | "client_admin" | "operator";
+  role: "super_master" | "admin" | "client_admin" | "operator"; // "master" removed (owner, 16/12/2026)
   companyId: number | null;
   isActive: boolean;
   enabledModules: string;
@@ -72,7 +72,7 @@ export function requireModule(moduleName: string): RequestHandler {
       return;
     }
     // Master/Super Master roles have full access to all modules
-    if (req.user.role === "master" || req.user.role === "super_master") {
+    if (req.user.role === "super_master") {
       next();
       return;
     }

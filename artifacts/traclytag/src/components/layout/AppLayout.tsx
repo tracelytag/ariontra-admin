@@ -86,7 +86,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   // Pages already rebuilt in the v2 design render their own scroll area + page header inside the sheet.
   const isV2Page = location === "/dashboard" || location === "/products" || location.startsWith("/products/") || location.startsWith("/production/batches") || location.startsWith("/production/codes") || location === "/production/summary" || location.startsWith("/pkg") || location === "/mapping-code" || location === "/customer-scan" || location.startsWith("/reports") || location === "/profile" || location.startsWith("/settings") || location.startsWith("/marketed-by") || location.startsWith("/system") || location.startsWith("/users") || location.startsWith("/locations") || location.startsWith("/companies") || location === "/support";
 
-  const isMaster = user.role === "master" || user.role === "super_master";
+  const isMaster = user.role === "super_master";
   const isMasterOrAdmin = isMaster || user.role === "admin";
   const currentPlan = isMaster ? "enterprise" : (user as any).subscriptionPlan || "free";
 
@@ -161,7 +161,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       items: hrefs.map((h) => allNavItems.find((i) => i.href === h)).filter((i): i is NavItem => Boolean(i)),
     }))
     .filter((g) => g.items.length > 0);
-  const ROLE_NAME: Record<string, string> = { super_master: "Super Master", master: "Master", admin: "Admin", client_admin: "Manager", operator: "Operator" };
+  const ROLE_NAME: Record<string, string> = { super_master: "Super Master", /* master: "Master", (role removed 16/12/2026) */ admin: "Admin", client_admin: "Manager", operator: "Operator" };
 
   const renderNavItem = (item: NavItem) => {
     const isActive = location === item.href || location.startsWith(item.href + "/");

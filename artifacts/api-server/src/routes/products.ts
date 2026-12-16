@@ -10,12 +10,12 @@ const router: IRouter = Router();
 router.use("/products", requireAuth, requireModule("products"));
 
 function effectiveCompanyId(user: NonNullable<typeof globalThis> extends never ? never : { role: string; companyId: number | null }): number | null {
-  if (user.role === "master" || user.role === "super_master") return null;
+  if (user.role === "super_master") return null;
   return user.companyId;
 }
 
 router.get("/products", async (req, res): Promise<void> => {
-  const isMaster = req.user!.role === "master" || req.user!.role === "super_master";
+  const isMaster = req.user!.role === "super_master";
   const rows = isMaster
     ? await db
         .select({
@@ -56,11 +56,11 @@ router.post("/products", async (req, res): Promise<void> => {
     return;
   }
 
-  let companyId = (req.user!.role === "master" || req.user!.role === "super_master")
+  let companyId = req.user!.role === "super_master"
     ? (req.body.companyId || req.query.companyId || null)
     : req.user!.companyId;
 
-  if (!companyId && req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (!companyId && req.user!.role !== "super_master") {
     res.status(403).json({ error: "Forbidden: User has no assigned company context" });
     return;
   }
@@ -183,7 +183,7 @@ router.put("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     if (!req.user!.companyId || targetProduct.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot edit products outside your assigned company" });
       return;
@@ -264,7 +264,7 @@ router.delete("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     if (!req.user!.companyId || targetProduct.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot delete products outside your assigned company" });
       return;

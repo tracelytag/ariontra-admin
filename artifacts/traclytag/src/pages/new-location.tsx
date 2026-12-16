@@ -61,7 +61,7 @@ export default function NewLocation() {
   const pkgLim = usePkgLimits();
   const plantsFull = !isEdit && !!pkgLim.plants?.full;
   const { data: currentUser } = useGetCurrentUser();
-  const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  const isMaster = currentUser?.role === "super_master";
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
   const { data: myCompany } = useGetMyCompany();
   const { data: locations = [] } = useListLocations();

@@ -23,7 +23,7 @@ const marketedBySchema = z.object({
 
 // GET /api/marketed-by
 router.get("/marketed-by", async (req, res): Promise<void> => {
-  const isMaster = req.user!.role === "master" || req.user!.role === "super_master";
+  const isMaster = req.user!.role === "super_master";
   const userCompanyId = req.user!.companyId;
 
   let query = db
@@ -69,7 +69,7 @@ router.post("/marketed-by", async (req, res): Promise<void> => {
       return;
     }
 
-    const isMaster = req.user!.role === "master" || req.user!.role === "super_master";
+    const isMaster = req.user!.role === "super_master";
     let targetCompanyId = isMaster
       ? (parsed.data.companyId ?? null)
       : (req.user!.companyId || parsed.data.companyId || null);
@@ -134,7 +134,7 @@ router.put("/marketed-by/:id", async (req, res): Promise<void> => {
       return;
     }
 
-    const isMaster = req.user!.role === "master" || req.user!.role === "super_master";
+    const isMaster = req.user!.role === "super_master";
     if (!isMaster && existing.companyId && req.user!.companyId && existing.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot edit record for another company" });
       return;
@@ -183,7 +183,7 @@ router.delete("/marketed-by/:id", async (req, res): Promise<void> => {
       return;
     }
 
-    const isMaster = req.user!.role === "master" || req.user!.role === "super_master";
+    const isMaster = req.user!.role === "super_master";
     if (!isMaster && existing.companyId && req.user!.companyId && existing.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot delete record for another company" });
       return;

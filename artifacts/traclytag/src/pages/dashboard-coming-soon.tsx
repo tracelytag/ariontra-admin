@@ -19,7 +19,7 @@ const SOON = [
 export default function DashboardComingSoon() {
   const [, setLocation] = useLocation();
   const { data: user } = useGetCurrentUser();
-  const isMaster = user?.role === "master" || user?.role === "super_master";
+  const isMaster = user?.role === "super_master";
   const modules = (user?.enabledModules || "").split(",").map((s) => s.trim());
   const has = (m: string) => isMaster || modules.includes(m);
   const links = [

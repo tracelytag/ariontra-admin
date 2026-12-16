@@ -13,7 +13,7 @@ router.get("/batches", async (req, res): Promise<void> => {
   const productId =
     typeof rawProductId === "string" ? parseInt(rawProductId, 10) : null;
 
-  const isMaster = req.user!.role === "master" || req.user!.role === "super_master";
+  const isMaster = req.user!.role === "super_master";
   if (!isMaster && !req.user!.companyId) {
     res.json([]);
     return;
@@ -58,7 +58,7 @@ router.post("/batches", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     if (!req.user!.companyId || product.companyId !== req.user!.companyId) {
       res.status(403).json({ error: "Forbidden: Cannot create batch for product outside your assigned company" });
       return;

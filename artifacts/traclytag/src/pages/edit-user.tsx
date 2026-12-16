@@ -15,13 +15,13 @@ import { usePkgLimits } from "@/components/pkg/PkgLimits"; // client screens pag
  * users list the Users page loads (no new API call).
  */
 
-type Role = "super_master" | "master" | "admin" | "client_admin" | "operator";
+type Role = "super_master" | "admin" | "client_admin" | "operator"; // "master" role removed (owner, 16/12/2026)
 
 const ROLE_TXT: Record<string, string> = {
   operator: "Uses only the modules ticked for them (e.g. mapping on the line).",
   client_admin: "Company staff (production, QA). Uses only the modules the Admin ticks.",
   admin: "Owns the company in ARIONTRA: company details, users and all modules of its plan.",
-  master: "ARIONTRA team: all companies, no destructive actions.",
+  // master: "ARIONTRA team: all companies, no destructive actions.", // "master" role removed (owner, 16/12/2026)
   super_master: "ARIONTRA owner: whole platform, plans and System settings.",
 };
 
@@ -31,7 +31,7 @@ export default function EditUser() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { data: currentUser } = useGetCurrentUser();
-  const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  const isMaster = currentUser?.role === "super_master";
   const { data: users = [], isLoading, error: usersError } = useListUsers();
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
   const updateUser = useUpdateUser();
@@ -67,7 +67,7 @@ export default function EditUser() {
   // Same rule the Users list uses to show the pencil.
   const canEdit = !!editingUser && (
     isMaster ||
-    (currentUser?.role === "admin" && editingUser.companyId === currentUser.companyId && editingUser.role !== "master" && editingUser.role !== "super_master") ||
+    (currentUser?.role === "admin" && editingUser.companyId === currentUser.companyId && editingUser.role !== "super_master") ||
     (currentUser?.role === "client_admin" && editingUser.role === "operator" && editingUser.companyId === currentUser.companyId)
   );
 
@@ -83,7 +83,7 @@ export default function EditUser() {
       role: editRole,
       isActive: editIsActive,
       enabledModules: editModules.join(","),
-      companyId: (editRole === "super_master" || editRole === "master") ? null : editCompanyId,
+      companyId: editRole === "super_master" ? null : editCompanyId,
     };
     if (editPassword.trim()) {
       if (editPassword.length < 6) {
@@ -106,7 +106,7 @@ export default function EditUser() {
 
   const roleOptions = [
     ...(currentUser?.role === "super_master" ? [{ value: "super_master", label: "Super Master" }] : []),
-    ...(isMaster ? [{ value: "master", label: "Master" }] : []),
+    // ...(isMaster ? [{ value: "master", label: "Master" }] : []), // "master" role removed (owner, 16/12/2026)
     ...((isMaster || currentUser?.role === "admin") ? [{ value: "client_admin", label: "Manager" }, { value: "admin", label: "Admin" }] : []),
     { value: "operator", label: "Operator" },
   ];
@@ -125,7 +125,7 @@ export default function EditUser() {
           <div className="ei g"><Info /></div>
           {/* Final QC: a refused list (403) is "Access denied", not "not found". */}
           <p>{editingUser ? "You cannot edit this user" : (usersError as any)?.status === 403 ? "Access denied" : "This user was not found"}</p>
-          <span>{editingUser ? "Only people in your company with a lower role can be edited." : (usersError as any)?.status === 403 ? "Manager or Master role required." : "It may have been deleted."}</span>
+          <span>{editingUser ? "Only people in your company with a lower role can be edited." : (usersError as any)?.status === 403 ? "Admin or Super Master role required." : "It may have been deleted."}</span>
           <button type="button" className="btn2" onClick={goBack}><ArrowLeft /> Back to users</button>
         </div>
       </div>
@@ -210,7 +210,8 @@ export default function EditUser() {
                   </div>
                   <span className="swt"><em className={cn(editIsActive && "on")}>{editIsActive ? "On" : "Off"}</em><button id="eu-active" type="button" role="switch" aria-checked={editIsActive} className={cn("sw", editIsActive && "on")} disabled={isSelfEdit} onClick={() => setEditIsActive(!editIsActive)}><i /></button></span>
                 </div>
-                {editRole !== "master" && (
+                {/* was: editRole !== "master" (role removed 16/12/2026; Super Master ignores modules) */}
+                {editRole !== "super_master" && (
                   <div className="mods">
                     <label className="fl">Modules</label>
                     <div className="mtl">

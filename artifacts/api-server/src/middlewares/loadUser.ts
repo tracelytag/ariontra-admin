@@ -79,7 +79,7 @@ export const loadUser: RequestHandler = async (req, res, next) => {
         id: user.id,
         username: user.username,
         email: user.email,
-        role: user.role as "super_master" | "master" | "client_admin" | "operator",
+        role: user.role as "super_master" | "admin" | "client_admin" | "operator",
         companyId: user.companyId,
         isActive: user.isActive,
         enabledModules: user.enabledModules,

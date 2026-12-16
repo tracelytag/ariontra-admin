@@ -18,7 +18,7 @@ export const AVAILABLE_MODULES = [
 ];
 
 /** Roles where Master / Super Master ignore the ticks (they always see every module). */
-export const ROLES_IGNORING_MODULES = ["master", "super_master"];
+export const ROLES_IGNORING_MODULES = ["super_master"]; // "master" role removed (owner, 16/12/2026)
 
 /** Modules that have no effect for a role, because the sidebar and the API already block that role (Users and Companies are for Admin and above). */
 export const BLOCKED_MODULES: Record<string, string[]> = {

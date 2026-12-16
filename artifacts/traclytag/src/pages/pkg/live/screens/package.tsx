@@ -174,7 +174,7 @@ function Editor({ id, p, templates }: { id: number; p: Approved; templates: Temp
             <h5>Code generation<span className="dsc">{p.codesStopped ? "New codes are stopped for this company. Sign-in and data stay; the company sees a banner." : "Stop new codes for this company (for example, payment overdue). Sign-in and data stay; the company sees a banner."}</span></h5>
             {p.codesStopped && p.codesStoppedReason ? <p className="hlp" style={{ margin: "0 0 10px" }}>Reason: {p.codesStoppedReason}</p> : null}
             <button className={p.codesStopped ? "btn2 wide" : "btn3 wide"} disabled={dr.unsaved > 0} title={dr.unsaved ? "Save or discard the package changes first." : undefined} onClick={() => setConfirm(true)}><I n="lock" />{p.codesStopped ? "Start code generation again" : "Stop code generation"}</button>
-            <p className="hlp" style={{ marginTop: 8 }}>Works at once: the company's users lose Generate codes until you start it again (Master and Super Master are not affected).</p>
+            <p className="hlp" style={{ marginTop: 8 }}>Works at once: the company's users lose Generate codes until you start it again (Super Master is not affected).</p>
           </div>
         </aside>
       </div>

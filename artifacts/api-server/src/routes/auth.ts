@@ -185,7 +185,7 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
     // ignore
   }
 
-  if (enableOtpSystem && user.role !== "master" && user.role !== "super_master") {
+  if (enableOtpSystem && user.role !== "super_master") {
     // Generate random 6-digit OTP
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     try {

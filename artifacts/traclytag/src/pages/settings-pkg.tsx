@@ -46,7 +46,7 @@ function useMy<T>(path: string | null) {
 /** Which Settings tabs this user gets. Company users with a package only; Admin always sees Billing. */
 export function usePkgSettingsTabs() {
   const { data: user } = useGetCurrentUser();
-  const isCompanyUser = !!user?.companyId && user.role !== "master" && user.role !== "super_master";
+  const isCompanyUser = !!user?.companyId && user.role !== "super_master";
   const { data: p } = useMy<MyPackage>(isCompanyUser ? "/pkg/my/package" : null);
   const show = isCompanyUser && !!p && !p.legacy && p.state !== "pending" && p.state !== "rejected";
   return { show, billing: show && (user?.role === "admin" || !!p?.billingVisibleToUsers), isAdmin: user?.role === "admin" };

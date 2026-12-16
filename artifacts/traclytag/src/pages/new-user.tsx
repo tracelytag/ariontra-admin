@@ -29,7 +29,7 @@ const userSchema = z.object({
   email: z.string().email("Invalid email address"),
   phone: z.string().optional().or(z.literal("")),
   password: z.string().min(6, "Password must be at least 6 characters"),
-  role: z.enum(["super_master", "master", "admin", "client_admin", "operator"]),
+  role: z.enum(["super_master", "admin", "client_admin", "operator"]), // "master" role removed (owner, 16/12/2026)
   companyId: z.coerce.number().optional(),
 }).refine((data) => {
   if (["admin", "client_admin", "operator"].includes(data.role)) {
@@ -47,7 +47,7 @@ export default function NewUser() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
-  const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  const isMaster = currentUser?.role === "super_master";
 
   const { data: companies = [] } = useListCompanies({
     query: { enabled: isMaster },
@@ -114,7 +114,7 @@ export default function NewUser() {
         <div className="empty pf-load">
           <div className="ei g"><Info /></div>
           <p>Access denied</p>
-          <span>Manager or Master role required.</span>
+          <span>Admin or Super Master role required.</span>
         </div>
       </div>
     );
@@ -127,13 +127,13 @@ export default function NewUser() {
     operator: "Uses only the modules ticked for them (e.g. mapping on the line).",
     client_admin: "Company staff (production, QA). Uses only the modules the Admin ticks.",
     admin: "Owns the company in ARIONTRA: company details, users and all modules of its plan.",
-    master: "ARIONTRA team: all companies, no destructive actions.",
+    // master: "ARIONTRA team: all companies, no destructive actions.", // "master" role removed (owner, 16/12/2026)
     super_master: "ARIONTRA owner: whole platform, plans and System settings.",
   };
   const roleOptions = [
     { value: "operator", label: "Operator" },
     ...((isMaster || currentUser?.role === "admin") ? [{ value: "client_admin", label: "Manager" }, { value: "admin", label: "Admin" }] : []),
-    ...(isMaster ? [{ value: "master", label: "Master" }] : []),
+    // ...(isMaster ? [{ value: "master", label: "Master" }] : []), // "master" role removed (owner, 16/12/2026)
     ...(currentUser?.role === "super_master" ? [{ value: "super_master", label: "Super Master" }] : []),
   ];
 
@@ -301,7 +301,7 @@ export default function NewUser() {
             <aside className="rail" aria-label="About new users">
               <div className="card rc">
                 <div className="rc-h"><span>Access</span></div>
-                <p className="hlp">Each role starts with its usual pages ticked in <b>Access</b>. You can change the ticks here, or later with <b>Edit</b> on the Users list. Master and Super Master always see every page.</p>
+                <p className="hlp">Each role starts with its usual pages ticked in <b>Access</b>. You can change the ticks here, or later with <b>Edit</b> on the Users list. Super Master always sees every page.</p>
                 <p className="hlp">Use a valid email: a wrong address can block the person from signing in.</p>
               </div>
               {/* v4: the "Identity Controls" card was hidden. It said an OTP code is always sent at login, but that depends on the Settings switch. Was:

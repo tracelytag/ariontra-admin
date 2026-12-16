@@ -39,7 +39,7 @@ export async function seedDatabase(dbInstance: any, seedData?: any) {
         phone: u.phone || null,
         passwordHash,
         role: u.role,
-        companyId: (u.role === "super_master" || u.role === "master") ? null : insertedCo.id,
+        companyId: u.role === "super_master" ? null : insertedCo.id,
       });
     }
     const insertedUsers = await dbInstance.insert(usersTable).values(usersToInsert).returning();
@@ -180,7 +180,7 @@ export async function seedDatabase(dbInstance: any, seedData?: any) {
   const supermasterUsername = process.env.SUPERMASTER_USERNAME || "supermaster";
   const supermasterPassword = process.env.SUPERMASTER_PASSWORD || "kp_dk@2026";
   const superMasterHash = await bcrypt.hash(supermasterPassword, 10);
-  const masterHash = await bcrypt.hash("master123", 10);
+  // const masterHash = await bcrypt.hash("master123", 10); // "master" role removed (owner, 16/12/2026)
   const adminHash = await bcrypt.hash("admin123", 10);
   const managerHash = await bcrypt.hash("manager123", 10);
   const opHash = await bcrypt.hash("op123", 10);
@@ -194,14 +194,15 @@ export async function seedDatabase(dbInstance: any, seedData?: any) {
       role: "super_master",
       companyId: null,
     },
-    {
-      username: "master",
-      email: "master@tracelytag.com",
-      phone: "+91 9000000000",
-      passwordHash: masterHash,
-      role: "master",
-      companyId: null,
-    },
+    // "master" role removed (owner, 16/12/2026)
+    // {
+    //   username: "master",
+    //   email: "master@tracelytag.com",
+    //   phone: "+91 9000000000",
+    //   passwordHash: masterHash,
+    //   role: "master",
+    //   companyId: null,
+    // },
     {
       username: "demo_admin",
       email: "admin@demopharma.in",

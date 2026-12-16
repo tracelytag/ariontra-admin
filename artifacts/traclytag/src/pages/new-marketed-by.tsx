@@ -36,7 +36,7 @@ export default function NewMarketedBy() {
   const isEdit = editId !== null && !Number.isNaN(editId);
 
   const { data: user } = useGetCurrentUser();
-  const isMaster = user?.role === "master" || user?.role === "super_master";
+  const isMaster = user?.role === "super_master";
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
   const { data: products = [] } = useListProducts();
   const { data: list = [], isLoading } = useQuery<MarketedByItem[]>({

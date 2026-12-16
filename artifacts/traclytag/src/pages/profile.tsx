@@ -49,7 +49,7 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 // ---------- v2 presentation helpers (labels only; no data or permission change) ----------
 const ROLE_NAME: Record<string, string> = {
   super_master: "Super Master",
-  master: "Master",
+  // master: "Master", // "master" role removed (owner, 16/12/2026)
   admin: "Admin",
   client_admin: "Manager",
   operator: "Operator",
@@ -58,7 +58,7 @@ const ROLE_TXT: Record<string, string> = {
   operator: "Uses only the modules ticked for them (e.g. mapping on the line).",
   client_admin: "Company staff (production, QA). Uses only the modules the Admin ticks.",
   admin: "Owns the company in ARIONTRA: company details, users and all modules of its plan.",
-  master: "ARIONTRA team: all companies, no destructive actions.",
+  // master: "ARIONTRA team: all companies, no destructive actions.", // "master" role removed (owner, 16/12/2026)
   super_master: "ARIONTRA owner: whole platform, plans and System settings.",
 };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

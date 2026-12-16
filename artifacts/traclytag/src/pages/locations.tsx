@@ -43,7 +43,7 @@ type LocationForm = z.infer<typeof locationSchema>;
 export default function Locations() {
   const [, setLocation] = useLocation();
   const { data: currentUser } = useGetCurrentUser();
-  const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  const isMaster = currentUser?.role === "super_master";
   const { data: companies = [] } = useListCompanies({ query: { enabled: isMaster } } as any);
   const { data: locations = [], isLoading } = useListLocations();
   const createLocation = useCreateLocation();

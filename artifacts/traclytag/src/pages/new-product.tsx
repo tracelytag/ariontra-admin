@@ -89,7 +89,7 @@ export default function NewProduct() {
   const { confirmCount } = useConfirmAlerts();
   const { data: currentUser } = useGetCurrentUser();
   const isSuperMaster = currentUser?.role === "super_master";
-  const isMaster = currentUser?.role === "master" || currentUser?.role === "super_master";
+  const isMaster = currentUser?.role === "super_master";
   // v4 (owner, 2026-12-08): the Official GS1 / Standardized choice is for Super Master, Master, Admin and Manager (was: Super Master only). The API already accepts it from any role.
   const canPickGs1 = isSuperMaster || isMaster || currentUser?.role === "admin" || currentUser?.role === "client_admin";
   const { data: myCompany } = useGetMyCompany({ query: { enabled: !isMaster } } as any);

@@ -223,7 +223,7 @@ router.get("/users", async (req, res): Promise<void> => {
   // Non-master with an assigned company sees only their company's users.
   // Non-master without an assigned company sees only their own account.
   const filtered =
-    (req.user!.role === "master" || req.user!.role === "super_master")
+    req.user!.role === "super_master"
       ? rows
       : req.user!.companyId
         ? rows.filter((r) => r.companyId === req.user!.companyId)
@@ -244,9 +244,9 @@ router.post("/users", async (req, res): Promise<void> => {
   }
 
   let companyId = parsed.data.companyId ?? null;
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     // Non-masters cannot create master/super_master
-    if (parsed.data.role === "master" || parsed.data.role === "super_master") {
+    if (parsed.data.role === "super_master") {
       res.status(403).json({ error: "Forbidden: Cannot create master or super master users" });
       return;
     }
@@ -373,7 +373,7 @@ router.put("/users/:id", async (req, res): Promise<void> => {
     }
 
     // Security constraints
-    if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+    if (req.user!.role !== "super_master") {
       // Non-masters cannot move a user to another company
       if (parsed.data.companyId !== undefined && parsed.data.companyId !== req.user!.companyId) {
         res.status(403).json({ error: "Forbidden: Cannot move users to another company" });
@@ -386,15 +386,16 @@ router.put("/users/:id", async (req, res): Promise<void> => {
         res.status(403).json({ error: "Forbidden: Cannot edit users outside your company" });
         return;
       }
-      if (targetUser.role === "master" || parsed.data.role === "master") {
-        res.status(403).json({ error: "Forbidden: Cannot edit master users or change roles to master" });
-        return;
-      }
+      // "master" role removed (owner, 16/12/2026)
+      // if (targetUser.role === "master" || parsed.data.role === "master") {
+      //   res.status(403).json({ error: "Forbidden: Cannot edit master users or change roles to master" });
+      //   return;
+      // }
     }
 
     const effectiveRole = parsed.data.role ?? targetUser.role;
     const effectiveCompanyId = parsed.data.companyId !== undefined ? (parsed.data.companyId ?? null) : targetUser.companyId;
-    if (effectiveRole !== "master" && effectiveRole !== "super_master") {
+    if (effectiveRole !== "super_master") {
       if (!effectiveCompanyId) {
         res.status(400).json({ error: "Company is required for Admin, Manager, and Operator roles" });
         return;
@@ -485,7 +486,7 @@ router.delete("/users/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  if (req.user!.role !== "master" && req.user!.role !== "super_master") {
+  if (req.user!.role !== "super_master") {
     const allowed = req.user!.companyId
       ? targetUser.companyId === req.user!.companyId
       : targetUser.id === req.user!.id;
@@ -493,10 +494,11 @@ router.delete("/users/:id", async (req, res): Promise<void> => {
       res.status(403).json({ error: "Forbidden: Cannot delete users outside your company" });
       return;
     }
-    if (targetUser.role === "master") {
-      res.status(403).json({ error: "Forbidden: Cannot delete master users" });
-      return;
-    }
+    // "master" role removed (owner, 16/12/2026)
+    // if (targetUser.role === "master") {
+    //   res.status(403).json({ error: "Forbidden: Cannot delete master users" });
+    //   return;
+    // }
   }
 
   await db.delete(usersTable).where(eq(usersTable.id, id));
