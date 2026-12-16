@@ -16,6 +16,7 @@ import { ChevronRight, ArrowLeft, Check, Info } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { emailError, phoneError } from "@/lib/validators";
 import { AVAILABLE_MODULES, ROLES_IGNORING_MODULES, ROLE_PRESETS, isBlockedModule } from "@/lib/user-modules";
 import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // client screens page 4
 
@@ -26,8 +27,9 @@ import { usePkgLimits, PkgLimitStrip } from "@/components/pkg/PkgLimits"; // cli
 
 const userSchema = z.object({
   username: z.string().min(1, "Username is required"),
-  email: z.string().email("Invalid email address"),
-  phone: z.string().optional().or(z.literal("")),
+  // Format checks (owner, 16/12/2026) from lib/validators.ts. Was: z.string().email("Invalid email address") / phone with no check.
+  email: z.string().trim().min(1, "Email is required").superRefine((v, ctx) => { const m = emailError(v); if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, message: m }); }),
+  phone: z.string().trim().optional().or(z.literal("")).superRefine((v, ctx) => { const m = phoneError(v); if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, message: m }); }),
   password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.enum(["super_master", "admin", "client_admin", "operator"]), // "master" role removed (owner, 16/12/2026)
   companyId: z.coerce.number().optional(),

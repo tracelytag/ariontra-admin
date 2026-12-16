@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ChevronRight, ArrowLeft, Check, Info } from "lucide-react";
 import { ComboBox, SelectMenu } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
+import { emailError, phoneError } from "@/lib/validators";
 import { AVAILABLE_MODULES, isBlockedModule } from "@/lib/user-modules";
 import { usePkgLimits } from "@/components/pkg/PkgLimits"; // client screens page 4
 
@@ -71,15 +72,31 @@ export default function EditUser() {
     (currentUser?.role === "client_admin" && editingUser.role === "operator" && editingUser.companyId === currentUser.companyId)
   );
 
+  /* Format checks (owner, 16/12/2026), same rules as Add user (lib/validators.ts). Checked only when changed, so a user
+     saved earlier with an old-format phone can still be edited. */
+  const [fErr, setFErr] = useState<{ email?: string; phone?: string }>({});
+  const checkFields = () => {
+    const e: { email?: string; phone?: string } = {};
+    if (editEmail.trim() !== String(editingUser?.email || "").trim()) e.email = editEmail.trim() ? emailError(editEmail) || undefined : "Email is required";
+    if (editPhone.trim() !== String(editingUser?.phone || "").trim()) e.phone = phoneError(editPhone) || undefined;
+    return e;
+  };
+
   const handleSaveEdit = () => {
     if (!editingUser) return;
+    const fe = checkFields();
+    setFErr(fe);
+    if (fe.email || fe.phone) {
+      toast.error("Some fields are not valid. Fix the fields marked in red, then save.");
+      return;
+    }
     if ((editRole === "admin" || editRole === "client_admin" || editRole === "operator") && !editCompanyId) {
       toast.error("Company scope is required for Admin, Manager, and Operator roles");
       return;
     }
     const data: any = {
-      email: editEmail,
-      phone: editPhone || null,
+      email: editEmail.trim(),
+      phone: editPhone.trim() || null,
       role: editRole,
       isActive: editIsActive,
       enabledModules: editModules.join(","),
@@ -167,8 +184,8 @@ export default function EditUser() {
               <div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Account</h3><p>How this person is reached and signs in</p></div></div>
               <div className="fs-b">
                 <div className="grid2">
-                  <div className="ff"><label className="fl" htmlFor="eu-email">Email</label><div className="in"><input id="eu-email" type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} /></div></div>
-                  <div className="ff"><label className="fl" htmlFor="eu-phone">Phone <span className="opt">Optional</span></label><div className="in"><input id="eu-phone" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} /></div></div>
+                  <div className={cn("ff", fErr.email && "er")}><label className="fl" htmlFor="eu-email">Email</label><div className="in"><input id="eu-email" type="email" value={editEmail} onChange={(e) => { setEditEmail(e.target.value); setFErr((p) => ({ ...p, email: undefined })); }} onBlur={() => setFErr((p) => ({ ...p, email: checkFields().email }))} /></div>{fErr.email && <p className="erm">{fErr.email}</p>}</div>
+                  <div className={cn("ff", fErr.phone && "er")}><label className="fl" htmlFor="eu-phone">Phone <span className="opt">Optional</span></label><div className="in"><input id="eu-phone" type="tel" placeholder="+91 98765 43210" value={editPhone} onChange={(e) => { setEditPhone(e.target.value); setFErr((p) => ({ ...p, phone: undefined })); }} onBlur={() => setFErr((p) => ({ ...p, phone: checkFields().phone }))} /></div>{fErr.phone && <p className="erm">{fErr.phone}</p>}</div>
                   <div className="ff full">
                     <label className="fl" htmlFor="eu-pass">New password <span className="opt">Optional</span></label>
                     <div className="in"><input id="eu-pass" type="password" autoComplete="new-password" value={editPassword} onChange={(e) => setEditPassword(e.target.value)} placeholder="Leave blank to keep the same" /></div>
