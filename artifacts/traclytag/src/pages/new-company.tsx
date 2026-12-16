@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useParams } from "wouter";
 import { useLeaveConfirm } from "@/components/ari/LeaveConfirm";
 import { useGetCurrentUser, useCreateCompany, useUpdateCompany, useListCompanies, getListCompaniesQueryKey } from "@workspace/api-client-react";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { ChevronRight, ArrowLeft, Check, Info, Copy } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
+import { FIELD_CHECKS, gstinPanMismatch, panFromGstin, tidy } from "@/lib/validators";
 
 /*
  * UI redesign v4 (see UI-REDESIGN.md). Same fields, same zod rules, same API calls (create / update), same per-section save with
@@ -19,18 +20,22 @@ import { cn } from "@/lib/utils";
  * worked out from the form values.
  */
 
+/*
+ * Validation (owner, 16/12/2026): the format rules now come from lib/validators.ts (same rules in every form). Changes:
+ * GSTIN also checks the state code, the PAN part and the check character; PAN checks the holder-type letter; CIN, MSME
+ * (Udyam) and Drug licence are now checked; IEC accepts the PAN form (IECs since 2019); GSTIN and PAN must match.
+ * In Edit, a field is checked only when it was changed, so a company saved earlier with an old-format value can still
+ * be saved. The old rules are kept below, commented out.
+ */
 const companySchema = z.object({
-  name: z.string().min(1, "Company name is required"), // Final QC: sentence case
-  email: z.string().email("Invalid email address"),
-  address: z.string().min(1, "Physical address is required"),
+  name: z.string().trim().min(1, "Company name is required"), // Final QC: sentence case
+  email: z.string().trim().min(1, "Email address is required"),
+  address: z.string().trim().min(1, "Physical address is required"),
   gstin: z
     .string()
     .min(1, "GSTIN is required")
-    .transform((val) => val?.trim().toUpperCase())
-    .refine(
-      (val) => /^[0-9]{2}[A-Z0-9]{10}[A-Z0-9]Z[A-Z0-9]?$/.test(val),
-      "Invalid GSTIN format. Expected: 2-digit state code, 10-char PAN, 1-char registration code, 'Z', and optional check code (e.g., 27AAAAA0000A1Z5)."
-    ),
+    .transform((val) => val?.trim().toUpperCase()),
+  // Was: .refine((val) => /^[0-9]{2}[A-Z0-9]{10}[A-Z0-9]Z[A-Z0-9]?$/.test(val), "Invalid GSTIN format. ...")
   companyUrl: z
     .string()
     .optional()
@@ -40,53 +45,33 @@ const companySchema = z.object({
       (val) => !val || (val.startsWith("verify.") && val.split(".").filter(Boolean).length >= 3),
       "Custom domain must use 'verify' as the subdomain (e.g., verify.company.com)"
     ),
-  pan: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .transform((val) => val?.trim().toUpperCase())
-    .refine(
-      (val) => !val || /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(val),
-      "Invalid Indian PAN format. Expected: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)."
-    ),
-  cin: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .transform((val) => val?.trim().toUpperCase()),
-  msmeRegistrationNo: z
-    .string()
-    .optional()
-    .or(z.literal("")),
-  fssaiLicenseNo: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .refine(
-      (val) => !val || /^\d{14}$/.test(val),
-      "Invalid FSSAI License Number format. Expected standard 14 digits."
-    ),
-  drugLicenseNo: z
-    .string()
-    .optional()
-    .or(z.literal("")),
-  iecCode: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .refine(
-      (val) => !val || /^\d{10}$/.test(val),
-      "Invalid IEC Code format. Expected standard 10 digits."
-    ),
-  companyPrefix: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .refine(
-      (val) => !val || /^\d{7,11}$/.test(val),
-      "Invalid GS1 Company Prefix format. Expected 7 to 11 digits."
-    ),
+  pan: z.string().optional().or(z.literal("")).transform((val) => val?.trim().toUpperCase()),
+  // Was: .refine((val) => !val || /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(val), "Invalid Indian PAN format. ...")
+  cin: z.string().optional().or(z.literal("")).transform((val) => val?.trim().toUpperCase()),
+  msmeRegistrationNo: z.string().optional().or(z.literal("")).transform((val) => tidy("msmeRegistrationNo", val)),
+  fssaiLicenseNo: z.string().optional().or(z.literal("")).transform((val) => tidy("fssaiLicenseNo", val)),
+  // Was: .refine((val) => !val || /^\d{14}$/.test(val), "Invalid FSSAI License Number format. Expected standard 14 digits.")
+  drugLicenseNo: z.string().optional().or(z.literal("")).transform((val) => val?.trim().toUpperCase()),
+  iecCode: z.string().optional().or(z.literal("")).transform((val) => val?.trim().toUpperCase()),
+  // Was: .refine((val) => !val || /^\d{10}$/.test(val), "Invalid IEC Code format. Expected standard 10 digits.")
+  companyPrefix: z.string().optional().or(z.literal("")).transform((val) => val?.trim()),
+  // Was: .refine((val) => !val || /^\d{7,11}$/.test(val), "Invalid GS1 Company Prefix format. Expected 7 to 11 digits.")
 });
+type CompanyForm = z.input<typeof companySchema>;
+const UPPER_FIELDS = new Set(["gstin", "pan", "cin", "msmeRegistrationNo", "drugLicenseNo", "iecCode"]);
+/* Longest value each identifier can have (typing stops there). */
+const MAXLEN: Record<string, number> = { gstin: 15, pan: 10, cin: 21, msmeRegistrationNo: 19, fssaiLicenseNo: 14, iecCode: 10, companyPrefix: 11 };
+const CHECKED = ["email", "gstin", "pan", "cin", "msmeRegistrationNo", "fssaiLicenseNo", "drugLicenseNo", "iecCode", "companyPrefix"] as const;
+
+/* Which numbered section each field belongs to (the keys handleSaveSection and dirtySections use). */
+const SECTION_OF: Record<string, string> = {
+  name: "Basic Company Details", address: "Basic Company Details",
+  email: "Contact Information",
+  gstin: "Indian Corporate Identifiers", pan: "Indian Corporate Identifiers", cin: "Indian Corporate Identifiers",
+  msmeRegistrationNo: "Indian Corporate Identifiers", fssaiLicenseNo: "Indian Corporate Identifiers",
+  drugLicenseNo: "Indian Corporate Identifiers", iecCode: "Indian Corporate Identifiers",
+  companyPrefix: "GS1 Company Registry", companyUrl: "Custom Domain Setup",
+};
 
 import { useConfirmAlerts, requestMultipleConfirmations } from "@/hooks/useConfirmAlerts";
 
@@ -142,8 +127,24 @@ export default function NewCompany() {
     setLocation(targetPath);
   };
 
+  // Saved values (Edit): a field equal to its saved value is not checked again (see the note above the schema).
+  const savedRef = useRef<Record<string, string>>({});
+  const schema = useMemo(() => companySchema.superRefine((v, ctx) => {
+    const same = (k: string) => String((v as any)[k] ?? "").trim().toUpperCase() === String(savedRef.current[k] ?? "").trim().toUpperCase();
+    for (const k of CHECKED) {
+      if (same(k)) continue;
+      const msg = FIELD_CHECKS[k]((v as any)[k]);
+      if (msg) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: msg });
+    }
+    if (!(same("gstin") && same("pan"))) {
+      const mm = gstinPanMismatch(v.gstin, v.pan);
+      if (mm) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["pan"], message: mm });
+    }
+  }), []);
+
   const form = useForm<z.infer<typeof companySchema>>({
-    resolver: zodResolver(companySchema),
+    resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: {
       name: "",
       email: "",
@@ -164,6 +165,7 @@ export default function NewCompany() {
 
   useEffect(() => {
     if (isEdit && company) {
+      savedRef.current = Object.fromEntries(CHECKED.map((k) => [k, String((company as any)[k] ?? "")]));
       form.reset({
         name: company.name || "",
         email: company.email || "",
@@ -197,17 +199,27 @@ export default function NewCompany() {
 
   const handleSaveSection = async (sectionName: string) => {
     if (!isEdit || !id) return;
+    // Bug fix (16/12/2026): "Save section" saved the values without checking them. Now the same checks as the
+    // full form run first, and the cleaned values (capitals, trimmed) are sent.
+    const parsed = await schema.safeParseAsync(form.getValues());
+    if (!parsed.success) {
+      await form.trigger();
+      toast.error("Some fields are not valid. Fix the fields marked in red, then save.");
+      return;
+    }
     const confirmed = await requestMultipleConfirmations(confirmCount, sectionName);
     if (!confirmed) return;
 
-    const values = form.getValues();
+    const values = parsed.data;
 
     updateCompany.mutate(
       { id, data: values },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListCompaniesQueryKey() });
-          markSectionClean(sectionName);
+          // The PUT sends every field, so every section is saved now.
+          savedRef.current = Object.fromEntries(CHECKED.map((k) => [k, String((values as any)[k] ?? "")]));
+          setDirtySections({});
           toast.success(`${sectionName} saved successfully`);
         },
         onError: (error: any) => {
@@ -248,6 +260,21 @@ export default function NewCompany() {
   const errs = form.formState.errors as Record<string, any>;
   const watched = form.watch();
 
+  /* Each typed change marks its section "Unsaved changes" (bug fix 16/12/2026: markSectionDirty was never called, so the
+     chip and the leave warning never showed). Auto-fill: a valid GSTIN fills an empty PAN (characters 3 to 12 of the GSTIN). */
+  const change = (name: string, value: string, set: (v: string) => void) => {
+    const v = UPPER_FIELDS.has(name) ? value.toUpperCase() : value;
+    set(v);
+    if (isEdit) markSectionDirty(SECTION_OF[name]);
+    if (name === "gstin") {
+      const p = panFromGstin(v);
+      if (p && !String(form.getValues("pan") || "").trim()) {
+        form.setValue("pan", p, { shouldDirty: true, shouldValidate: true });
+        toast.success(`PAN ${p} filled from the GSTIN`);
+      }
+    }
+  };
+
   const tf = (
     name: keyof z.infer<typeof companySchema>,
     label: string,
@@ -267,8 +294,8 @@ export default function NewCompany() {
             {o.prefix && <span className="pfx">{o.prefix}</span>}
             <FormControl>
               {o.area
-                ? <textarea rows={3} placeholder={placeholder} {...field} />
-                : <input type={o.type || "text"} placeholder={placeholder} className={o.mono ? "mono" : undefined} {...field} />}
+                ? <textarea rows={3} placeholder={placeholder} {...field} onChange={(e) => change(name, e.target.value, field.onChange)} />
+                : <input type={o.type || "text"} placeholder={placeholder} className={o.mono ? "mono" : undefined} maxLength={MAXLEN[name]} {...field} onChange={(e) => change(name, e.target.value, field.onChange)} />}
             </FormControl>
           </div>
           {o.hint && <p className="hlp">{o.hint}</p>}
@@ -347,13 +374,13 @@ export default function NewCompany() {
                 {tf("email", "Email address", "compliance@company.com", { req: true, type: "email", full: true })}
               </>)}
               {section(3, "Indian Corporate Identifiers", "Tax and licences", "GSTIN is required; the rest are optional", <>
-                {tf("gstin", "GSTIN", "27AAAAA0000A1Z5", { req: true, mono: true })}
-                {tf("pan", "PAN", "ABCDE1234F", { mono: true })}
-                {tf("cin", "CIN", "L21010MH1999PLC123456", { mono: true })}
+                {tf("gstin", "GSTIN", "27AAACA1234F1ZA", { req: true, mono: true, hint: "15 characters. The PAN is filled from it." })}
+                {tf("pan", "PAN", "AAACA1234F", { mono: true })}
+                {tf("cin", "CIN", "L21010MH1999PLC123456", { mono: true, hint: "21 characters" })}
                 {tf("msmeRegistrationNo", "MSME Udyam number", "UDYAM-GJ-01-1234567", { mono: true })}
                 {tf("fssaiLicenseNo", "FSSAI licence (14 digits)", "12345678901234", { mono: true })}
                 {tf("drugLicenseNo", "Drug licence", "G-28/1234-A", { mono: true })}
-                {tf("iecCode", "IEC import export code (10 digits)", "0123456789", { mono: true })}
+                {tf("iecCode", "IEC import export code", "AAACA1234F or 0123456789", { mono: true, hint: "10 characters: the PAN (since 2019) or the old 10-digit IEC" })}
               </>)}
               {section(4, "GS1 Company Registry", "GS1 company prefix", "Used to read GTINs and follow GS1 barcode standards", <>
                 {tf("companyPrefix", "GS1 company prefix (GCP)", "e.g. 8901023 (7 to 11 digits)", { mono: true, full: true, hint: "Your official GS1 company prefix. It lets ARIONTRA read EAN-13 / GTIN-14 codes of your products." })}
