@@ -31,6 +31,8 @@ import { SIGNIN_SCENE_SVG, SIGNUP_SCENE_SVG, OTP_SCENE_SVG } from "@/components/
 import "./login-redesign.css";
 import "./login-pkg.css";
 
+import { emailError, gstinError, websiteError } from "@/lib/validators";
+
 const PINCODE_RE = /^[1-9][0-9]{5}$/;
 const MOBILE_RE = /^[6-9][0-9]{9}$/;
 const GST_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -48,14 +50,16 @@ const loginSchema = z.object({
 const signUpSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required"),
   username: z.string().trim().min(1, "Username is required"),
-  email: z.string().trim().email("Invalid email address"),
+  email: z.string().trim().email("Invalid email address").superRefine((v, ctx) => { const m = emailError(v); if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, message: m }); }),
   password: z.string().min(6, "Password must be at least 6 characters"),
   phone: z.string().trim().regex(MOBILE_RE, "Enter a valid 10-digit mobile number"),
   companyName: z.string().trim().min(1, "Company name is required"),
-  gstNumber: z.string().trim().toUpperCase().regex(GST_RE, "Enter a valid 15-character GST number"),
-  companyEmail: z.string().trim().email("Invalid company email"),
+  // GSTIN also checked for the state code and the check character (lib/validators.ts), so a typo is caught here.
+  gstNumber: z.string().trim().toUpperCase().regex(GST_RE, "Enter a valid 15-character GST number").superRefine((v, ctx) => { const m = gstinError(v); if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, message: m }); }),
+  companyEmail: z.string().trim().email("Invalid company email").superRefine((v, ctx) => { const m = emailError(v); if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, message: m }); }),
   companyAddress: z.string().trim().min(1, "Company address is required"),
-  companyWebsiteUrl: z.string().trim().min(1, "Website URL is required"),
+  // Format check (owner, 16/12/2026): a real web address. Was: only "required".
+  companyWebsiteUrl: z.string().trim().min(1, "Website URL is required").superRefine((v, ctx) => { const m = websiteError(v); if (m) ctx.addIssue({ code: z.ZodIssueCode.custom, message: m }); }),
   location: z.string().trim().regex(PINCODE_RE, "Enter a valid 6-digit pincode"),
 });
 
@@ -1200,7 +1204,7 @@ export default function Login() {
                         <FormItem className={fieldCls(fieldState)}>
                           <FormLabel className="ari-lb">GST number</FormLabel>
                           <div className="ari-fl"><span className="ari-ic"><FileText /></span>
-                            <FormControl><Input className="ari-num" maxLength={15} placeholder="22AAAAA0000A1Z5" {...field} onChange={(e) => field.onChange(e.target.value.toUpperCase().replace(/\s/g, ""))} /></FormControl>
+                            <FormControl><Input className="ari-num" maxLength={15} placeholder="27AAACA1234F1ZA" {...field} onChange={(e) => field.onChange(e.target.value.toUpperCase().replace(/\s/g, ""))} /></FormControl>
                           </div>
                           <FormMessage className="ari-err" />
                         </FormItem>
