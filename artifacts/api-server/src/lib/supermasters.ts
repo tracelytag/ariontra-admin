@@ -1,29 +1,41 @@
-// From Dhyey's production code (owner, 16/12/2026): only 3 authorized emails may hold the super_master role.
+// From Dhyey's production code (owner, 16/12/2026): only the authorized emails (SUPERMASTER_EMAILS) may hold the super_master role.
 // Changes for this branch: OTP with crypto.randomInt (security fix C3), and the setup link's base address
 // comes from frontendBase() (security fix H1: FRONTEND_URL / ALLOWED_ORIGINS), production falls back to
 // Dhyey's https://app.tracelytag.com.
 import crypto from "crypto";
-import { eq, and, notInArray } from "drizzle-orm";
+import { eq, and, notInArray, sql } from "drizzle-orm";
 import { usersTable, passwordResetsTable } from "@workspace/db";
 import { sendPasswordResetEmail } from "./mail.js";
 import { frontendBase } from "./security.js";
 
-export const SUPERMASTER_ALLOWED_EMAILS = [
-  "dhyey2112004@gmail.com",
-  "parthpd006@gmail.com",
-  "keval.j.patel9978@gmail.com",
-] as const;
+// Owner 16/12/2026: the emails live in the server settings, not in the code.
+//   SUPERMASTER_EMAILS     comma-separated list of the authorized Super Master emails
+//   SUPERMASTER_OTP_EMAIL  inbox that receives the Super Master sign-in OTP (empty = the Super Master's own email)
+// If SUPERMASTER_EMAILS is empty the rule is OFF (nobody is switched off or blocked; a warning is logged), so a
+// missing setting can never lock every Super Master out.
+// (was: the 3 emails and the team inbox written here in the code)
+export function supermasterEmails(): string[] {
+  return (process.env.SUPERMASTER_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+}
 
-export const SUPERMASTER_OTP_RECIPIENT =
-  process.env.SUPERMASTER_OTP_EMAIL || "ariontra.team@gmail.com";
+export function supermasterRuleOn(): boolean {
+  return supermasterEmails().length > 0;
+}
+
+/** Where the Super Master sign-in OTP goes. */
+export function supermasterOtpRecipient(ownEmail: string): string {
+  return (process.env.SUPERMASTER_OTP_EMAIL || "").trim() || ownEmail;
+}
 
 export const UNSET_PASSWORD_SENTINEL = "__PASSWORD_NOT_SET__";
 
 export function isAllowedSupermasterEmail(email?: string | null): boolean {
+  if (!supermasterRuleOn()) return true; // rule off: every Super Master is allowed, as before
   if (!email) return false;
-  return SUPERMASTER_ALLOWED_EMAILS.includes(
-    email.trim().toLowerCase() as (typeof SUPERMASTER_ALLOWED_EMAILS)[number]
-  );
+  return supermasterEmails().includes(email.trim().toLowerCase());
 }
 
 /** True when the account has no real (bcrypt) password yet. */
@@ -32,26 +44,35 @@ export function isPasswordUnset(passwordHash: string | null | undefined): boolea
 }
 
 /**
- * Ensures ONLY the 3 authorized emails hold the super_master role, removes any
- * legacy/unauthorized super_master accounts, creates missing authorized accounts
- * without a fixed password, and emails a password-setup link to any new
- * super_master account that hasn't set a password yet.
+ * Ensures ONLY the authorized emails (SUPERMASTER_EMAILS) hold an active super_master role, switches off any
+ * other super_master account and the old "master" accounts, creates missing authorized accounts without a
+ * fixed password, and emails a password-setup link to any super_master account that hasn't set a password yet.
  *
- * NOTE (owner, 16/12/2026): the deletes below are kept exactly as in Dhyey's code for now and will be
- * reviewed at the end (option: switch the accounts off instead of deleting them).
+ * Owner 16/12/2026: accounts are SWITCHED OFF (is_active = false), never deleted, so a mistake can be undone
+ * from the Users page. (was, in Dhyey's code: DELETE of those users)
  */
 export async function ensureSupermasterAccounts(dbInstance: any): Promise<void> {
-  // Remove any legacy or unauthorized super_master accounts and deprecated master role accounts
+  const allowed = supermasterEmails();
+  if (allowed.length === 0) {
+    console.warn("[Supermaster] SUPERMASTER_EMAILS is not set: the 3-Super-Master rule is OFF (nobody switched off or created).");
+    return;
+  }
+
+  // Switch off the old "master" accounts (the role was removed) and any super_master not on the list.
+  // (was: .delete(usersTable).where(eq(usersTable.role, "master")) and the same delete for other super_masters)
   await dbInstance
-    .delete(usersTable)
-    .where(eq(usersTable.role, "master"));
+    .update(usersTable)
+    .set({ isActive: false })
+    .where(and(eq(usersTable.role, "master"), eq(usersTable.isActive, true)));
 
   await dbInstance
-    .delete(usersTable)
+    .update(usersTable)
+    .set({ isActive: false })
     .where(
       and(
         eq(usersTable.role, "super_master"),
-        notInArray(usersTable.email, [...SUPERMASTER_ALLOWED_EMAILS])
+        eq(usersTable.isActive, true),
+        notInArray(sql`lower(${usersTable.email})`, allowed)
       )
     );
 
@@ -59,12 +80,12 @@ export async function ensureSupermasterAccounts(dbInstance: any): Promise<void> 
   const base = frontendBase(undefined);
   const baseUrl = (isProduction && base === "http://localhost:5173") ? "https://app.tracelytag.com" : base;
 
-  // Ensure each of the 3 allowed emails exists as super_master
-  for (const email of SUPERMASTER_ALLOWED_EMAILS) {
+  // Ensure each allowed email exists as an active super_master
+  for (const email of allowed) {
     let [user] = await dbInstance
       .select()
       .from(usersTable)
-      .where(eq(usersTable.email, email))
+      .where(sql`lower(${usersTable.email}) = ${email}`)
       .limit(1);
 
     if (!user) {

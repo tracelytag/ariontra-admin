@@ -5,7 +5,7 @@ import { db, usersTable, companiesTable, passkeysTable, deviceCodesTable, system
 import { LoginBody, LoginResponse, RegisterBody } from "@workspace/api-zod";
 import crypto from "crypto";
 import { sendOtpEmail, sendPasswordResetEmail, getTransporter } from '../lib/mail.js';
-import { isAllowedSupermasterEmail, isPasswordUnset, SUPERMASTER_OTP_RECIPIENT } from '../lib/supermasters.js';
+import { isAllowedSupermasterEmail, isPasswordUnset, supermasterOtpRecipient } from '../lib/supermasters.js';
 import { newCustomerOtp, setCustomerOtp, checkCustomerOtp, normEmail, looksLikeEmail } from '../lib/customer-otp.js';
 import { signInLimit, rateLimit, passkeysGate, frontendBase } from '../lib/security.js';
 import { markSignupPending } from '../lib/pkg-signup.js';
@@ -145,8 +145,14 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
     return;
   }
 
-  // Only the 3 authorized emails may sign in as Super Master (Dhyey / owner, 16/12/2026)
-  if (user.role === "super_master" && !isAllowedSupermasterEmail(user.email)) {
+  // The "master" role was removed and those accounts are switched off (owner, 16/12/2026)
+  if (user.role === "master") {
+    res.status(403).json({ error: "This account type has been removed. Please contact your administrator." });
+    return;
+  }
+
+  // Only the authorized emails (SUPERMASTER_EMAILS setting) may sign in as Super Master (Dhyey / owner, 16/12/2026)
+  if (user.role === "super_master" && (!isAllowedSupermasterEmail(user.email) || !user.isActive)) {
     res.status(403).json({ error: "This account is not authorized for Super Master access." });
     return;
   }
@@ -192,7 +198,7 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
   const isProduction = process.env.NODE_ENV === "production" || !!process.env.VERCEL;
 
   // Every user signs in with an email OTP (owner, 16/12/2026, from Dhyey's production code):
-  // - super_master -> OTP sent to the team inbox (SUPERMASTER_OTP_EMAIL, default ariontra.team@gmail.com)
+  // - super_master -> OTP sent to the inbox in the SUPERMASTER_OTP_EMAIL setting (empty = their own email)
   // - all other users -> OTP sent to the user's own email
   // The Settings switch "Email OTP at sign-in" no longer applies (it is commented out on the page).
   // (was: OTP only when the enableOtpSystem setting was on, and never for Super Master)
@@ -210,7 +216,7 @@ router.post("/auth/login", signInLimit("login"), async (req, res): Promise<void>
   */
 
   const otpCode = crypto.randomInt(100000, 1000000).toString(); // (was Math.random; C3)
-  const otpRecipient = user.role === "super_master" ? SUPERMASTER_OTP_RECIPIENT : user.email;
+  const otpRecipient = user.role === "super_master" ? supermasterOtpRecipient(user.email) : user.email; // SUPERMASTER_OTP_EMAIL setting (owner, 16/12/2026)
   try {
     await sendOtpEmail(otpRecipient, otpCode, {
       purpose: user.role === "super_master" ? "supermaster_login" : "login",
@@ -346,7 +352,7 @@ router.post("/auth/verify-otp", signInLimit("otp"), async (req, res): Promise<vo
     return;
   }
 
-  if (user.role === "super_master" && !isAllowedSupermasterEmail(user.email)) { // (Dhyey / owner, 16/12/2026)
+  if (user.role === "master" || (user.role === "super_master" && (!isAllowedSupermasterEmail(user.email) || !user.isActive))) { // (Dhyey / owner, 16/12/2026)
     res.status(403).json({ error: "This account is not authorized for Super Master access." });
     return;
   }

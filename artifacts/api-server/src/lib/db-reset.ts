@@ -13,7 +13,7 @@ import {
   systemConfigsTable,
 } from "@workspace/db";
 import { generateUnitCode, generateSsccCode } from './gs1.js';
-import { ensureSupermasterAccounts, isAllowedSupermasterEmail } from './supermasters.js';
+import { ensureSupermasterAccounts, isAllowedSupermasterEmail, supermasterRuleOn } from './supermasters.js';
 
 export async function seedDatabase(dbInstance: any, seedData?: any) {
   if (seedData) {
@@ -185,10 +185,12 @@ export async function seedDatabase(dbInstance: any, seedData?: any) {
     .returning();
 
   // Users
-  // Old fixed "supermaster" demo login replaced by the 3 authorized accounts (Dhyey / owner, 16/12/2026)
-  // const supermasterUsername = process.env.SUPERMASTER_USERNAME || "supermaster";
-  // const supermasterPassword = process.env.SUPERMASTER_PASSWORD || "kp_dk@2026";
-  // const superMasterHash = await bcrypt.hash(supermasterPassword, 10);
+  // The old fixed "supermaster" demo login is only made when the SUPERMASTER_EMAILS setting is empty (rule off),
+  // so a fresh local database still has a Super Master. With the setting, the authorized accounts are made
+  // instead (owner, 16/12/2026).
+  const supermasterUsername = process.env.SUPERMASTER_USERNAME || "supermaster";
+  const supermasterPassword = process.env.SUPERMASTER_PASSWORD || "kp_dk@2026";
+  const superMasterHash = await bcrypt.hash(supermasterPassword, 10);
   // const masterHash = await bcrypt.hash("master123", 10); // "master" role removed (owner, 16/12/2026)
   const adminHash = await bcrypt.hash("admin123", 10);
   const managerHash = await bcrypt.hash("manager123", 10);
@@ -197,15 +199,15 @@ export async function seedDatabase(dbInstance: any, seedData?: any) {
   await ensureSupermasterAccounts(dbInstance); // (Dhyey / owner, 16/12/2026)
 
   const users = await dbInstance.insert(usersTable).values([
-    // Old fixed supermaster demo user (Dhyey / owner, 16/12/2026)
-    // {
-    //   username: supermasterUsername,
-    //   email: process.env.SUPERMASTER_EMAIL || "supermaster@tracelytag.com",
-    //   phone: "+91 8000000000",
-    //   passwordHash: superMasterHash,
-    //   role: "super_master",
-    //   companyId: null,
-    // },
+    // Old fixed supermaster demo user: only when the SUPERMASTER_EMAILS setting is empty (owner, 16/12/2026)
+    ...(supermasterRuleOn() ? [] : [{
+      username: supermasterUsername,
+      email: process.env.SUPERMASTER_EMAIL || "supermaster@tracelytag.com",
+      phone: "+91 8000000000",
+      passwordHash: superMasterHash,
+      role: "super_master",
+      companyId: null,
+    }]),
     // "master" role removed (owner, 16/12/2026)
     // {
     //   username: "master",

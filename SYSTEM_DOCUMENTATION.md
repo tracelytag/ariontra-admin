@@ -3,7 +3,8 @@
 > **Note for branch `packages-entitlements` (16/12/2026):** this file comes from the production repo. On this branch
 > a few things differ on purpose: the sign-in OTP is kept hashed on the server (not in a cookie) and is never sent
 > back in the answer; the customer verify page keeps email **optional** (code only when an email is typed; the code
-> cookie holds an HMAC, not the code); the login alert email is off; Jenkins purge never deletes PVCs. Packages &
+> cookie holds an HMAC, not the code); the login alert email is off; Jenkins purge never deletes PVCs; Super Master emails come from the `SUPERMASTER_EMAILS` /
+> `SUPERMASTER_OTP_EMAIL` settings (not the code) and extra accounts are switched off, not deleted. Packages &
 > billing (`/api/pkg`, `pkg_*` tables) and the security fixes are described in `BACKEND-HANDOFF.md` and `UI-REDESIGN.md`.
 
 Comprehensive reference for the **TracelyTag / ARIONTRA** platform: architecture, user roles, authentication & OTP flows, database schema, core modules, SMTP setup, and all important local/development commands.

@@ -109,7 +109,7 @@ router.put("/users/profile", requireAuth, async (req, res): Promise<void> => {
       return;
     }
     const emailChanged = email.trim().toLowerCase() !== (user.email || "").trim().toLowerCase();
-    // Super Master stays on one of the 3 authorized emails (Dhyey / owner, 16/12/2026) (else the next server start would delete the account)
+    // Super Master stays on one of the authorized emails (SUPERMASTER_EMAILS) (Dhyey / owner, 16/12/2026) (else the next server start would delete the account)
     if (emailChanged && user.role === "super_master" && !isAllowedSupermasterEmail(email)) {
       res.status(403).json({ error: "Super Master accounts must use one of the authorized owner emails." });
       return;
@@ -272,14 +272,14 @@ router.post("/users", async (req, res): Promise<void> => {
     }
   }
 
-  // Prevent non-super_master from creating super_master users & restrict super_master to the 3 allowed emails (Dhyey / owner, 16/12/2026)
+  // Prevent non-super_master from creating super_master users & restrict super_master to the allowed emails (SUPERMASTER_EMAILS) (Dhyey / owner, 16/12/2026)
   if (parsed.data.role === "super_master") {
     if (req.user!.role !== "super_master") {
       res.status(403).json({ error: "Forbidden: Cannot create super master users" });
       return;
     }
     if (!isAllowedSupermasterEmail(parsed.data.email)) {
-      res.status(403).json({ error: "Forbidden: super_master role is restricted to the 3 authorized owner emails only." });
+      res.status(403).json({ error: "Forbidden: super_master role is restricted to the authorized owner emails (SUPERMASTER_EMAILS setting)." });
       return;
     }
   }
@@ -376,10 +376,10 @@ router.put("/users/:id", async (req, res): Promise<void> => {
       return;
     }
 
-    // Restrict super_master role to the 3 authorized owner emails only (Dhyey / owner, 16/12/2026)
+    // Restrict super_master role to the authorized owner emails (SUPERMASTER_EMAILS) (Dhyey / owner, 16/12/2026)
     if ((targetUser.role === "super_master" || parsed.data.role === "super_master") &&
         !isAllowedSupermasterEmail(parsed.data.email ?? targetUser.email)) {
-      res.status(403).json({ error: "Forbidden: super_master role is restricted to the 3 authorized owner emails only." });
+      res.status(403).json({ error: "Forbidden: super_master role is restricted to the authorized owner emails (SUPERMASTER_EMAILS setting)." });
       return;
     }
 

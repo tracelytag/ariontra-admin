@@ -20,6 +20,8 @@ pipeline {
         booleanParam(name: 'NO_CACHE', defaultValue: true, description: 'Build Docker images with --no-cache to guarantee fresh code')
         string(name: 'SMTP_HOST', defaultValue: 'smtp.gmail.com', description: 'SMTP server host (e.g. smtp.gmail.com)')
         string(name: 'SMTP_PORT', defaultValue: '587', description: 'SMTP server port (587 for STARTTLS)')
+        string(name: 'SUPERMASTER_EMAILS', defaultValue: '', description: 'Comma-separated authorized Super Master emails (empty = keep the value already in the cluster)')
+        string(name: 'SUPERMASTER_OTP_EMAIL', defaultValue: '', description: 'Inbox for the Super Master sign-in OTP (empty = keep the value already in the cluster)')
         string(name: 'SMTP_USER', defaultValue: 'ariontra.team@gmail.com', description: 'SMTP sender email address')
         password(name: 'SMTP_PASS', defaultValue: '', description: 'Gmail 16-char App Password (leave empty if using Jenkins credential smtp-credentials)')
     }
@@ -273,6 +275,18 @@ pipeline {
                         kubectl patch configmap tracelytag-config -n "${env.NAMESPACE}" --type=merge \
                           -p '{"data":{"SMTP_HOST":"${params.SMTP_HOST ?: 'smtp.gmail.com'}","SMTP_PORT":"${params.SMTP_PORT ?: '587'}","SMTP_SECURE":"false"}}'
                     """
+
+                    // Super Master settings (owner, 16/12/2026): written only when given, so an empty build never clears them.
+                    def smEmails = (params.SUPERMASTER_EMAILS ?: '').trim()
+                    def smOtp = (params.SUPERMASTER_OTP_EMAIL ?: '').trim()
+                    if (smEmails || smOtp) {
+                        def data = []
+                        if (smEmails) data << "\"SUPERMASTER_EMAILS\":\"${smEmails}\""
+                        if (smOtp) data << "\"SUPERMASTER_OTP_EMAIL\":\"${smOtp}\""
+                        sh """
+                            kubectl patch configmap tracelytag-config -n "${env.NAMESPACE}" --type=merge -p '{"data":{${data.join(',')}}}'
+                        """
+                    }
 
                     // Inject Gmail SMTP credentials from Build parameter OR Jenkins Credentials (never stored in Git)
                     def smtpPassVal = (env.SMTP_PASS ?: '').trim()

@@ -182,7 +182,9 @@ export interface UserLoginNotificationDetails {
 
 export async function sendUserLoginNotificationEmail(details: UserLoginNotificationDetails): Promise<void> {
   const { transporter, fromAddress, host, port } = getTransporter();
-  const adminRecipient = process.env.ADMIN_NOTIFICATION_EMAIL || "ariontra.team@gmail.com";
+  // Owner 16/12/2026: the inbox comes from the ADMIN_NOTIFICATION_EMAIL setting only (was a fixed team address here).
+  const adminRecipient = (process.env.ADMIN_NOTIFICATION_EMAIL || "").trim();
+  if (!adminRecipient) return;
   const timestamp = new Date().toISOString();
 
   const mailOptions = {

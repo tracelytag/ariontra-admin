@@ -84,7 +84,7 @@ On hold (do not touch until the owner says): Passkey + Device Code, Feature Lock
 ## The owner's machine (Windows, 8 GB RAM)
 - Repo at `C:\ariontra-admin`. The terminal is PowerShell, where `pnpm` is blocked, so always use **`pnpm.cmd`**.
 - Run backend: `pnpm.cmd --filter @workspace/api-server run dev` (port 3000). Run frontend in a second terminal: `pnpm.cmd --filter @workspace/traclytag run dev` → http://localhost:5173.
-- Local PostgreSQL with demo data. Demo logins: Super Master = one of the 3 authorized emails in `artifacts/api-server/src/lib/supermasters.ts` (no fixed password: use "Forgot password" with the email; the link / code is printed in the backend terminal when no SMTP is set) (16/12/2026; was `supermaster` / `kp_dk@2026`), ~~`master` / `master123`~~ (role removed 16/12/2026), `demo_admin` / `admin123`, `demo_manager` / `manager123`, `demo_op` / `op123`. The OTP is printed in the backend terminal (`OTP Code for ... >>> ______ <<<`).
+- Local PostgreSQL with demo data. Demo logins: `supermaster` / `kp_dk@2026` when `SUPERMASTER_EMAILS` is empty in `.env` (with it, the Super Masters are those emails: no fixed password, use "Forgot password"; the link / code is printed in the backend terminal when no SMTP is set) (16/12/2026), ~~`master` / `master123`~~ (role removed 16/12/2026), `demo_admin` / `admin123`, `demo_manager` / `manager123`, `demo_op` / `op123`. The OTP is printed in the backend terminal (`OTP Code for ... >>> ______ <<<`).
 - **Never commit `.env`** (or any `.db` file).
 - Running the backend rebuilds the tracked files in `artifacts/api-server/api/`. **Never commit them.** Run `git restore artifacts/api-server/api` before committing or pulling.
 - RAM is tight. Don't start extra heavy processes.

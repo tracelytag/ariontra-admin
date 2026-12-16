@@ -41,8 +41,9 @@ Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the 
 
 **Since 16/12/2026 (every sign-in needs the email OTP, "master" removed):** start the API for EVERY suite with
 `API_LOG=<server log file>` (stdout + stderr of the server) and run the suites with the same `API_LOG`:
-`otp-login.ts` reads the OTP the server prints when no mail server is set. Also start the API with
-`SUPERMASTER_OTP_EMAIL=otp-inbox@test.invalid` so no real inbox is used. `setup-test-db.ts` gives the first authorized
+`otp-login.ts` reads the OTP the server prints when no mail server is set. Use test addresses for the Super Master settings, for both `setup-test-db.ts` and the API, e.g.
+`SUPERMASTER_EMAILS=sm1@test.invalid,sm2@test.invalid SUPERMASTER_OTP_EMAIL=otp-inbox@test.invalid` (or leave both empty:
+the rule is then off and the old demo `supermaster` is seeded). `setup-test-db.ts` gives the first authorized
 Super Master the test login `supermaster` / `kp_dk@2026` (test database only). The `master` checks are commented
 out; old-flows now shows 18 changed checks, all of them `master` ones (expected).
 
