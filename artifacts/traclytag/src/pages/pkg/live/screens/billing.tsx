@@ -100,8 +100,14 @@ export function Billing({ id, open }: { id: number; open?: string }) {
                 <div className="card rc">
                   <h5>Deal<span className="dsc">A changed rate asks "from which date". Past months never change.</span></h5>
                   {data.currentDeal ? dealLines(data.currentDeal).map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b className={k === "Since" ? "num" : undefined}>{v}</b></div>)
+                    // Bug fix (16/12/2026): a saved deal that starts later (e.g. 1st of next month) showed "Not set", as if nothing was saved.
+                    // Now it shows the saved rates and when they start. Was: <b style={{ color: "var(--wa)" }}>Not set</b> whenever there was no deal today.
+                    : data.upcomingDeal ? <>
+                      <div className="sumr"><span>Deal</span><b style={{ color: "var(--int)" }}>Saved, starts {date(data.upcomingDeal.effectiveFrom)}</b></div>
+                      {dealLines(data.upcomingDeal).filter(([k]) => k !== "Since").map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b>{v}</b></div>)}
+                    </>
                     : <div className="sumr"><span>Deal</span><b style={{ color: "var(--wa)" }}>Not set</b></div>}
-                  {data.upcomingDeal ? <p className="hlp" style={{ marginTop: 8 }}>New rates from {date(data.upcomingDeal.effectiveFrom)}.</p> : null}
+                  {data.currentDeal && data.upcomingDeal ? <p className="hlp" style={{ marginTop: 8 }}>New rates from {date(data.upcomingDeal.effectiveFrom)}.</p> : null}
                   {data.extras.filter((e) => e.active).map((e) => <div key={e.id} className="sumr"><span>{e.label}</span><b>{inr(e.amount)} / {e.frequency === "yearly" ? "year" : "month"}</b></div>)}
                   <Link className="btn2 wide" style={{ marginTop: 12 }} href={`/pkg/company/${id}/billing/deal`}><I n="pen" />{data.dealSet ? "Change deal" : "Set deal"}</Link>
                 </div>
@@ -211,18 +217,24 @@ export function AddAdjustment({ id }: { id: number }) {
 export function ChangeDeal({ id }: { id: number }) {
   const b = usePkg<BillingResp>(`/pkg/companies/${id}/billing`);
   if (!b.data) return <section className="scr on"><FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title="Change deal" dsc="" saveLabel="Save deal" /><PageState loading={b.isLoading} error={b.error} /></section>;
-  return <DealForm id={id} d={b.data.currentDeal} />;
+  return <DealForm id={id} d={b.data.currentDeal} up={b.data.upcomingDeal} />;
 }
 
-function DealForm({ id, d }: { id: number; d: Deal | null }) {
+/* Bug fix (16/12/2026): the form filled only from the deal in force today. A deal saved to start later (the default,
+   "1st of next month") was not shown: Edit opened empty, titled "Set deal", with "No deal" on the side, as if the save
+   had failed. Now the form fills from the saved upcoming deal (else today's), with its start date. Saving again with
+   the same date replaces it (the backend uses the latest deal saved for a date; no backend change). */
+function DealForm({ id, d, up }: { id: number; d: Deal | null; up: Deal | null }) {
   const { thisMonth, nextMonth, nextFirst } = months();
   const [, go] = useLocation();
   const s = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
-  const [mode, setMode] = useState<"pack" | "per_code">(d?.codeMode ?? "pack");
-  const [f, setF] = useState({ softwareMonthly: s(d?.softwareMonthly), packSize: s(d?.packSize), packPrice: s(d?.packPrice), extraCodeRate: s(d?.extraCodeRate), perCodeRate: s(d?.perCodeRate) });
+  const src = up ?? d; // the deal the form starts from
+  const [mode, setMode] = useState<"pack" | "per_code">((src?.codeMode as "pack" | "per_code") ?? "pack");
+  const [f, setF] = useState({ softwareMonthly: s(src?.softwareMonthly), packSize: s(src?.packSize), packPrice: s(src?.packPrice), extraCodeRate: s(src?.extraCodeRate), perCodeRate: s(src?.perCodeRate) });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
-  const [from, setFrom] = useState<"next" | "date">("next");
-  const [pick, setPick] = useState<Date | null>(null);
+  const upFrom = up ? String(up.effectiveFrom).slice(0, 10) : "";
+  const [from, setFrom] = useState<"next" | "date">(upFrom && upFrom !== nextFirst ? "date" : "next");
+  const [pick, setPick] = useState<Date | null>(upFrom && upFrom !== nextFirst ? new Date(`${upFrom}T00:00:00`) : null);
   const [reason, setReason] = useState("");
   const save = usePkgSave("POST", `/pkg/companies/${id}/deals`);
   const effective = from === "next" ? nextFirst : isoOf(pick);
@@ -240,13 +252,13 @@ function DealForm({ id, d }: { id: number; d: Deal | null }) {
 
   return (
     <section className="scr on">
-      <FormHeader id={id} section="Billing" sectionHref={back} title={d ? "Change deal" : "Set deal"} dsc="New rates start on the date you pick. Months before it keep the old rates." saveLabel="Save deal" onSave={submit} canSave={ok} busy={save.isPending} />
+      <FormHeader id={id} section="Billing" sectionHref={back} title={d || up ? "Change deal" : "Set deal"} dsc="New rates start on the date you pick. Months before it keep the old rates." saveLabel="Save deal" onSave={submit} canSave={ok} busy={save.isPending} />
       <div className="body pad"><div className="flay">
         <div className="fcol">
           <SaveError error={save.error} />
           <section className="card"><div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Rates<span className="dsc">Prices are agreed per company. PDF list prices are only hints.</span></h3></div></div>
             <div className="fs-b"><div className="grid2">
-              <div className="ff"><span className="fl">Software, per month <i className="rq">*</i>{d ? <span className="dsc">Now {inr(d.softwareMonthly)}</span> : null}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={f.softwareMonthly} onChange={set("softwareMonthly")} placeholder="As agreed" /></div></div>
+              <div className="ff"><span className="fl">Software, per month <i className="rq">*</i>{up ? <span className="dsc">Saved {inr(up.softwareMonthly)} from {date(up.effectiveFrom)}</span> : d ? <span className="dsc">Now {inr(d.softwareMonthly)}</span> : null}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={f.softwareMonthly} onChange={set("softwareMonthly")} placeholder="As agreed" /></div></div>
               <div className="ff"><span className="fl">QR codes <i className="rq">*</i></span><div className="seg"><button className={mode === "pack" ? "on" : undefined} onClick={() => setMode("pack")}>Monthly pack + extra rate</button><button className={mode === "per_code" ? "on" : undefined} onClick={() => setMode("per_code")}>Per code only</button></div></div>
               {mode === "pack" ? (
                 <>
@@ -269,6 +281,7 @@ function DealForm({ id, d }: { id: number; d: Deal | null }) {
         </div>
         <aside className="rail"><div className="card rc"><h5>What changes<span className="dsc">The company sees the new rates in Settings → Billing. It is written to History.</span></h5>
           <div className="sumr"><span>{monthName(thisMonth)}</span><b>{d ? "Old rates" : "No deal"}</b></div>
+          {up ? <p className="hlp" style={{ marginTop: 4 }}>A deal from {date(up.effectiveFrom)} is already saved (filled in above). Saving with the same start date replaces it.</p> : null}
           <div className="sumr"><span>{billFrom ? `${monthName(billFrom)} on` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New rates</b></div>
           {effective && d && !effective.endsWith("-01") ? <p className="hlp" style={{ marginTop: 8 }}>Starts {date(effective)}; a month is billed with the deal in force on its 1st, so the bill changes from {monthName(billFrom)}.</p> : null}
         </div></aside>
