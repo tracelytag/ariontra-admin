@@ -92,6 +92,8 @@ export default function NewCompany() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
+  // Decision C (17/12/2026): the Super Master's companies list is Master data → Companies (/pkg); admins keep /companies.
+  const listPath = user?.role === "super_master" ? "/pkg" : "/companies";
   const [dirtySections, setDirtySections] = useState<Record<string, boolean>>({});
 
   const markSectionDirty = (sectionName: string) => {
@@ -236,7 +238,7 @@ export default function NewCompany() {
           queryClient.invalidateQueries({ queryKey: getListCompaniesQueryKey() });
           setDirtySections({});
           toast.success("Company updated successfully");
-          setLocation("/companies");
+          setLocation(listPath);
         },
         onError: (error: any) => {
           toast.error(error?.data?.error || "Failed to update company");
@@ -247,7 +249,7 @@ export default function NewCompany() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListCompaniesQueryKey() });
           toast.success("Company created successfully");
-          setLocation("/companies");
+          setLocation(listPath);
         },
         onError: (error: any) => {
           toast.error(error?.data?.error || "Failed to create company");
@@ -339,7 +341,7 @@ export default function NewCompany() {
           <nav className="bc" aria-label="Breadcrumb">
             <span>Master data</span>
             <ChevronRight />
-            <a href="/companies" onClick={(e) => { e.preventDefault(); confirmNavigation("/companies"); }}>{user?.role === "admin" ? "My company" : "Companies"}</a>
+            <a href={listPath} onClick={(e) => { e.preventDefault(); confirmNavigation(listPath); }}>{user?.role === "admin" ? "My company" : "Companies"}</a>
             <ChevronRight />
             <span>{isEdit ? (company?.name || "Edit company") : "Add company"}</span>
           </nav>
@@ -351,7 +353,7 @@ export default function NewCompany() {
             </div>
             <div className="ph-a">
               {!isEdit && <span className="rqn"><i className="rq">*</i> Required</span>}
-              <button type="button" className="btn2" onClick={() => confirmNavigation("/companies")}>
+              <button type="button" className="btn2" onClick={() => confirmNavigation(listPath)}>
                 {isEdit ? (<><ArrowLeft /> {user?.role === "admin" ? "Back" : "Back to companies"}</>) : "Cancel"}
               </button>
               {!isEdit && (

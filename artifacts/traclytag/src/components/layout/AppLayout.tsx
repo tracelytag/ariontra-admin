@@ -128,7 +128,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const bottomNavigation = [
     ...(isMasterOrAdmin ? [
-      { title: "Companies", href: "/companies", icon: Building2, module: "companies" },
+      // Owner decision C (17/12/2026): the Super Master has ONE place for companies, the packages Companies screen
+      // (packages, requests, billing). Admins keep the old Companies page (their own company). Was: href "/companies" for all.
+      { title: "Companies", href: user.role === "super_master" ? "/pkg" : "/companies", icon: Building2, module: "companies" },
       { title: "Marketed by", href: "/marketed-by", icon: Briefcase, module: "companies" },
     ] : []),
     // Owner 2026-11-28: only Super Master, Master and Admin manage users (API enforces it too)
@@ -138,7 +140,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { title: "Settings", href: "/settings", icon: Settings },
     ...(user.role === "super_master" ? [{ title: "System", href: "/system", icon: Terminal }] : []),
     // Owner (14/12/2026): packages / billing screens built in React with sample data until the backend phase. Super Master only.
-    ...(user.role === "super_master" ? [{ title: "Packages", href: "/pkg", icon: Package }] : []),
+    // ...(user.role === "super_master" ? [{ title: "Packages", href: "/pkg", icon: Package }] : []), // now Master data → Companies (decision C, 17/12/2026)
     { title: "Support", href: "/support", icon: HelpCircle },
   ].filter(item => !item.module || userModules.includes(item.module));
 
@@ -151,7 +153,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   ];
   const navGroups = ([
     [null, ["/dashboard"]],
-    ["Master data", ["/products", "/companies", "/marketed-by", "/users", "/locations"]],
+    ["Master data", ["/products", "/companies", "/pkg", "/marketed-by", "/users", "/locations"]],
     ["Production", ["/production/batches", "/production/codes", "/mapping-code", "/customer-scan", "/production/summary", "/reports"]],
     ["Packages", ["/pkg"]],
     ["Account", ["/profile", "/settings", "/system", "/support"]],
