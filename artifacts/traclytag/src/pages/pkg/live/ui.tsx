@@ -149,8 +149,9 @@ function TopTab({ href, on, children }: { href: string; on: boolean; children: R
 
 // ---- One company: breadcrumb, name, chips, tabs -------------------------------------------
 
-export type CompanyTab = "package" | "billing" | "machines" | "details" | "history";
-const TABS: [CompanyTab, string][] = [["package", "Package & limits"], ["billing", "Billing"], ["machines", "Machines & devices"], ["details", "Company details"], ["history", "History"]];
+export type CompanyTab = "overview" | "package" | "billing" | "machines" | "details" | "history";
+// Overview first (owner, 17/12/2026): everything the company has, in one place.
+const TABS: [CompanyTab, string][] = [["overview", "Overview"], ["package", "Package & limits"], ["billing", "Billing"], ["machines", "Machines & devices"], ["details", "Company details"], ["history", "History"]];
 
 export function useCompany(id: number) {
   return usePkg<CompanyResp>(`/pkg/companies/${id}`);
@@ -163,7 +164,7 @@ export function CompanyHeader({ id, tab, crumb, back }: { id: number; tab?: Comp
     <header className="ph pad">
       <nav className="bc" aria-label="Breadcrumb">
         <span>Master data</span><I n="chev" s={false} /><Link href="/pkg">Companies</Link><I n="chev" s={false} />
-        {crumb ? <><Link href={`/pkg/company/${id}/${tab ?? "package"}`}>{name}</Link><I n="chev" s={false} /><span>{crumb}</span></> : <span>{name}</span>}
+        {crumb ? <><Link href={`/pkg/company/${id}/${tab ?? "overview"}`}>{name}</Link><I n="chev" s={false} /><span>{crumb}</span></> : <span>{name}</span>}
       </nav>
       <div className="ph-r">
         <div className="idn"><span className="lg">{c ? initials(c.name) : ""}</span>

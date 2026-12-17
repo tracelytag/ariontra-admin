@@ -52,7 +52,7 @@ export function AllCompanies() {
                     <td className="money">{c.legacy ? "—" : c.balance > 0 ? <b style={{ color: "var(--wa)" }}>{inr(c.balance)}</b> : inr(c.balance)}</td>
                     <td>{!c.legacy && !c.dealSet && c.state === "active" && !c.codesStopped ? <span className="chip c-bad"><span className="d" />Deal not set</span> : <StateChip state={c.state} daysLeft={c.daysLeft} codesStopped={c.codesStopped} />}</td>
                     <td className="r">
-                      {!c.legacy && !c.dealSet ? <Link href={`/pkg/company/${c.id}/billing`}>Set deal ›</Link> : <Link href={`/pkg/company/${c.id}/package`}>Open ›</Link>}
+                      {!c.legacy && !c.dealSet ? <Link href={`/pkg/company/${c.id}/billing`}>Set deal ›</Link> : <Link href={`/pkg/company/${c.id}/overview`}>Open ›</Link>}
                     </td>
                   </tr>
                 ))}

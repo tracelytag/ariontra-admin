@@ -14,7 +14,7 @@ function months() {
   return { thisMonth: today.slice(0, 7), nextMonth: next, nextFirst: `${next}-01` };
 }
 
-function dealLines(d: Deal | null): [string, string][] {
+export function dealLines(d: Deal | null): [string, string][] {
   if (!d) return [];
   const out: [string, string][] = [["Software", d.softwareMonthly === null ? "Not set" : `${inr(d.softwareMonthly)} / month`]];
   if (d.codeMode === "pack") {

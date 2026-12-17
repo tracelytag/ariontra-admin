@@ -16,6 +16,7 @@ import { ReviewRequest, RejectRequest } from "./screens/requests";
 import { PackageLimits } from "./screens/package";
 import { Billing, RecordPayment, AddAdjustment, ChangeDeal, Statement } from "./screens/billing";
 import { QrCodes } from "./screens/codes";
+import { CompanyOverview } from "./screens/company-overview";
 import { Machines, MachineForm } from "./screens/machines";
 import { CompanyDetails, History } from "./screens/details";
 import { BillingAll, Emails } from "./screens/overview";
@@ -57,6 +58,7 @@ export default function PkgLive() {
           <Route path="/pkg/requests/:id"><WithId c={ReviewRequest} /></Route>
           <Route path="/pkg/requests/:id/reject"><WithId c={RejectRequest} /></Route>
           <Route path="/pkg/company/:id"><WithIdRedirect /></Route>
+          <Route path="/pkg/company/:id/overview"><WithId c={CompanyOverview} /></Route>
           <Route path="/pkg/company/:id/package"><WithId c={PackageLimits} /></Route>
           <Route path="/pkg/company/:id/billing"><WithId c={Billing} /></Route>
           <Route path="/pkg/company/:id/billing/payment"><WithId c={RecordPayment} /></Route>
@@ -84,7 +86,7 @@ export default function PkgLive() {
 
 function WithIdRedirect() {
   const p = useParams<{ id: string }>();
-  return <Redirect to={`/pkg/company/${idOf(p.id)}/package`} />;
+  return <Redirect to={`/pkg/company/${idOf(p.id)}/overview`} />; // was /package (Overview is the first tab since 17/12/2026)
 }
 function StatementRoute() {
   const p = useParams<{ id: string; month: string }>();

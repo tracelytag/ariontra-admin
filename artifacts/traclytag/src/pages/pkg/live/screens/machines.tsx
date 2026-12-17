@@ -24,6 +24,7 @@ export function Machines({ id }: { id: number }) {
   const aggregationOn = p.data && !p.data.legacy ? p.data.modules.some((x) => x.key === "aggregation" && x.on) : null;
   const legacy = p.data?.legacy;
   const nextAmc = active.map((x) => x.amcNextDue).filter(Boolean).sort()[0] ?? null;
+  const justApproved = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("next") === "1";
 
   return (
     <section className="scr on">
@@ -31,6 +32,14 @@ export function Machines({ id }: { id: number }) {
       {!m.data || !p.data ? <PageState loading={m.isLoading || p.isLoading} error={m.error || p.error} /> : (
         <div className="body pad"><div className="flay">
           <div className="fcol">
+            {/* Right after Approve (owner flow 17/12/2026: software to hardware, end to end): add the company's machines now, or skip. */}
+            {justApproved ? (
+              <div className="note n-in" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <I n="info" /><span style={{ flex: 1 }}><b>Company approved.</b> Next: add the machines you give this company (price, station software, AMC). Optional: skip if there are none.</span>
+                <Link className="btn sm" href={`/pkg/company/${id}/machines/new`}><I n="plus" />Add machine</Link>
+                <Link className="btn2 sm" href={`/pkg/company/${id}/overview`}>Skip</Link>
+              </div>
+            ) : null}
             <section className="card">
               <div className="fs-h"><div className="fs-t"><h3>Machines<span className="dsc">Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key.</span></h3></div>{legacy ? null : <Link className="btn sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/machines/new`}><I n="plus" />Add machine</Link>}</div>
               <div className="tw" style={{ border: 0, borderRadius: 0 }}><table><thead><tr><th>Machine</th><th className="money">Station software</th><th>AMC</th><th>Station key</th><th /></tr></thead><tbody>

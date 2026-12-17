@@ -1,4 +1,4 @@
-/** Packages (live): 3. Review request (2 steps) with Approve, 4. Reject request. Phase 3b: saves to /api/pkg. */
+/** Packages (live): 3. Review request (3 steps, owner 17/12/2026: request → package and limits → prices and validity) with Approve, 4. Reject request. Phase 3b: saves to /api/pkg. */
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { usePkg, usePkgSave, type RequestsResp, type TemplatesResp, type CompanyResp, isoOf, dateOf, todayIso, endOf, parseAmount } from "../api";
@@ -71,7 +71,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
   }, [asked, templates]);
   const dr = useDraft(initial, templates);
   const v = useValidity();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [why, setWhy] = useState("");
   const [codeMode, setCodeMode] = useState<"pack" | "per_code">("pack");
   const [deal, setDeal] = useState({ softwareMonthly: "", packSize: "", packPrice: "", extraCodeRate: "", perCodeRate: "" });
@@ -90,7 +90,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
       ...(dealGiven ? { deal: codeMode === "pack"
         ? { softwareMonthly: n(deal.softwareMonthly), codeMode, packSize: n(deal.packSize), packPrice: n(deal.packPrice), extraCodeRate: n(deal.extraCodeRate) }
         : { softwareMonthly: n(deal.softwareMonthly), codeMode, perCodeRate: n(deal.perCodeRate) } } : {}),
-    }).then((r: any) => { toast(r?.emailTo ? `${req.name} approved. Email sent to ${r.emailTo}.` : `${req.name} approved.`); go(`/pkg/company/${req.companyId}/package`); }, () => {});
+    }).then((r: any) => { toast(r?.emailTo ? `${req.name} approved. Email sent to ${r.emailTo}.` : `${req.name} approved.`); go(`/pkg/company/${req.companyId}/machines?next=1`); }, () => {});
   };
 
   return (
@@ -110,8 +110,9 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
         <div className="flay">
           <div className="fcol">
             <div className="stepbar" role="tablist" aria-label="Steps">
-              <button className={step === 1 ? "sb-st on" : "sb-st"} onClick={() => setStep(1)}><b>1</b>Package and access</button><span className="ln" />
-              <button className={step === 2 ? "sb-st on" : "sb-st"} onClick={() => setStep(2)}><b>2</b>Validity and deal</button>
+              <button className={step === 1 ? "sb-st on" : "sb-st"} onClick={() => setStep(1)}><b>1</b>Request</button><span className="ln" />
+              <button className={step === 2 ? "sb-st on" : "sb-st"} onClick={() => setStep(2)}><b>2</b>Package and limits</button><span className="ln" />
+              <button className={step === 3 ? "sb-st on" : "sb-st"} onClick={() => setStep(3)}><b>3</b>Prices and validity</button>
             </div>
             {step === 1 ? (
               <>
@@ -127,6 +128,17 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                   </div></div>
                 </section>
                 <section className="card">
+                  <div className="fs-h"><div className="fs-t"><h3>What they asked for<span className="dsc">The package chosen at sign-up. You set the real package, limits and prices in the next steps.</span></h3></div></div>
+                  <div className="fs-b"><div className="facts">
+                    <Fact k="Package asked for" v={req.requested?.name ?? null} />
+                    <Fact k="Sent" v={`${date(req.requestedAt)} (${waited(req.requestedAt) === "Today" ? "today" : `${waited(req.requestedAt)} ago`})`} />
+                  </div></div>
+                </section>
+                <div className="step-nav"><button className="btn" onClick={() => setStep(2)}>Next: package and limits<I n="chev" /></button></div>
+              </>
+            ) : step === 2 ? (
+              <>
+                <section className="card">
                   <div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Package<span className="dsc">Sets the modules and limits below. You can change any of them.</span></h3></div></div>
                   <div className="fs-b"><PackageCards templates={templates} value={dr.d.templateId} onPick={dr.setPackage} askedFor={req.requested?.templateId ?? null} /></div>
                 </section>
@@ -138,7 +150,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                   <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>Modules<span className="dsc">Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</span></h3></div><span className="chip c-in" style={{ marginLeft: "auto" }}>{onCount(dr)}</span><button className="lnk" style={{ fontSize: 12.5 }} onClick={dr.resetToPackage}>Reset to package</button></div>
                   <div className="fs-b"><ModulesEditor dr={dr} /></div>
                 </section>
-                <div className="step-nav"><button className="btn" onClick={() => setStep(2)}>Next: validity and deal<I n="chev" /></button></div>
+                <div className="step-nav"><button className="btn2" onClick={() => setStep(1)}><I n="back" />Back to request</button><button className="btn" onClick={() => setStep(3)}>Next: prices and validity<I n="chev" /></button></div>
               </>
             ) : (
               <>
@@ -147,10 +159,15 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                   <div className="fs-b"><ValidityFields v={v} /></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Billing deal <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional now</span><span className="dsc">The price you agreed. You can also fill it after approval in the Billing tab. Machines, station software and AMC are added on the Machines tab.</span></h3></div></div>
+                  <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Software price <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional now</span><span className="dsc">Per month, as agreed with this company. PDF list prices are only hints. You can also set prices later in Billing → Change deal.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
                     <div className="ff"><span className="fl">Software, per month</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
-                    <div className="ff"><span className="fl">QR codes</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
+                  </div></div>
+                </section>
+                <section className="card">
+                  <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>QR code price <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional now</span><span className="dsc">QR codes have no limit; they are billed. A monthly pack with a rate above it, or a rate per code. Machines, station software and AMC come next, on the Machines page.</span></h3></div></div>
+                  <div className="fs-b"><div className="grid2">
+                    <div className="ff full"><span className="fl">How codes are billed</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
                     {codeMode === "pack" ? (
                       <>
                         <div className="ff"><span className="fl">Pack size (codes per month)</span><div className="in"><input inputMode="numeric" value={deal.packSize} onChange={setD("packSize")} placeholder="e.g. 50,000" /></div></div>
@@ -161,11 +178,11 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                       <div className="ff"><span className="fl">Rate per code</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.perCodeRate} onChange={setD("perCodeRate")} placeholder="As agreed" /></div></div>
                     )}
                   </div>
-                  {dealGiven ? <p className="hlp" style={{ margin: "10px 0 0" }}>The deal starts on the start date. Fill all its fields, or leave all empty to set it later.</p> : null}
+                  {dealGiven ? <p className="hlp" style={{ margin: "10px 0 0" }}>Prices start on the start date. Fill the software price and the code price, or leave all empty to set them later.</p> : null}
                   </div>
                 </section>
                 <SaveError error={save.error} />
-                <div className="step-nav"><button className="btn2" onClick={() => setStep(1)}><I n="back" />Back to package and access</button></div>
+                <div className="step-nav"><button className="btn2" onClick={() => setStep(2)}><I n="back" />Back to package and limits</button></div>
               </>
             )}
           </div>
@@ -174,13 +191,14 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
               <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email. Until the deal is set the company shows "Deal not set" and no statement is made.</span></h5>
               <div className="sumr"><span>Package</span><b>{dr.base?.name ?? "—"}</b></div>
               <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div>
-              <div className="sumr"><span>Billing deal</span><b style={dealGiven ? undefined : { color: "var(--wa)" }}>{dealGiven ? "Set" : "Not set"}</b></div>
+              <div className="sumr"><span>Prices</span><b style={dealGiven ? undefined : { color: "var(--wa)" }}>{dealGiven ? "Set" : "Not set"}</b></div>
+              <div className="sumr"><span>Next</span><b>Machines (optional)</b></div>
               <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span><ChangeList changes={dr.changes} /></div>
               {needWhy ? <div className="ff" style={{ marginTop: 14 }}><span className="fl">Why the changes? <i className="rq">*</i></span><div className="in ta"><textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. 3 shifts, no warranty for Ayurveda" /></div></div> : null}
-              {step === 1
-                ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => setStep(2)}>Next: validity and deal<I n="chev" /></button>
+              {step < 3
+                ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => setStep(step === 1 ? 2 : 3)}>{step === 1 ? "Next: package and limits" : "Next: prices and validity"}<I n="chev" /></button>
                 : <button className="btn wide" style={{ marginTop: 14 }} disabled={!canApprove} onClick={approve}><I n="chk" />{save.isPending ? "Approving…" : "Approve company"}</button>}
-              {step === 2 && needWhy && !why.trim() ? <p className="hlp" style={{ marginTop: 8 }}>Write why the package differs from {dr.base?.name} to approve.</p> : null}
+              {step === 3 && needWhy && !why.trim() ? <p className="hlp" style={{ marginTop: 8 }}>Write why the package differs from {dr.base?.name} to approve.</p> : null}
             </div>
             <div className="card rc"><h5>Not this company?<span className="dsc">Rejecting asks for a reason; {person?.username ?? "the person"} gets it by email.</span></h5><Link className="btn3 wide" href={`/pkg/requests/${req.companyId}/reject`}><I n="x" />Reject request</Link></div>
           </aside>
