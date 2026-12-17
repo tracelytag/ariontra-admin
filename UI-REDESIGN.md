@@ -606,6 +606,15 @@ These go beyond a pure UI change and were explicitly approved.
    - Billing **Period** picker: financial year (Apr–Mar, default this FY), a month, or all time; filters statements, payments, adjustments and shows billed / paid for the period. Balance due stays all time.
 
 18. **Packages → History (owner, 17/12/2026: "change what needs changing").** Frontend only, the stored history is not changed: entries grouped by day with the time on each row; the automatic "Access updated" entries shown in plain words ("… can sign in now", "… cannot sign in (waiting for approval)") with an "Automatic" label, without the internal "old plan: free/active → enterprise/active" part; the reason on its own line ("Why: …"); filters in flow order (Request, Package, Billing, Machines, Company details); stray timeline dots removed.
+
+19. **Packages QC (owner, 17/12/2026: "9/10 for Super Master, Admin and every user"; decisions A–D = Claude's recommendations, approved; every screen approved; code, do not push).**
+   - **A. First month by days (backend, approved):** when a company's first prices start after the 1st, that month's software price and QR pack (price and codes) are charged by days. Station software, machines, AMC, extras and per-code prices are not split. `BACKEND-HANDOFF.md` Phase 5c.
+   - **B. One word, "Prices":** every visible "deal / rates" in the live packages screens and client Settings says Prices (Set prices, Change prices, Prices not set). Routes, code names and the API are unchanged; stored history "Deal set from" is shown as "Prices set from".
+   - **C. One place for companies:** for the Super Master, Master data → Companies opens the packages Companies screen; the Packages sidebar item and group are commented out. Admins keep the old Companies page. The old `/companies` list stays reachable by address (Delete and Export CSV live there only).
+   - **D. Prices required at approval:** Approve stays off until software and code prices are filled, unless "Set prices later" is ticked; "To approve, add: …" shows next to the button.
+   - P0 fixes: toasts no longer claim "Email sent" (the server sends in the background); Billing for all companies fits 1366; emails and web addresses break only after @ . /.
+   - P1 / P2: approve step 2 compact modules, one numbering, summary shows only what is chosen, one Prices card in step 3; Overview with package + limits in one card, this month in one line, only filled detail fields plus one "Not added" line; Billing tab one card when nothing is billed yet, QR card one line when empty; Companies header compact (more rows at 1366×768), "Active companies" KPI, Requests KPI opens Requests; "Prices not set" amber; ₹0.10 not ₹0.1; client Settings opens Your package (General tab hidden for company users, no tab bar with one tab), Contract card only when filled, plain subtitle per role.
+   - Open (owner): the sign-up website is saved as the company's verify domain by the old register route, so "Verify domain added" can be ticked with a normal website; the client dashboard greets by username (the full name is only in the sign-up record); Delete / Export CSV are only on the old Companies page.
 ---
 
 ## 3a. Roles & access (owner decisions, 2026-11-28)
@@ -1059,6 +1068,7 @@ Found while redesigning. Reported here for the dev team.
    - Sign-up: website `abc` → error; `www.company.com` → OK.
 12. **Packages deal (16/12/2026):** Set a deal from "1st of next month" → Billing card shows "Saved, starts 01/…" with the rates; Change deal opens filled with the same rates and date.
 14. **QR codes day by day (17/12/2026):** Billing tab → "QR codes, day by day" card shows this month's codes and the last 3 days; "See all presses" opens the page. Generate codes several times in a day → one row per press under that date. Past the pack: the press that fills it shows "pack full at …" and the rows after it show the extra codes and charge; totals equal "This month so far". A company whose deal starts next month: codes listed, "Not billed". Backend test: `pkg-test/qr-codes-test.ts`.
+16. **Packages QC (17/12/2026):** Approve without prices → button off, "To approve, add: …"; tick "Set prices later" → Approve works. Approve on the 17th → Billing shows software and pack "N of 31 days". Super Master sidebar: one Companies item. Operator → Settings opens Your package, no tab bar. Billing for all companies: no sideways scroll at 1366.
 15. **Packages flow (17/12/2026):** Requests → Review: 3 steps (Request, Package and limits, Prices and validity); Approve → Machines page with the "Next: add machines" note; Skip → Overview. Companies → Open → Overview tab with every card and its link. Billing → Period: this FY by default; pick a month or All time → the lists and totals change, Balance due does not.
 13. **Packages pickers (16/12/2026):** Add machine → Plant dropdown: search box on top, list below, city on one line. AMC → "First AMC due on" calendar near the bottom opens in full (the page makes room and scrolls).
 
@@ -1253,3 +1263,4 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-17 | `e977ee0` | Billing period filter (FY / month / all time) |
 | 2026-12-17 | `8b4d9eb` | After Approve: clear last setup step (approved summary + machines yes / no) instead of the full Machines page |
 | 2026-12-17 | `126c3b3` | Company details merged into Overview (one company page); PAN from the GSTIN on Edit |
+| 2026-12-18 | `85c5939`…`57c602d` | Packages QC (owner "9/10"): P0 fixes, decisions A (first month by days, backend), B (Prices), C (one Companies), D (prices required), P1/P2 polish for Super Master and company users |
