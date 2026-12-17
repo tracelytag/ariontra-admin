@@ -238,7 +238,7 @@ export function History({ id }: { id: number }) {
                     <Fragment key={h.id}>
                       {newDay ? <li className="tl-day"><b>{date(day)}</b> · {weekday(day)}</li> : null}
                       <li className={sys ? "auto" : undefined}><span className="dt">{timeOf(h.at)}</span><span className={`ic2${sys ? " n" : tone}`}><I n={sys ? "info" : icon} /></span>
-                        <div><b>{sys ? sys : h.action}{sys ? <span className="chip c-ne" style={{ marginLeft: 8, height: 20, fontSize: 11 }}>Automatic</span> : null}</b>
+                        <div><b>{sys ? sys : h.action.replace(/^Deal set from/, "Prices set from").replace(/\bdeal\b/g, "prices")}{sys ? <span className="chip c-ne" style={{ marginLeft: 8, height: 20, fontSize: 11 }}>Automatic</span> : null}</b>
                           <p>{[HISTORY_AREAS[h.area], h.by ? (sys ? `after a change by ${h.by}` : `by ${h.by}`) : null].filter(Boolean).join(" · ")}</p>
                           {h.reason ? <p className="why">Why: “{h.reason}”</p> : null}</div></li>
                     </Fragment>
