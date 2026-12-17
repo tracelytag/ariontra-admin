@@ -1248,4 +1248,4 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-17 | `8d60348` | Read-only API: Generate presses per month (owner approved) + test |
 | 2026-12-17 | `2f77b72` | Billing: QR codes day by day card + QR codes page |
 | 2026-12-17 | `1406596` | Packages: 3-step approve, Machines after approve, company Overview tab |
-| 2026-12-17 | (this) | Billing period filter (FY / month / all time) + this log |
+| 2026-12-17 | `e977ee0` | Billing period filter (FY / month / all time) |
