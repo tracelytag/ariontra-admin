@@ -171,16 +171,12 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                   <div className="fs-h"><div className="fs-t"><h3>Validity<span className="dsc">After the end date: sign-in and data stay, new codes stop.</span></h3></div></div>
                   <div className="fs-b"><ValidityFields v={v} /></div>
                 </section>
+                {/* Software price card merged into "Prices" below (QC 17/12/2026: it was a big card with one field). */}
                 <section className="card">
-                  <div className="fs-h"><div className="fs-t"><h3>Software price<span className="dsc">Per month, as agreed with this company. PDF list prices are only hints.</span></h3></div></div>
+                  <div className="fs-h"><div className="fs-t"><h3>Prices<span className="dsc">As agreed with this company; PDF list prices are only hints. QR codes have no limit, they are billed. Machines, station software and AMC come next.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
-                    <div className="ff"><span className="fl">Software, per month {later ? null : <i className="rq">*</i>}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
-                  </div></div>
-                </section>
-                <section className="card">
-                  <div className="fs-h"><div className="fs-t"><h3>QR code price<span className="dsc">QR codes have no limit; they are billed. A monthly pack with a rate above it, or a rate per code. Machines, station software and AMC come next, on the Machines page.</span></h3></div></div>
-                  <div className="fs-b"><div className="grid2">
-                    <div className="ff full"><span className="fl">How codes are billed</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
+                    <div className="ff full"><span className="fl">Software, per month {later ? null : <i className="rq">*</i>}</span><div className="in" style={{ maxWidth: 320 }}><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
+                    <div className="ff full"><span className="fl">How QR codes are billed</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
                     {codeMode === "pack" ? (
                       <>
                         <div className="ff"><span className="fl">Pack size (codes per month) {later ? null : <i className="rq">*</i>}</span><div className="in"><input inputMode="numeric" value={deal.packSize} onChange={setD("packSize")} placeholder="e.g. 50,000" /></div></div>
@@ -208,7 +204,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
               {step === 3 ? <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div> : null}
               {step === 3 ? <div className="sumr"><span>Prices</span><b style={pricesState === "Set" ? undefined : { color: "var(--wa)" }}>{pricesState}</b></div> : null}
               <div className="sumr"><span>Next</span><b>Machines (optional)</b></div>
-              {step === 1 ? null : <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span><ChangeList changes={dr.changes} /></div>}
+              {step === 1 ? null : <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span>{dr.changes.length ? <ChangeList changes={dr.changes} /> : null}</div>}
               {needWhy ? <div className="ff" style={{ marginTop: 14 }}><span className="fl">Why the changes? <i className="rq">*</i></span><div className="in ta"><textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. 3 shifts, no warranty for Ayurveda" /></div></div> : null}
               {step < 3
                 ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => setStep(step === 1 ? 2 : 3)}>{step === 1 ? "Next: package and limits" : "Next: prices and validity"}<I n="chev" /></button>

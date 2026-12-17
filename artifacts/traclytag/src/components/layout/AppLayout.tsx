@@ -155,7 +155,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     [null, ["/dashboard"]],
     ["Master data", ["/products", "/companies", "/pkg", "/marketed-by", "/users", "/locations"]],
     ["Production", ["/production/batches", "/production/codes", "/mapping-code", "/customer-scan", "/production/summary", "/reports"]],
-    ["Packages", ["/pkg"]],
+    // ["Packages", ["/pkg"]], // decision C: the Super Master's Companies (/pkg) is in Master data (QC: it showed twice)
     ["Account", ["/profile", "/settings", "/system", "/support"]],
   ] as [string | null, string[]][])
     .map(([label, hrefs]) => ({

@@ -77,3 +77,5 @@
    limit steppers no wider than a short number needs. */
 .pkg-a.pkg-live .pk .lm{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 16px}
 .pkg-a.pkg-live .lim .stp{max-width:220px}
+.pkg-a.pkg-live label.later{flex-wrap:nowrap}
+.pkg-a.pkg-live label.later input{flex:none}
