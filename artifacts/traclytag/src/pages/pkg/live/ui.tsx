@@ -150,8 +150,9 @@ function TopTab({ href, on, children }: { href: string; on: boolean; children: R
 // ---- One company: breadcrumb, name, chips, tabs -------------------------------------------
 
 export type CompanyTab = "overview" | "package" | "billing" | "machines" | "details" | "history";
-// Overview first (owner, 17/12/2026): everything the company has, in one place.
-const TABS: [CompanyTab, string][] = [["overview", "Overview"], ["package", "Package & limits"], ["billing", "Billing"], ["machines", "Machines & devices"], ["details", "Company details"], ["history", "History"]];
+// Overview first (owner, 17/12/2026): everything the company has, in one place. "Company details" is part of it
+// (its cards are at the bottom of Overview). Was: ["details", "Company details"] between Machines and History.
+const TABS: [CompanyTab, string][] = [["overview", "Overview"], ["package", "Package & limits"], ["billing", "Billing"], ["machines", "Machines & devices"], ["history", "History"]];
 
 export function useCompany(id: number) {
   return usePkg<CompanyResp>(`/pkg/companies/${id}`);

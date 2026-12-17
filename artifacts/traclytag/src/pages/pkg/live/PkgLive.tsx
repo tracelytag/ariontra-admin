@@ -69,7 +69,7 @@ export default function PkgLive() {
           <Route path="/pkg/company/:id/machines"><WithId c={Machines} /></Route>
           <Route path="/pkg/company/:id/machines/new"><WithId c={(p) => <MachineForm id={p.id} />} /></Route>
           <Route path="/pkg/company/:id/machines/:mid"><MachineRoute /></Route>
-          <Route path="/pkg/company/:id/details"><WithId c={CompanyDetails} /></Route>
+          <Route path="/pkg/company/:id/details"><WithId c={CompanyOverview} /></Route>{/* was CompanyDetails: the tab is part of Overview since 17/12/2026 */}
           <Route path="/pkg/company/:id/history"><WithId c={History} /></Route>
           <Route path="/pkg/billing"><BillingAll /></Route>
           <Route path="/pkg/emails"><Emails /></Route>

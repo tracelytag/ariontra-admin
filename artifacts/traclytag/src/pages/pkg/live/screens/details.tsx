@@ -13,8 +13,8 @@ const domainError = (v: unknown) => {
   return !d || (d.startsWith("verify.") && d.split(".").filter(Boolean).length >= 3) ? null : "Must start with verify. (e.g. verify.company.com), without https://";
 };
 
-function Fact({ k, v, mono }: { k: string; v: string | null | undefined; mono?: boolean }) {
-  return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined}>{v}</b> : <b className="no">Not added</b>}</div>;
+function Fact({ k, v, mono, hint }: { k: string; v: string | null | undefined; mono?: boolean; hint?: string }) {
+  return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined}>{v}</b> : <b className="no">Not added</b>}{hint ? <span className="hlp" style={{ display: "block", marginTop: 2 }}>{hint}</span> : null}</div>;
 }
 
 type Field = { key: string; label: string; required?: boolean; mono?: boolean; full?: boolean; placeholder?: string; dsc?: string; upper?: boolean };
@@ -26,7 +26,9 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; 
   const val = (k: string) => ((d as Record<string, unknown>)[k] as string | null) ?? "";
   const [f, setF] = useState<Record<string, string>>({});
   const save = usePkgSave("PUT", `/pkg/companies/${id}/details`);
-  const start = () => { setF(Object.fromEntries(fields.map((x) => [x.key, val(x.key)]))); setTouched({}); save.reset(); setEditing(true); };
+  // An empty PAN is filled from the GSTIN when Edit opens (sign-up stores the GSTIN only); Save writes it.
+  const panInGstin = fields.some((x) => x.key === "pan") && !val("pan") ? panFromGstin(val("gstin")) : "";
+  const start = () => { setF({ ...Object.fromEntries(fields.map((x) => [x.key, val(x.key)])), ...(panInGstin ? { pan: panInGstin } : {}) }); setTouched({}); save.reset(); setEditing(true); };
   const changed = fields.filter((x) => (f[x.key] ?? "").trim() !== val(x.key));
   // Errors of the changed fields only (shown under each field; Save stays off while any is left).
   const errs: Record<string, string> = {};
@@ -61,7 +63,7 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; 
           : <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={start}><I n={addLabel && isEmpty ? "plus" : "pen"} />{addLabel && isEmpty ? "Add" : "Edit"}</button>}
       </div>
       {!editing ? (
-        <div className="fs-b">{isEmpty && empty ? empty : <div className="facts">{fields.map((x) => <Fact key={x.key} k={x.label} v={val(x.key)} mono={x.mono} />)}</div>}</div>
+        <div className="fs-b">{isEmpty && empty ? empty : <div className="facts">{fields.map((x) => <Fact key={x.key} k={x.label} v={val(x.key)} mono={x.mono} hint={x.key === "pan" && panInGstin ? `In the GSTIN: ${panInGstin}. Edit fills it.` : undefined} />)}</div>}</div>
       ) : (
         <div className="fs-b">
           <div className="grid2">
@@ -119,42 +121,60 @@ function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
   );
 }
 
-export function CompanyDetails({ id }: { id: number }) {
-  const { data: c, isLoading, error } = useCompany(id);
-  const d = c?.details;
-  const done = d ? [!!d.gstin, !!d.companyPrefix, !!d.companyUrl] : [];
+/** The company's identity cards (editable), used on the Overview tab (owner, 17/12/2026: one page, not two). */
+export function CompanyDetailsCards({ id, c }: { id: number; c: CompanyResp }) {
+  const d = c.details;
+  return (
+    <>
+      <EditCard id={id} title="Company" d={d} fields={[
+        { key: "name", label: "Company name", required: true }, { key: "email", label: "Email", required: true }, { key: "address", label: "Address", full: true },
+      ]} />
+      <EditCard id={id} title="Tax and licences" dsc="Add only the ones the company has." d={d} fields={[
+        { key: "gstin", label: "GSTIN", mono: true, upper: true, placeholder: "e.g. 24AAACA1234F1ZG" }, { key: "pan", label: "PAN", mono: true, upper: true, placeholder: "e.g. AAACA1234F" },
+        { key: "cin", label: "CIN", mono: true, upper: true, placeholder: "21 characters" }, { key: "msmeRegistrationNo", label: "MSME registration", mono: true, upper: true, placeholder: "e.g. UDYAM-GJ-01-1234567" }, { key: "fssaiLicenseNo", label: "FSSAI licence", mono: true, placeholder: "14 digits" },
+        { key: "drugLicenseNo", label: "Drug licence", mono: true, upper: true }, { key: "iecCode", label: "IEC code", mono: true, upper: true, placeholder: "PAN or 10 digits" },
+      ]} />
+      <EditCard id={id} title="GS1 company prefix" d={d} addLabel
+        fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 11 digits, from the GS1 India certificate." }]}
+        empty={<div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>} />
+      <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]} />
+      <ContractCard id={id} c={c.contract} />
+    </>
+  );
+}
+
+/** "Ready to make codes" checklist (GSTIN, GS1 prefix, verify domain). */
+export function ReadyCard({ c }: { c: CompanyResp }) {
+  const d = c.details;
+  const done = [!!d.gstin, !!d.companyPrefix, !!d.companyUrl];
   const n = done.filter(Boolean).length;
   return (
+    <div className="card rc"><h5>Ready to make codes</h5>
+      <div className="big num">{n} <span style={{ fontSize: 15, color: "var(--muted)", fontWeight: 500 }}>of 3 done</span></div>
+      <div className={n === 3 ? "bar" : "bar w"} style={{ margin: "10px 0 16px" }}><i style={{ width: `${Math.round((n / 3) * 100)}%` }} /></div>
+      <ul className="chk">
+        {[["GSTIN added", done[0]], ["GS1 company prefix", done[1]], ["Verify domain added", done[2]]].map(([t, ok]) => (
+          <li key={String(t)}><span className={ok ? "b y" : "b n"}><I n={ok ? "chk" : "x"} s={false} /></span>{t}</li>
+        ))}
+      </ul>
+      <p className="hlp" style={{ marginTop: 14 }}>Missing items do not stop saving. Added on {date(d.createdAt)}.</p>
+    </div>
+  );
+}
+
+/* Was the "Company details" tab (kept, not linked: its route now opens the Overview, owner 17/12/2026). */
+export function CompanyDetails({ id }: { id: number }) {
+  const { data: c, isLoading, error } = useCompany(id);
+  return (
     <section className="scr on">
-      <CompanyHeader id={id} tab="details" />
-      {!d ? <PageState loading={isLoading} error={error} /> : (
+      <CompanyHeader id={id} tab="overview" />
+      {!c ? <PageState loading={isLoading} error={error} /> : (
         <div className="body pad"><div className="flay">
           <div className="fcol">
             <p className="hlp" style={{ margin: 0 }}>These details are the same ones the Companies page shows; a change here shows there too.</p>
-            <EditCard id={id} title="Company" d={d} fields={[
-              { key: "name", label: "Company name", required: true }, { key: "email", label: "Email", required: true }, { key: "address", label: "Address", full: true },
-            ]} />
-            <EditCard id={id} title="Tax and licences" dsc="Add only the ones the company has." d={d} fields={[
-              { key: "gstin", label: "GSTIN", mono: true, upper: true, placeholder: "e.g. 24AAACA1234F1ZG" }, { key: "pan", label: "PAN", mono: true, upper: true, placeholder: "e.g. AAACA1234F" },
-              { key: "cin", label: "CIN", mono: true, upper: true, placeholder: "21 characters" }, { key: "msmeRegistrationNo", label: "MSME registration", mono: true, upper: true, placeholder: "e.g. UDYAM-GJ-01-1234567" }, { key: "fssaiLicenseNo", label: "FSSAI licence", mono: true, placeholder: "14 digits" },
-              { key: "drugLicenseNo", label: "Drug licence", mono: true, upper: true }, { key: "iecCode", label: "IEC code", mono: true, upper: true, placeholder: "PAN or 10 digits" },
-            ]} />
-            <EditCard id={id} title="GS1 company prefix" d={d} addLabel
-              fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 11 digits, from the GS1 India certificate." }]}
-              empty={<div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>} />
-            <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]} />
-            <ContractCard id={id} c={c!.contract} />
+            <CompanyDetailsCards id={id} c={c} />
           </div>
-          <aside className="rail"><div className="card rc"><h5>Ready to make codes</h5>
-            <div className="big num">{n} <span style={{ fontSize: 15, color: "var(--muted)", fontWeight: 500 }}>of 3 done</span></div>
-            <div className={n === 3 ? "bar" : "bar w"} style={{ margin: "10px 0 16px" }}><i style={{ width: `${Math.round((n / 3) * 100)}%` }} /></div>
-            <ul className="chk">
-              {[["GSTIN added", done[0]], ["GS1 company prefix", done[1]], ["Verify domain added", done[2]]].map(([t, ok]) => (
-                <li key={String(t)}><span className={ok ? "b y" : "b n"}><I n={ok ? "chk" : "x"} s={false} /></span>{t}</li>
-              ))}
-            </ul>
-            <p className="hlp" style={{ marginTop: 14 }}>Missing items do not stop saving. Added on {date(d.createdAt)}.</p>
-          </div></aside>
+          <aside className="rail"><ReadyCard c={c} /></aside>
         </div></div>
       )}
     </section>

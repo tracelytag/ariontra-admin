@@ -38,3 +38,6 @@
 .pkg-a.pkg-live .miniday>span{color:var(--body)}
 .pkg-a.pkg-live .nodeal{padding:12px 14px;border-radius:12px;background:var(--wab2);border:1px solid #F2D29B;color:#7A3E06;font-size:12.5px;margin-bottom:14px}
 .pkg-a.pkg-live .fcol>.nodeal{margin-bottom:0}
+/* Overview: "Company details" section heading (17/12/2026). */
+.pkg-a.pkg-live .sec-t{display:flex;align-items:baseline;gap:12px;margin-top:12px;padding-top:20px;border-top:1px solid var(--line)}
+.pkg-a.pkg-live .sec-t h2{margin:0;font-size:16px;font-weight:650;color:var(--navy)}

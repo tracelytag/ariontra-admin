@@ -2,7 +2,8 @@
  * Packages (live): company Overview tab (owner, 17/12/2026: "everything the company has, in one place").
  * One look at the package, validity, limits use, prices, this month's QR codes, machines and AMC, extras, balance and
  * contract. Read only; every card links to the tab where it is changed. No new API: the same calls the other tabs use.
- * Company details stays only for the company's identity (GSTIN, PAN, address), so nothing is shown twice there.
+ * Since 17/12/2026 (owner: "Overview and Company details, both?") the company's identity cards (name, tax, GS1, domain,
+ * contract) are at the bottom of this page, editable in place; the separate Company details tab is gone.
  */
 import { Link } from "wouter";
 import { usePkg, type BillingResp, type MachinesResp, type PackageResp, type LimitKey } from "../api";
@@ -10,11 +11,10 @@ import { date, inr, num } from "../fmt";
 import { CompanyHeader, I, PageState, useCompany } from "../ui";
 import { dealLines } from "./billing";
 import { QrCodesCard } from "./codes";
+import { CompanyDetailsCards, ReadyCard } from "./details";
 
 const LIMITS: [LimitKey, string][] = [["products", "Products"], ["skus", "SKUs"], ["users", "Users"], ["plants", "Plants"]];
 const TYPE: Record<string, string> = { print: "Print station", aggregation: "Aggregation station" };
-const GS1C: Record<string, string> = { none: "None", basic: "Basic", full: "Full" };
-const HOST: Record<string, string> = { shared: "Shared cloud", dedicated: "Dedicated" };
 
 function Head({ title, dsc, href, link }: { title: string; dsc?: string; href: string; link: string }) {
   return (
@@ -115,6 +115,9 @@ export function CompanyOverview({ id }: { id: number }) {
                   <div className="fs-b">{extras.map((e) => <div key={e.id} className="sumr"><span>{e.label}{e.endDate ? ` · till ${date(e.endDate)}` : ""}</span><b className="num">{inr(e.amount)} / {e.frequency === "yearly" ? "year" : "month"}</b></div>)}</div>
                 </section>
               ) : null}
+
+              <div className="sec-t" id="details"><h2>Company details</h2><span className="hlp">The same details the Companies page shows; a change here shows there too.</span></div>
+              <CompanyDetailsCards id={id} c={co} />
             </div>
 
             <aside className="rail">
@@ -124,12 +127,7 @@ export function CompanyOverview({ id }: { id: number }) {
                 <div className="sumr"><span>Balance due</span><b className="num" style={bill.balance > 0 ? { color: "var(--wa)" } : undefined}>{inr(bill.balance)}</b></div>
                 <Link className="btn2 wide" style={{ marginTop: 12 }} href={`${base}/billing`}>Open billing ›</Link>
               </div>
-              <div className="card rc"><h5>Contract</h5>
-                <div className="sumr"><span>GS1 consulting</span><b>{co.contract?.gs1Consulting ? GS1C[co.contract.gs1Consulting] ?? co.contract.gs1Consulting : "—"}</b></div>
-                <div className="sumr"><span>Data retention</span><b>{co.contract?.dataRetentionYears ? `${co.contract.dataRetentionYears} year${co.contract.dataRetentionYears > 1 ? "s" : ""}` : "—"}</b></div>
-                <div className="sumr"><span>Hosting</span><b>{co.contract?.hosting ? HOST[co.contract.hosting] ?? co.contract.hosting : "—"}</b></div>
-                <Link className="btn2 wide" style={{ marginTop: 12 }} href={`${base}/details`}>Company details ›</Link>
-              </div>
+              <ReadyCard c={co} />
               {co.admin ? (
                 <div className="card rc"><h5>Company Admin</h5>
                   <div className="sumr"><span>Name</span><b>{co.admin.fullName || co.admin.username}</b></div>
