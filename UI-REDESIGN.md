@@ -1250,4 +1250,4 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-17 | `1406596` | Packages: 3-step approve, Machines after approve, company Overview tab |
 | 2026-12-17 | `e977ee0` | Billing period filter (FY / month / all time) |
 | 2026-12-17 | `8b4d9eb` | After Approve: clear last setup step (approved summary + machines yes / no) instead of the full Machines page |
-| 2026-12-17 | (next) | Company details merged into Overview (one company page); PAN from the GSTIN on Edit |
+| 2026-12-17 | `126c3b3` | Company details merged into Overview (one company page); PAN from the GSTIN on Edit |
