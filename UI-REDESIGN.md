@@ -596,6 +596,8 @@ These go beyond a pure UI change and were explicitly approved.
    - **Auto-fill:** a valid GSTIN fills an empty PAN (characters 3 to 12 of the GSTIN), with a small toast.
    - Typing stops at the longest allowed length (GSTIN 15, PAN 10, CIN 21, MSME 19, FSSAI 14, IEC 10, GLN 13). Identifiers are saved trimmed and in capitals; MSME typed with spaces is saved as `UDYAM-XX-00-0000000`.
    - Was: Company form had loose GSTIN / PAN / FSSAI / IEC (digits only) / GS1 checks; Location only GLN length; others none. Old rules are commented out in the code.
+
+16. **Billing → QR codes day by day (owner, 16–17/12/2026; preview `design-previews/billing-qr-codes-v1.html` approved with the read-only backend).** New card on the Billing tab and a new page `/pkg/company/:id/billing/codes`: every Generate press grouped by date with time, product, batch, level, codes, month total after, codes above the pack and their charge; month switch, "Above the pack only", Export CSV. Months with no deal list the codes as "Not billed". New read-only API `GET /api/pkg/companies/:id/codes` (see `BACKEND-HANDOFF.md` Phase 5b). The pack stays per **month** (a daily limit would be a deal change: not done).
 ---
 
 ## 3a. Roles & access (owner decisions, 2026-11-28)
@@ -1048,6 +1050,7 @@ Found while redesigning. Reported here for the dev team.
    - Add / Edit user: phone and email errors show under the field.
    - Sign-up: website `abc` → error; `www.company.com` → OK.
 12. **Packages deal (16/12/2026):** Set a deal from "1st of next month" → Billing card shows "Saved, starts 01/…" with the rates; Change deal opens filled with the same rates and date.
+14. **QR codes day by day (17/12/2026):** Billing tab → "QR codes, day by day" card shows this month's codes and the last 3 days; "See all presses" opens the page. Generate codes several times in a day → one row per press under that date. Past the pack: the press that fills it shows "pack full at …" and the rows after it show the extra codes and charge; totals equal "This month so far". A company whose deal starts next month: codes listed, "Not billed". Backend test: `pkg-test/qr-codes-test.ts`.
 13. **Packages pickers (16/12/2026):** Add machine → Plant dropdown: search box on top, list below, city on one line. AMC → "First AMC due on" calendar near the bottom opens in full (the page makes room and scrolls).
 
 ---
@@ -1234,3 +1237,6 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-16 | `5f12ec8` | Packages: calendar / dropdown near the bottom no longer cut off |
 | 2026-12-16 | `e370f25` | Sign-up: stricter GST, email and website checks |
 | 2026-12-16 | `c68acdd` | Packages → Billing: a deal saved to start later shows on the Billing card and fills Change deal (was empty "Set deal", looked unsaved) |
+| 2026-12-17 | `02ac0d5` | Design preview: Billing → QR codes day by day |
+| 2026-12-17 | `8d60348` | Read-only API: Generate presses per month (owner approved) + test |
+| 2026-12-17 | `2f77b72` | Billing: QR codes day by day card + QR codes page |
