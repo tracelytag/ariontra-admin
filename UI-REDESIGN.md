@@ -601,7 +601,7 @@ These go beyond a pure UI change and were explicitly approved.
 
 17. **Packages flow (owner, 17/12/2026: "code me hi kar", no preview).** Frontend only, same API calls.
    - Review request in 3 steps: **1 Request** (who signed up, what they asked for) → **2 Package and limits** → **3 Prices and validity** (validity, software price, QR code price in its own card). Same approve payload.
-   - After Approve the **Machines** page opens with "Company approved. Next: add machines" (Add machine / Skip → Overview). Machines are not created before approval (a rejected request would leave machines and keys behind; it would also need a backend change).
+   - After Approve the **Machines** page opens as the last setup step: "<company> is approved" (package, valid till, prices set or not) and "Last step: machines (optional)" with **Yes, add a machine** / **No machines, finish setup** (→ Overview), a Setup checklist on the right; empty tables hidden. After a machine is saved the normal page shows with "Finish setup". (17/12/2026 owner: the first version, a grey note above the full page, was confusing.) Machines are not created before approval (a rejected request would leave machines and keys behind; it would also need a backend change).
    - New first company tab **Overview**: package, validity, limits use, prices, this month's QR codes, machines and AMC, extras, money, contract, company Admin; each card links to the tab where it is changed. Opening a company lands on Overview. **Company details** stays for identity only (owner's idea was to put everything there; Overview was chosen so nothing is shown twice).
    - Billing **Period** picker: financial year (Apr–Mar, default this FY), a month, or all time; filters statements, payments, adjustments and shows billed / paid for the period. Balance due stays all time.
 ---
@@ -1249,3 +1249,4 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-17 | `2f77b72` | Billing: QR codes day by day card + QR codes page |
 | 2026-12-17 | `1406596` | Packages: 3-step approve, Machines after approve, company Overview tab |
 | 2026-12-17 | `e977ee0` | Billing period filter (FY / month / all time) |
+| 2026-12-17 | `8b4d9eb` | After Approve: clear last setup step (approved summary + machines yes / no) instead of the full Machines page |

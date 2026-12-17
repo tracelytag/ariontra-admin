@@ -44,7 +44,7 @@ export function Machines({ id }: { id: number }) {
             ) : null}
             {setup ? null : <>
             <section className="card">
-              <div className="fs-h"><div className="fs-t"><h3>Machines<span className="dsc">Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key.</span></h3></div>{legacy ? null : <Link className="btn sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/machines/new`}><I n="plus" />Add machine</Link>}</div>
+              <div className="fs-h"><div className="fs-t"><h3>Machines<span className="dsc">Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key.</span></h3></div>{legacy ? null : <Link className="btn sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/machines/new${justApproved ? "?next=1" : ""}`}><I n="plus" />Add machine</Link>}</div>
               <div className="tw" style={{ border: 0, borderRadius: 0 }}><table><thead><tr><th>Machine</th><th className="money">Station software</th><th>AMC</th><th>Station key</th><th /></tr></thead><tbody>
                 {machines.map((x) => {
                   const ks = keyState(x.keys[0]);
@@ -110,7 +110,7 @@ function SetupStep({ id }: { id: number }) {
       <section className="card">
         <div className="fs-h"><span className="fs-n">4</span><div className="fs-t"><h3>Last step: machines <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional</span><span className="dsc">Does this company take print or aggregation machines from you? Each machine has its price, station software per month and AMC, and they go on the bill.</span></h3></div></div>
         <div className="fs-b" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <Link className="btn" href={`/pkg/company/${id}/machines/new`}><I n="plus" />Yes, add a machine</Link>
+          <Link className="btn" href={`/pkg/company/${id}/machines/new?next=1`}><I n="plus" />Yes, add a machine</Link>
           <Link className="btn2" href={`/pkg/company/${id}/overview`}>No machines, finish setup</Link>
         </div>
       </section>
@@ -144,7 +144,8 @@ type Loc = { id: number; name: string; city: string | null; type: string | null 
 
 function MachineFields({ id, x }: { id: number; x?: Machine }) {
   const edit = !!x;
-  const back = `/pkg/company/${id}/machines`;
+  // In the setup flow after Approve (?next=1) Save / Cancel return to the setup step.
+  const back = `/pkg/company/${id}/machines${typeof window !== "undefined" && new URLSearchParams(window.location.search).get("next") === "1" ? "?next=1" : ""}`;
   const [, go] = useLocation();
   const locs = usePkg<Loc[]>(`/pkg/companies/${id}/locations`);
   const s = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
