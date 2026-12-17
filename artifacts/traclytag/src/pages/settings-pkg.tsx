@@ -57,7 +57,7 @@ export function SettingsTabs({ tab }: { tab: "general" | "package" | "billing" }
   if (!t.show) return null;
   return (
     <nav className="spk-tabs" aria-label="Settings sections">
-      <Link href="/settings" className={tab === "general" ? "on" : undefined}>General</Link>
+      {/* <Link href="/settings" className={tab === "general" ? "on" : undefined}>General</Link>  QC 17/12/2026: empty for company users (only a lock), so hidden */}
       <Link href="/settings/package" className={tab === "package" ? "on" : undefined}>Your package</Link>
       {t.billing ? <Link href="/settings/billing" className={tab === "billing" ? "on" : undefined}>Billing</Link> : null}
     </nav>

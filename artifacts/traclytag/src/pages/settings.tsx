@@ -126,7 +126,9 @@ export default function Settings() {
   // Client screens page 3: /settings/package and /settings/billing for company users with a package.
   const [loc] = useLocation();
   const pkgTabs = usePkgSettingsTabs();
-  const tab: "general" | "package" | "billing" = !pkgTabs.show ? "general" : loc.startsWith("/settings/billing") && pkgTabs.billing ? "billing" : loc.startsWith("/settings/package") ? "package" : "general";
+  // QC 17/12/2026: company users never land on the empty "General" tab (it only said "Only the Super Master can change
+  // these settings"): with a package, /settings opens Your package. Was: "general" unless the address said package / billing.
+  const tab: "general" | "package" | "billing" = !pkgTabs.show ? "general" : loc.startsWith("/settings/billing") && pkgTabs.billing ? "billing" : "package";
 
   // v4: settings keep the v3 card look (.f3) and the sticky header, no hero (see UI-REDESIGN.md).
   const header = (subtitle: string) => (
@@ -148,7 +150,8 @@ export default function Settings() {
   if (!isSuperMaster) {
     return (
       <div className="ari-pg f3 sheet-sc">
-        {header(pkgTabs.show ? "Your package: everyone who opens Settings. Billing: the company Admin always; other users only if the Admin allows it." : "Platform settings.")}
+        {/* QC 17/12/2026: plain words for each role (everyone saw the rule about who sees billing). */}
+        {header(!pkgTabs.show ? "Settings are managed by ARIONTRA." : pkgTabs.isAdmin ? "Your company's package and billing. You choose if other users see billing." : "Your company's package: what it includes and its limits.")}
         <section className="body ent">
           <SettingsTabs tab={tab} />
           {tab === "package" ? <div style={{ marginTop: 18 }}><YourPackageTab /></div>
