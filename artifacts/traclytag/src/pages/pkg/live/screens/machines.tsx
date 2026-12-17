@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { usePkg, usePkgSave, type MachinesResp, type PackageResp, isoOf, dateOf, todayIso, parseAmount } from "../api";
 import { date, dateTime, inr, num } from "../fmt";
-import { CompanyHeader, Confirm, FormHeader, I, KeyShown, PageState, RowsState, SaveError, toast, PDate, PCombo } from "../ui";
+import { CompanyHeader, Confirm, FormHeader, I, KeyShown, PageState, RowsState, SaveError, toast, PDate, PCombo, useCompany } from "../ui";
 import { Link, useLocation } from "wouter";
 
 type Machine = MachinesResp["machines"][number];
@@ -25,6 +25,7 @@ export function Machines({ id }: { id: number }) {
   const legacy = p.data?.legacy;
   const nextAmc = active.map((x) => x.amcNextDue).filter(Boolean).sort()[0] ?? null;
   const justApproved = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("next") === "1";
+  const setup = justApproved && machines.length === 0;
 
   return (
     <section className="scr on">
@@ -32,14 +33,16 @@ export function Machines({ id }: { id: number }) {
       {!m.data || !p.data ? <PageState loading={m.isLoading || p.isLoading} error={m.error || p.error} /> : (
         <div className="body pad"><div className="flay">
           <div className="fcol">
-            {/* Right after Approve (owner flow 17/12/2026: software to hardware, end to end): add the company's machines now, or skip. */}
-            {justApproved ? (
+            {/* Right after Approve with no machines yet: the last setup step only (owner 17/12/2026: the page was confusing:
+                two Add buttons, an easy-to-miss grey note, an unclear Skip, empty tables). Was: a grey note above the full page. */}
+            {setup ? <SetupStep id={id} /> : null}
+            {justApproved && !setup ? (
               <div className="note n-in" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <I n="info" /><span style={{ flex: 1 }}><b>Company approved.</b> Next: add the machines you give this company (price, station software, AMC). Optional: skip if there are none.</span>
-                <Link className="btn sm" href={`/pkg/company/${id}/machines/new`}><I n="plus" />Add machine</Link>
-                <Link className="btn2 sm" href={`/pkg/company/${id}/overview`}>Skip</Link>
+                <I n="chk" /><span style={{ flex: 1 }}><b>Machines added.</b> Add another, or finish the setup.</span>
+                <Link className="btn sm" href={`/pkg/company/${id}/overview`}>Finish setup ›</Link>
               </div>
             ) : null}
+            {setup ? null : <>
             <section className="card">
               <div className="fs-h"><div className="fs-t"><h3>Machines<span className="dsc">Each machine: price (one time), station software per month (from the month it was installed, full month), AMC and its station key.</span></h3></div>{legacy ? null : <Link className="btn sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/machines/new`}><I n="plus" />Add machine</Link>}</div>
               <div className="tw" style={{ border: 0, borderRadius: 0 }}><table><thead><tr><th>Machine</th><th className="money">Station software</th><th>AMC</th><th>Station key</th><th /></tr></thead><tbody>
@@ -75,13 +78,14 @@ export function Machines({ id }: { id: number }) {
                 </tbody></table></div>
               )}
             </section>
+            </>}
           </div>
           <aside className="rail">
-            <div className="card rc"><h5>This company</h5>
+            {setup ? <SetupChecklist id={id} /> : <div className="card rc"><h5>This company</h5>
               <div className="sumr"><span>Machines</span><b>{num(active.length)}</b></div>
               <div className="sumr"><span>Station software</span><b>{inr(active.reduce((s, x) => s + (x.stationMonthly ?? 0), 0))} / month</b></div>
               <div className="sumr"><span>Next AMC due</span><b className="num">{nextAmc ? date(nextAmc) : "—"}</b></div>
-            </div>
+            </div>}
           </aside>
         </div></div>
       )}
@@ -90,6 +94,42 @@ export function Machines({ id }: { id: number }) {
 }
 
 /** Add machine (no machineId) or Edit machine (+ station key, remove). */
+/** Last setup step after Approve: what was set, and one clear question about machines. */
+function SetupStep({ id }: { id: number }) {
+  const c = useCompany(id).data;
+  return (
+    <>
+      <section className="card">
+        <div className="fs-h"><span className="fs-n ok"><I n="chk" /></span><div className="fs-t"><h3>{c ? c.name : "Company"} is approved<span className="dsc">The company Admin can sign in now. You can change any of this later from the company's tabs.</span></h3></div></div>
+        <div className="fs-b"><div className="facts">
+          <div className="fact"><small>Package</small><b>{c?.package?.name ?? "—"}{c?.package?.changes ? ` + ${c.package.changes} change${c.package.changes > 1 ? "s" : ""}` : ""}</b></div>
+          <div className="fact"><small>Valid till</small><b className="num">{date(c?.validTo)}</b></div>
+          <div className="fact"><small>Prices</small>{c?.dealSet ? <b>Set</b> : <b style={{ color: "var(--wa)" }}>Not set yet</b>}</div>
+        </div></div>
+      </section>
+      <section className="card">
+        <div className="fs-h"><span className="fs-n">4</span><div className="fs-t"><h3>Last step: machines <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional</span><span className="dsc">Does this company take print or aggregation machines from you? Each machine has its price, station software per month and AMC, and they go on the bill.</span></h3></div></div>
+        <div className="fs-b" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link className="btn" href={`/pkg/company/${id}/machines/new`}><I n="plus" />Yes, add a machine</Link>
+          <Link className="btn2" href={`/pkg/company/${id}/overview`}>No machines, finish setup</Link>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function SetupChecklist({ id }: { id: number }) {
+  const c = useCompany(id).data;
+  const items: [string, boolean | null][] = [["Request reviewed", true], ["Package and limits", true], ["Prices", c ? c.dealSet : null], ["Machines (optional)", null]];
+  return (
+    <div className="card rc"><h5>Setup</h5>
+      <ul className="chk">
+        {items.map(([t, ok]) => <li key={t}><span className={ok ? "b y" : "b n"}><I n={ok ? "chk" : ok === false ? "x" : "plus"} s={false} /></span>{t}{ok === false ? <span className="hlp">· set in Billing</span> : null}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 export function MachineForm({ id, machineId }: { id: number; machineId?: number }) {
   const m = usePkg<MachinesResp>(machineId ? `/pkg/companies/${id}/machines` : null);
   const back = `/pkg/company/${id}/machines`;
