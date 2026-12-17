@@ -128,7 +128,7 @@ export async function computeStatement(tx: Q, companyId: number, m: string): Pro
   let extraCodes = 0;
   const pressText = `${codes.toLocaleString("en-IN")} codes made in ${presses} Generate press${presses === 1 ? "" : "es"}${dm.from > b.first ? ` from ${dmy(dm.from)}` : ""}`;
   if (d.code_mode === "pack") {
-    if (!expired) lines.push({ label: `QR pack (${(packSize ?? 0).toLocaleString("en-IN")} codes)`, amount: r2((N(d.pack_price) ?? 0) * (part ? part.share : 1)), detail: partText ? `${pressText} · ${partText} of the ${(fullPack ?? 0).toLocaleString("en-IN")}-code pack` : pressText });
+    if (!expired) lines.push({ label: `QR pack (${(packSize ?? 0).toLocaleString("en-IN")} codes)`, amount: r2((N(d.pack_price) ?? 0) * (part ? part.share : 1)), detail: part ? `${codes.toLocaleString("en-IN")} codes in ${presses} Generate press${presses === 1 ? "" : "es"} · ${part.days} of ${part.dim} days of the ${(fullPack ?? 0).toLocaleString("en-IN")}-code pack, from ${dmy(dm.from)}` : pressText });
     extraCodes = Math.max(0, codes - (expired ? 0 : packSize ?? 0));
     if (extraCodes > 0) lines.push({ label: "Extra codes", amount: r2(extraCodes * (N(d.extra_code_rate) ?? 0)), detail: `${extraCodes.toLocaleString("en-IN")} × ${rs(d.extra_code_rate)}` });
   } else if (codes > 0) {

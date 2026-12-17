@@ -8,7 +8,7 @@
 import { Link } from "wouter";
 import { usePkg, type BillingResp, type MachinesResp, type PackageResp, type LimitKey } from "../api";
 import { date, inr, monthName, num } from "../fmt";
-import { CompanyHeader, I, PageState, useCompany } from "../ui";
+import { CompanyHeader, I, PageState, useCompany, Wrap } from "../ui";
 import { dealLines } from "./billing";
 // import { QrCodesCard } from "./codes"; (QC 17/12/2026: Billing tab only)
 import { CompanyDetailsCards, ReadyCard } from "./details";
@@ -136,7 +136,7 @@ export function CompanyOverview({ id }: { id: number }) {
               {co.admin ? (
                 <div className="card rc"><h5>Company Admin</h5>
                   <div className="sumr"><span>Name</span><b>{co.admin.fullName || co.admin.username}</b></div>
-                  <div className="sumr"><span>Email</span><b style={{ wordBreak: "break-all" }}>{co.admin.email}</b></div>
+                  <div className="sumr"><span>Email</span><b><Wrap text={co.admin.email} /></b></div>
                   {co.admin.phone ? <div className="sumr"><span>Phone</span><b>{co.admin.phone}</b></div> : null}
                 </div>
               ) : null}

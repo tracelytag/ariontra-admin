@@ -145,12 +145,12 @@ export function Billing({ id, open }: { id: number; open?: string }) {
               {legacy ? null : (
                 <div className="card rc">
                   <h5>Prices<span className="dsc">A change asks "from which date". Past months never change.</span></h5>
-                  {data.currentDeal ? dealLines(data.currentDeal).map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b className={k === "Since" ? "num" : undefined}>{v}</b></div>)
+                  {data.currentDeal ? dealLines(data.currentDeal).filter(([k]) => k !== "Stations").map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b className={k === "Since" ? "num" : undefined}>{v}</b></div>)
                     // Bug fix (16/12/2026): a saved deal that starts later (e.g. 1st of next month) showed "Not set", as if nothing was saved.
                     // Now it shows the saved rates and when they start. Was: <b style={{ color: "var(--wa)" }}>Not set</b> whenever there was no deal today.
                     : data.upcomingDeal ? <>
                       <div className="sumr"><span>Prices</span><b style={{ color: "var(--int)" }}>Saved, starts {date(data.upcomingDeal.effectiveFrom)}</b></div>
-                      {dealLines(data.upcomingDeal).filter(([k]) => k !== "Since").map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b>{v}</b></div>)}
+                      {dealLines(data.upcomingDeal).filter(([k]) => k !== "Since" && k !== "Stations").map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b>{v}</b></div>)}
                     </>
                     : <div className="sumr"><span>Prices</span><b style={{ color: "var(--wa)" }}>Not set</b></div>}
                   {data.currentDeal && data.upcomingDeal ? <p className="hlp" style={{ marginTop: 8 }}>New prices from {date(data.upcomingDeal.effectiveFrom)}.</p> : null}
@@ -349,7 +349,7 @@ function MonthSoFar({ c, dealSet, month }: { c: CurrentMonth; dealSet: boolean; 
       ) : (
         <div className="fs-b">
           <div className="kv">
-            <div className="hl"><small>QR codes made</small><b className="num">{num(c.codes)}</b>
+            <div className={pct !== null && pct >= 80 ? "hl" : undefined}><small>QR codes made</small><b className="num">{num(c.codes)}</b>
               <span>{c.packSize ? `of ${num(c.packSize)} pack · ${pct}% used` : `${num(c.presses)} Generate press${c.presses === 1 ? "" : "es"}`}</span>
               {c.packSize ? <div className={pct! >= 100 ? "bar b" : pct! >= 80 ? "bar w" : "bar"} style={{ marginTop: 8 }}><i style={{ width: `${Math.min(100, pct ?? 0)}%` }} /></div> : null}</div>
             <div><small>Extra codes</small><b className="num">{num(c.extraCodes)}</b><span>{c.packSize ? "above the pack" : "per-code price"}</span></div>

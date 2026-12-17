@@ -61,7 +61,8 @@ const idParam = (v: unknown, what = "id") => {
   return n;
 };
 /** ₹1,23,456.5 / ₹0.0905 in Indian format for History. */
-const rs = (v: unknown) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 4 })}`;
+// QC 17/12/2026: paise show 2 decimals (₹0.10, not ₹0.1).
+const rs = (v: unknown) => `₹${Number(v).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 4 })}`;
 const dmy = (d: string | null | undefined) => (d ? String(d).split("-").reverse().join("/") : "—");
 const MOD_NAME = Object.fromEntries(PKG_MODULES.map((m) => [m.key, m.name]));
 const LIMIT_NAME: Record<string, string> = { products: "Products", skus: "SKUs", users: "Users", plants: "Plants" };
@@ -151,7 +152,7 @@ async function insertDeal(tx: Tx, req: Request, companyId: number, from: string,
   return r!.id as number;
 }
 const dealText = (d: ReturnType<typeof dealRates>) =>
-  `software ${rs(d.softwareMonthly)}/month, ` + (d.codeMode === "pack" ? `pack ${Number(d.packSize).toLocaleString("en-IN")} codes = ${rs(d.packPrice)}/month + ${rs(d.extraCodeRate)} extra` : `${rs(d.perCodeRate)} per code`);
+  `software ${rs(d.softwareMonthly)}/month, ` + (d.codeMode === "pack" ? `pack ${Number(d.packSize).toLocaleString("en-IN")} codes = ${rs(d.packPrice)}/month + ${rs(d.extraCodeRate)} per extra code` : `${rs(d.perCodeRate)} per code`);
 
 // ============================================================================================
 // Requests
