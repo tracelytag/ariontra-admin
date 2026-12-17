@@ -3,6 +3,9 @@
 Made in Phase 0 (15/12/2026). Use it after **every** backend phase to prove the old app still works.
 
 ## Files
+- `make-requests.mjs` (17/12/2026): makes 10–15 sample sign-up requests on a LOCAL backend through the real sign-up API
+  (`/auth/register` + `/pkg/my/request`), so they show in Packages → Requests. Backend with `RATE_LIMITS=off`. Refuses a non-localhost API.
+  `node artifacts/api-server/pkg-test/make-requests.mjs 12`. Names end in "(demo NN)", logins `demo_req_<run>_NN` / `Demo@1234`.
 - `setup-test-db.ts`: fills a TEST database with the normal demo data (supermaster, master, demo_admin,
   demo_manager, demo_op) and 5 sample companies: `[TEST] Starter Co`, `[TEST] Growth Co`, `[TEST] Enterprise Co`,
   `[TEST] Expired Co` (expiry 10 days ago), `[TEST] Legacy Co` (default columns, like old companies).
