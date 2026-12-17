@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { usePkg, usePkgSave, type BillingResp, type StatementResp, type Deal, type PackageResp, type CurrentMonth, isoOf, dateOf, todayIso, parseAmount, errorText } from "../api";
 import { date, inr, monthName, rate, num, PAY_MODES } from "../fmt";
-import { CompanyHeader, FormHeader, I, PageState, RowsState, SaveError, toast, PDate } from "../ui";
+import { CompanyHeader, FormHeader, I, PageState, RowsState, SaveError, toast, PDate, PCombo } from "../ui";
 import { QrCodesCard } from "./codes";
 
 /** This month and the 1st of next month, in India time. */
@@ -24,6 +24,25 @@ export function dealLines(d: Deal | null): [string, string][] {
   return out;
 }
 
+/* Billing period (owner, 17/12/2026: "see the data for a year, a month, any period"). Indian financial year
+   (April to March), a single month, or all time. Filters the statements, payments and adjustments lists below. */
+const fyOf = (ym: string) => { const [y, m] = ym.split("-").map(Number) as [number, number]; return m >= 4 ? y : y - 1; };
+const fyLabel = (y: number) => `FY ${y}–${String(y + 1).slice(2)} (Apr ${y} – Mar ${y + 1})`;
+function inPeriod(ym: string, period: string) {
+  if (period === "all") return true;
+  if (period.startsWith("fy:")) return fyOf(ym) === Number(period.slice(3));
+  return ym === period.slice(6);
+}
+function periodOptions(months: string[], nowYm: string) {
+  const fys = Array.from(new Set([fyOf(nowYm), ...months.map(fyOf)])).sort((a, b) => b - a);
+  const ms = Array.from(new Set([nowYm, ...months])).sort().reverse();
+  return [
+    ...fys.map((y) => ({ value: `fy:${y}`, label: fyLabel(y) })),
+    ...ms.map((m) => ({ value: `month:${m}`, label: monthName(m) })),
+    { value: "all", label: "All time" },
+  ];
+}
+
 export function Statement({ id, month }: { id: number; month: string }) {
   return <Billing id={id} open={month} />;
 }
@@ -35,6 +54,12 @@ export function Billing({ id, open }: { id: number; open?: string }) {
   const { thisMonth } = months();
   const data = b.data;
   const legacy = p.data?.legacy;
+  const [period, setPeriod] = useState(`fy:${fyOf(thisMonth)}`);
+  const pStatements = (data?.statements ?? []).filter((s) => inPeriod(s.month, period));
+  const pPayments = (data?.payments ?? []).filter((x) => inPeriod(String(x.receivedOn).slice(0, 7), period));
+  const pAdjustments = (data?.adjustments ?? []).filter((a) => inPeriod(String(a.month).slice(0, 7), period));
+  const pBilled = Math.round(pStatements.reduce((t, s) => t + s.total, 0) * 100) / 100;
+  const pPaid = Math.round(pPayments.reduce((t, x) => t + x.amount, 0) * 100) / 100;
 
   return (
     <section className="scr on">
@@ -51,11 +76,20 @@ export function Billing({ id, open }: { id: number; open?: string }) {
               {/* QR codes day by day (owner, 17/12/2026): shown also for a legacy company, codes are listed as not billed. */}
               <QrCodesCard id={id} />
               <section className="card">
+                <div className="fs-h"><div className="fs-t"><h3>Period<span className="dsc">The statements, payments and adjustments below are for this period. Balance due (right) is always all time.</span></h3></div>
+                  <div style={{ marginLeft: "auto", width: 300 }}><PCombo options={periodOptions([...data.statements.map((s) => s.month), ...data.payments.map((x) => String(x.receivedOn).slice(0, 7))], thisMonth)} value={period} onChange={(v) => setPeriod(v || `fy:${fyOf(thisMonth)}`)} placeholder="Pick a period" searchPlaceholder="Search year or month" countNoun="periods" countNounOne="period" ariaLabel="Billing period" /></div></div>
+                <div className="fs-b"><div className="kv">
+                  <div><small>Billed, with GST (approx)</small><b className="num">{inr(pBilled)}</b><span>{pStatements.length} statement{pStatements.length === 1 ? "" : "s"}</span></div>
+                  <div><small>Paid</small><b className="num" style={{ color: "var(--ok)" }}>{inr(pPaid)}</b><span>{pPayments.length} payment{pPayments.length === 1 ? "" : "s"}</span></div>
+                  <div><small>Billed − paid in this period</small><b className="num" style={pBilled - pPaid > 0 ? { color: "var(--wa)" } : undefined}>{inr(Math.round((pBilled - pPaid) * 100) / 100)}</b><span>This month's live bill is not included until it is final</span></div>
+                </div></div>
+              </section>
+              <section className="card">
                 <div className="fs-h"><div className="fs-t"><h3>Statements<span className="dsc">One per calendar month. Unused pack codes do not carry over. The GST invoice is issued separately by Unique Techno Mech.</span></h3></div>{legacy ? null : <Link className="btn2 sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/billing/adjustment`}><I n="plus" />Add adjustment</Link>}</div>
                 <div className="tw" style={{ border: 0, borderRadius: 0 }}><table>
                   <thead><tr><th>Month</th><th className="money">Before GST</th><th className="money">With GST (approx)</th><th>Status</th><th /></tr></thead>
                   <tbody>
-                    {data.statements.map((s) => (
+                    {pStatements.map((s) => (
                       <tr key={s.id}>
                         <td><b style={{ color: "var(--navy)" }}>{monthName(s.month)}</b></td>
                         <td className="money">{inr(s.subtotal)}</td>
@@ -64,7 +98,7 @@ export function Billing({ id, open }: { id: number; open?: string }) {
                         <td className="r"><a href="#" onClick={(e) => { e.preventDefault(); go(open === s.month ? `/pkg/company/${id}/billing` : `/pkg/company/${id}/billing/${s.month}`); }}>{open === s.month ? "Close" : "Open"}</a></td>
                       </tr>
                     ))}
-                    <RowsState cols={5} empty={data.statements.length === 0} emptyTitle="No statements yet" emptyText="The first statement is made on the 1st of the month after the deal starts." />
+                    <RowsState cols={5} empty={pStatements.length === 0} emptyTitle={data.statements.length ? "No statements in this period" : "No statements yet"} emptyText={data.statements.length ? "Pick another period above." : "The first statement is made on the 1st of the month after the deal starts."} />
                   </tbody>
                 </table></div>
                 {open ? <StatementPanel id={id} month={open} /> : null}
@@ -74,19 +108,19 @@ export function Billing({ id, open }: { id: number; open?: string }) {
                 <div className="tw" style={{ border: 0, borderRadius: 0 }}><table>
                   <thead><tr><th>Date</th><th className="money">Amount</th><th>Mode</th><th>Reference</th><th>Recorded by</th></tr></thead>
                   <tbody>
-                    {data.payments.map((x) => (
+                    {pPayments.map((x) => (
                       <tr key={x.id}><td className="num">{date(x.receivedOn)}</td><td className="money"><b style={{ color: "var(--ok)" }}>{inr(x.amount)}</b></td><td>{PAY_MODES[x.mode] ?? x.mode}</td><td className="mono">{x.reference ?? "—"}</td><td className="hlp">{x.by ?? "—"}</td></tr>
                     ))}
-                    <RowsState cols={5} empty={data.payments.length === 0} emptyTitle="No payments yet" emptyText="Payments you record appear here." />
+                    <RowsState cols={5} empty={pPayments.length === 0} emptyTitle={data.payments.length ? "No payments in this period" : "No payments yet"} emptyText={data.payments.length ? "Pick another period above." : "Payments you record appear here."} />
                   </tbody>
                 </table></div>
               </section>
-              {data.adjustments.length ? (
+              {pAdjustments.length ? (
                 <section className="card">
                   <div className="fs-h"><div className="fs-t"><h3>Adjustments<span className="dsc">Discounts (−) and extra charges (+) on a month's statement, before GST.</span></h3></div></div>
                   <div className="tw" style={{ border: 0, borderRadius: 0 }}><table>
                     <thead><tr><th>Month</th><th className="money">Amount</th><th>Reason</th></tr></thead>
-                    <tbody>{data.adjustments.map((a) => <tr key={a.id}><td>{monthName(a.month)}</td><td className="money">{inr(a.amount)}</td><td>{a.reason}</td></tr>)}</tbody>
+                    <tbody>{pAdjustments.map((a) => <tr key={a.id}><td>{monthName(a.month)}</td><td className="money">{inr(a.amount)}</td><td>{a.reason}</td></tr>)}</tbody>
                   </table></div>
                 </section>
               ) : null}
