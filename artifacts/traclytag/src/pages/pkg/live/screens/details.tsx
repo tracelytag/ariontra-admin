@@ -1,5 +1,5 @@
 /** Packages (live): 13. Company details (from the existing companies table), 14. History. Editing in Phase 3. */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { usePkg, usePkgSave, type HistoryResp, type CompanyResp } from "../api";
 import { date, HISTORY_AREAS } from "../fmt";
 import { CompanyHeader, I, PageState, Pager, SaveError, toast, useCompany } from "../ui";
@@ -181,8 +181,30 @@ export function CompanyDetails({ id }: { id: number }) {
   );
 }
 
-const AREA_FILTERS: [string, string][] = [["", "All"], ["package", "Package"], ["billing", "Billing"], ["machines", "Machines"], ["details", "Details"], ["request", "Request"]];
+const AREA_FILTERS: [string, string][] = [["", "All"], ["request", "Request"], ["package", "Package"], ["billing", "Billing"], ["machines", "Machines"], ["details", "Company details"]];
 const AREA_ICON: Record<string, [string, string]> = { billing: ["wal", ""], package: ["pen", " w"], machines: ["prn", ""], details: ["bld", " n"], request: ["usr", " n"], template: ["box", " n"] };
+
+/* History (owner 17/12/2026: "change anything that needs it"): grouped by day with the time on each row; the
+   automatic "Access updated" entries (written by the sign-in / modules sync) in plain words, marked Automatic; the
+   internal "old plan: free/active → enterprise/active" part is not shown (it is the old app's columns, not the
+   company's package); the reason on its own line. The stored history is not changed. */
+const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
+const timeOf = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+const weekday = (day: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+function plainAccess(action: string): string | null {
+  if (!action.startsWith("Access updated: ")) return null;
+  const parts = action.slice("Access updated: ".length).split(" · ").filter((x) => !x.startsWith("old plan:"));
+  if (!parts.length) return "Package applied to the old app's plan columns (no change for the company)";
+  return parts.map((x) => {
+    const m = x.match(/^(.+?): (.+)$/);
+    if (!m) return x;
+    const [, who, what] = m;
+    if (what === "sign-in on") return `${who} can sign in now`;
+    const off = what.match(/^sign-in off(?: \((.+)\))?$/);
+    if (off) return `${who} cannot sign in${off[1] ? ` (${off[1] === "pending" ? "waiting for approval" : off[1]})` : ""}`;
+    return `${who}: ${what}`;
+  }).join(" · ");
+}
 
 export function History({ id }: { id: number }) {
   const [area, setArea] = useState("");
@@ -207,11 +229,19 @@ export function History({ id }: { id: number }) {
               </div>
             ) : (
               <ul className="tl">
-                {data.items.map((h) => {
+                {data.items.map((h, i) => {
                   const [icon, tone] = AREA_ICON[h.area] ?? ["info", " n"];
+                  const day = dayOf(h.at);
+                  const newDay = i === 0 || dayOf(data.items[i - 1]!.at) !== day;
+                  const sys = plainAccess(h.action);
                   return (
-                    <li key={h.id}><span className="dt">{date(h.at)}</span><span className={`ic2${tone}`}><I n={icon} /></span>
-                      <div><b>{h.action}</b><p>{[HISTORY_AREAS[h.area], h.reason ? `Reason: "${h.reason}"` : null, h.by ? `by ${h.by}` : null].filter(Boolean).join(" · ")}</p></div></li>
+                    <Fragment key={h.id}>
+                      {newDay ? <li className="tl-day"><b>{date(day)}</b> · {weekday(day)}</li> : null}
+                      <li className={sys ? "auto" : undefined}><span className="dt">{timeOf(h.at)}</span><span className={`ic2${sys ? " n" : tone}`}><I n={sys ? "info" : icon} /></span>
+                        <div><b>{sys ? sys : h.action}{sys ? <span className="chip c-ne" style={{ marginLeft: 8, height: 20, fontSize: 11 }}>Automatic</span> : null}</b>
+                          <p>{[HISTORY_AREAS[h.area], h.by ? (sys ? `after a change by ${h.by}` : `by ${h.by}`) : null].filter(Boolean).join(" · ")}</p>
+                          {h.reason ? <p className="why">Why: “{h.reason}”</p> : null}</div></li>
+                    </Fragment>
                   );
                 })}
               </ul>

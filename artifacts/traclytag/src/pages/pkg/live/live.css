@@ -41,3 +41,13 @@
 /* Overview: "Company details" section heading (17/12/2026). */
 .pkg-a.pkg-live .sec-t{display:flex;align-items:baseline;gap:12px;margin-top:12px;padding-top:20px;border-top:1px solid var(--line)}
 .pkg-a.pkg-live .sec-t h2{margin:0;font-size:16px;font-weight:650;color:var(--navy)}
+/* History (17/12/2026): day headings, time per row, automatic entries muted; no stray timeline dots (two old .tl styles clashed). */
+.pkg-a.pkg-live .tl li::before{display:none}
+.pkg-a.pkg-live .tl li.tl-day{display:block;padding:12px 0 6px;border-top:0;font-size:12.5px;color:var(--body)}
+.pkg-a.pkg-live .tl li.tl-day b{display:inline;font-size:13px}
+.pkg-a.pkg-live .tl li.tl-day + li{border-top:0}
+.pkg-a.pkg-live .tl li.tl-day:not(:first-child){margin-top:6px;border-top:1px solid var(--line)}
+.pkg-a.pkg-live .tl li{padding-left:0}
+.pkg-a.pkg-live .tl .dt{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink)}
+.pkg-a.pkg-live .tl li.auto b{color:var(--body);font-weight:500}
+.pkg-a.pkg-live .tl .why{margin-top:4px;color:var(--ink);font-style:italic}
