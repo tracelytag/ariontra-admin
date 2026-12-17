@@ -115,12 +115,12 @@ export function CompaniesHeader({ tab, right }: { tab: "all" | "requests" | "bil
       <header className="ph pad" style={{ position: "static", boxShadow: "none" }}>
         <div className="hero">
           <div className="ph-r" style={{ alignItems: "flex-start" }}>
-            <div><span className="eb">Master data</span><h1>Companies</h1><p>Client companies, their package, billing and when it ends. New sign-ups wait in Requests until you approve them.</p></div>
+            <div><h1>Companies</h1><p>Every client company: its package, prices, billing and when it ends. New sign-ups wait in Requests.</p></div>
             <div className="ph-a"><Link className="btn" href="/companies/new"><I n="plus" />Add company</Link></div>
           </div>
           <div className="kpis">
-            <div className="kpi"><span>Companies</span><b className="num">{v(k?.companies)}</b><small>Approved clients{k?.legacy ? ` · ${num(k.legacy)} Legacy` : ""}</small><span className="ki"><I n="bld" s={false} /></span></div>
-            <div className="kpi"><span>Requests</span><b className="num" style={k?.requests ? { color: "var(--wa)" } : undefined}>{v(k?.requests)}</b><small>Waiting for your approval</small><span className="ki w"><I n="clock" s={false} /></span></div>
+            <div className="kpi"><span>Active companies</span><b className="num">{v(k?.companies)}</b><small>{k?.legacy ? `Plus ${num(k.legacy)} Legacy (no package yet)` : "With a package"}</small><span className="ki"><I n="bld" s={false} /></span></div>
+            <Link className="kpi lnk-k" href="/pkg/requests"><span>Requests</span><b className="num" style={k?.requests ? { color: "var(--wa)" } : undefined}>{v(k?.requests)}</b><small>Waiting for your approval</small><span className="ki w"><I n="clock" s={false} /></span></Link>
             <div className="kpi"><span>Due from clients</span><b className="num">{v(k?.dueFromClients, inr)}</b><small>Billed but not paid yet</small><span className="ki"><I n="wal" s={false} /></span></div>
             <div className="kpi"><span>Needs attention</span><b className="num">{v(k?.needsAttention)}</b><small>Ending soon, prices not set, codes stopped</small><span className="ki w"><I n="warn" s={false} /></span></div>
           </div>
