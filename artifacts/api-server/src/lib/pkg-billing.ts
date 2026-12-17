@@ -7,6 +7,9 @@
  *    Not billed: shipper / pallet SSCC labels, and the "INVALID_" rows the public scan page adds.
  *  - A month uses the deal in force on its 1st; a deal that starts later in the month counts from the next month.
  *    Exception: the company's FIRST deal counts from its own start date (codes from that day).
+ *  - Owner decision A (17/12/2026): in that first month, when it starts after the 1st, the software price and the
+ *    QR pack (its price AND its codes) are charged by days: days from the start date to the month end ÷ days in the
+ *    month. Station software, machine price, AMC, extras and per-code prices are not split.
  *  - Pack: pack price + codes above the pack × extra rate; unused codes do not carry over. Or per code × rate.
  *  - Station software: every machine, full month, from the month it was installed (until the month it was removed).
  *  - Machine price once, in the month it was installed. AMC in the month it is due (yearly from the first due date).
@@ -88,6 +91,15 @@ export type StatementCalc = {
   deal: { id: number; codeMode: string; from: string } | null;
 };
 
+/** Owner decision A (17/12/2026): share of the first month when the first deal starts after the 1st, else null. */
+export function firstMonthShare(from: string, m: string): { share: number; days: number; dim: number } | null {
+  const b = monthBounds(m);
+  if (!(from > b.first && from <= b.last)) return null;
+  const dim = Number(b.last.slice(8, 10));
+  const days = dim - Number(from.slice(8, 10)) + 1;
+  return { share: days / dim, days, dim };
+}
+
 /** Works out one month's statement for a company (does not save anything). */
 export async function computeStatement(tx: Q, companyId: number, m: string): Promise<StatementCalc> {
   const b = monthBounds(m);
@@ -108,11 +120,14 @@ export async function computeStatement(tx: Q, companyId: number, m: string): Pro
   // ---- QR codes ----
   const fromIso = dm.from > b.first ? dayStartIso(dm.from) : b.startIso;
   const { codes, presses } = await countCodes(tx, companyId, fromIso, b.endIso);
-  const packSize = d.code_mode === "pack" ? N(d.pack_size) : null;
+  const part = firstMonthShare(dm.from, m);
+  const partText = part ? `${part.days} of ${part.dim} days, from ${dmy(dm.from)}` : null;
+  const fullPack = d.code_mode === "pack" ? N(d.pack_size) : null;
+  const packSize = fullPack !== null && part ? Math.round(fullPack * part.share) : fullPack;
   let extraCodes = 0;
   const pressText = `${codes.toLocaleString("en-IN")} codes made in ${presses} Generate press${presses === 1 ? "" : "es"}${dm.from > b.first ? ` from ${dmy(dm.from)}` : ""}`;
   if (d.code_mode === "pack") {
-    if (!expired) lines.push({ label: `QR pack (${(packSize ?? 0).toLocaleString("en-IN")} codes)`, amount: r2(N(d.pack_price) ?? 0), detail: pressText });
+    if (!expired) lines.push({ label: `QR pack (${(packSize ?? 0).toLocaleString("en-IN")} codes)`, amount: r2((N(d.pack_price) ?? 0) * (part ? part.share : 1)), detail: partText ? `${pressText} · ${partText} of the ${(fullPack ?? 0).toLocaleString("en-IN")}-code pack` : pressText });
     extraCodes = Math.max(0, codes - (expired ? 0 : packSize ?? 0));
     if (extraCodes > 0) lines.push({ label: "Extra codes", amount: r2(extraCodes * (N(d.extra_code_rate) ?? 0)), detail: `${extraCodes.toLocaleString("en-IN")} × ${rs(d.extra_code_rate)}` });
   } else if (codes > 0) {
@@ -122,7 +137,7 @@ export async function computeStatement(tx: Q, companyId: number, m: string): Pro
   }
 
   // ---- Software ----
-  if (!expired && N(d.software_monthly)) lines.push({ label: `Software${p.package_name ? ` · ${p.package_name}` : ""}`, amount: r2(N(d.software_monthly)!) });
+  if (!expired && N(d.software_monthly)) lines.push({ label: `Software${p.package_name ? ` · ${p.package_name}` : ""}`, amount: r2(N(d.software_monthly)! * (part ? part.share : 1)), ...(partText ? { detail: partText } : {}) });
 
   // ---- Machines: station software, machine price, AMC ----
   const machines = await rows(tx, sql`select * from pkg_machines where company_id = ${companyId}
@@ -191,7 +206,9 @@ export async function getCodePresses(tx: Q, companyId: number, m: string) {
   const d = dm?.deal ?? null;
   const expired = !!p?.valid_to && String(p.valid_to) < b.first;
   const billedFromIso = dm ? (dm.from > b.first ? dayStartIso(dm.from) : b.startIso) : null;
-  const packSize = d && d.code_mode === "pack" ? N(d.pack_size) : null;
+  const part = dm ? firstMonthShare(dm.from, m) : null;
+  const fullPack = d && d.code_mode === "pack" ? N(d.pack_size) : null;
+  const packSize = fullPack !== null && part ? Math.round(fullPack * part.share) : fullPack; // decision A, same as computeStatement
   const packEff = d && d.code_mode === "pack" ? (expired ? 0 : packSize ?? 0) : null;
   const extraRate = d && d.code_mode === "pack" ? N(d.extra_code_rate) : null;
   const perCodeRate = d && d.code_mode !== "pack" ? N(d.per_code_rate) : null;

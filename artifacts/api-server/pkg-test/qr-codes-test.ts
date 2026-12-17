@@ -71,6 +71,23 @@ ok("C 14/12 press not billed", c.presses.find((p) => p.at === ist("2026-12-14", 
 const scCodes = sc.lines.find((l) => l.label === "QR codes");
 ok("C same as statement", sc.codes === c.totals.billedCodes && scCodes?.amount === c.totals.charge, [sc.codes, scCodes]);
 
+// E (decision A, 17/12/2026): FIRST deal from 17/12/2026, pack 5,000 for ₹4,000, software ₹15,000: December is 15 of 31 days.
+const E = await company("[TEST] QR first month by days", { from: "2026-12-17", mode: "pack", pack: 5000, packPrice: 4000, extra: 0.1 });
+await db.execute(sql`update pkg_deals set software_monthly = 15000 where company_id = ${E.id}`);
+await press(E, ist("2026-12-16", "10:00"), 500);  // before the start: not billed
+await press(E, ist("2026-12-17", "10:00"), 2000); await press(E, ist("2026-12-18", "10:00"), 1000);
+const e = await getCodePresses(db, E.id, "2026-12");
+const se = await computeStatement(db, E.id, "2026-12");
+const packE = Math.round(5000 * 15 / 31); // 2,419
+ok("E pack by days", e.packSize === packE && se.packSize === packE, [e.packSize, se.packSize]);
+ok("E 3,000 billed, above the prorated pack", e.totals.billedCodes === 3000 && e.totals.extraCodes === 3000 - packE && se.extraCodes === 3000 - packE, e.totals);
+const lineE = (l: string) => se.lines.find((x) => x.label.startsWith(l))?.amount;
+ok("E software ₹15,000 × 15/31", lineE("Software") === Math.round(15000 * 15 / 31 * 100) / 100, lineE("Software"));
+ok("E pack price ₹4,000 × 15/31", lineE("QR pack") === Math.round(4000 * 15 / 31 * 100) / 100, lineE("QR pack"));
+ok("E extra charge equals the statement's", e.totals.charge === (lineE("Extra codes") ?? 0), [e.totals.charge, lineE("Extra codes")]);
+const sa2 = await computeStatement(db, A.id, "2026-12");
+ok("A (deal from the 1st) not split", sa2.lines.find((x) => x.label.startsWith("QR pack"))?.amount === 4000 && sa2.packSize === 5000, "");
+
 // D: legacy company (no package): listed, not billed. Empty month.
 const D = await one(sql`insert into companies (name, email, address, subscription_plan, subscription_status, created_at) values ('[TEST] QR legacy', 'x@test.invalid', 'a', 'basic', 'active', ${now}) returning id`);
 const d = await getCodePresses(db, Number(D.id), "2026-12");

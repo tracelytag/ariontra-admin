@@ -279,6 +279,10 @@ and `BACKEND-CHANGES-README.md` before anything else.
 - **Phase 5 – billing:** monthly statement from the codes per press (group `codes` by batch + `created_at` + level,
   skip `INVALID_` rows), software / station / extras / adjustments, payments and balance, 1st-of-month email,
   80% pack alert.
+- **Phase 5c – first month by days (owner decision A, 17/12/2026, approved):** when a company's FIRST prices start
+  after the 1st, that month's software price and QR pack (price and codes) are charged by days (start date to month
+  end ÷ days in month). Station software, machine price, AMC, extras and per-code prices are not split. In
+  `computeStatement` and `getCodePresses` (same `firstMonthShare`). Tests: pkg-billing-test 32/32, qr-codes-test 24/24.
 - **Phase 5b – QR codes day by day (owner approved 17/12/2026, read only):** `GET /api/pkg/companies/:id/codes?month=YYYY-MM`
   (Super Master). Every Generate press of the month (same grouping and filters as the statement), newest first, with
   time, product, batch, level, codes, month total after, billed or not (no deal / no package / before the deal's start),

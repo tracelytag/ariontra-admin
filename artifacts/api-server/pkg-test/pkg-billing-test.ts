@@ -111,7 +111,10 @@ async function main() {
   await codesAt(Y.productId, Y.batchId, "unit", 10, at(M1, 5));
   await codesAt(Y.productId, Y.batchId, "unit", 20, at(M1, 15));
   const y1 = await computeStatement(db, Y.companyId, M1);
-  ok("first deal from the 10th: only the 20 codes after it (₹20) + software ₹1,000", y1.codes === 20 && line(y1.lines, "QR codes") === 20 && line(y1.lines, "Software") === 1000, `${y1.codes}`);
+  // Owner decision A (17/12/2026): the first month from the 10th charges the software by days (per-code price not split).
+  const dimY = Number(monthBounds(M1).last.slice(8, 10));
+  const swY = Math.round(1000 * ((dimY - 9) / dimY) * 100) / 100;
+  ok(`first deal from the 10th: only the 20 codes after it (₹20) + software by days ₹${swY}`, y1.codes === 20 && line(y1.lines, "QR codes") === 20 && line(y1.lines, "Software") === swY, `${y1.codes} ${line(y1.lines, "Software")}`);
 
   // ================= Company Z: package ended in M2: monthly charges stop in M1 ============================
   const Z = await newCompany(sm, "z", day(M2, 1), day(addMonth(M0, 10), 1));
