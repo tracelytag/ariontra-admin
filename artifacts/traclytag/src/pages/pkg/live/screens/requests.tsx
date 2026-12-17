@@ -139,45 +139,46 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                     <Fact k="Phone" v={person?.phone} />
                   </div></div>
                 </section>
-                <section className="card">
-                  <div className="fs-h"><div className="fs-t"><h3>What they asked for<span className="dsc">The package chosen at sign-up. You set the real package, limits and prices in the next steps.</span></h3></div></div>
-                  <div className="fs-b"><div className="facts">
+                {/* QC 17/12/2026: removed, the header already shows "Asked for <package>" and when it was sent.
+                    <section className="card">
+                    <div className="fs-h"><div className="fs-t"><h3>What they asked for<span className="dsc">The package chosen at sign-up. You set the real package, limits and prices in the next steps.</span></h3></div></div>
+                    <div className="fs-b"><div className="facts">
                     <Fact k="Package asked for" v={req.requested?.name ?? null} />
                     <Fact k="Sent" v={`${date(req.requestedAt)} (${waited(req.requestedAt) === "Today" ? "today" : `${waited(req.requestedAt)} ago`})`} />
-                  </div></div>
-                </section>
+                    </div></div>
+                    </section> */}
                 <div className="step-nav"><button className="btn" onClick={() => setStep(2)}>Next: package and limits<I n="chev" /></button></div>
               </>
             ) : step === 2 ? (
               <>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Package<span className="dsc">Sets the modules and limits below. You can change any of them.</span></h3></div></div>
+                  <div className="fs-h"><div className="fs-t"><h3>Package<span className="dsc">Sets the modules and limits below. You can change any of them.</span></h3></div></div>
                   <div className="fs-b"><PackageCards templates={templates} value={dr.d.templateId} onPick={dr.setPackage} askedFor={req.requested?.templateId ?? null} /></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Limits<span className="dsc">Stops new items only. Nothing that exists is locked or deleted. Users = everyone in the company, Admin included. Plants = locations. QR codes have no limit; they are billed (see Billing after approval).</span></h3></div><button className="lnk" style={{ fontSize: 12.5 }} onClick={dr.resetToPackage}>Reset to package</button></div>
+                  <div className="fs-h"><div className="fs-t"><h3>Limits<span className="dsc">Stops new items only. Nothing that exists is locked or deleted. Users = everyone in the company, Admin included. Plants = locations. QR codes have no limit; they are billed (see Billing after approval).</span></h3></div><button className="lnk" style={{ fontSize: 12.5 }} onClick={dr.resetToPackage}>Reset to package</button></div>
                   <div className="fs-b"><LimitsEditor dr={dr} /></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>Modules<span className="dsc">Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</span></h3></div><span className="chip c-in" style={{ marginLeft: "auto" }}>{onCount(dr)}</span><button className="lnk" style={{ fontSize: 12.5 }} onClick={dr.resetToPackage}>Reset to package</button></div>
-                  <div className="fs-b"><ModulesEditor dr={dr} /></div>
+                  <div className="fs-h"><div className="fs-t"><h3>Modules<span className="dsc">Only modules that are on appear for the company. Off = hidden everywhere (menu, pages, scan page, API, devices). Data is kept.</span></h3></div><span className="chip c-in" style={{ marginLeft: "auto" }}>{onCount(dr)}</span><button className="lnk" style={{ fontSize: 12.5 }} onClick={dr.resetToPackage}>Reset to package</button></div>
+                  <div className="fs-b"><ModulesEditor dr={dr} compact /></div>
                 </section>
                 <div className="step-nav"><button className="btn2" onClick={() => setStep(1)}><I n="back" />Back to request</button><button className="btn" onClick={() => setStep(3)}>Next: prices and validity<I n="chev" /></button></div>
               </>
             ) : (
               <>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">1</span><div className="fs-t"><h3>Validity<span className="dsc">After the end date: sign-in and data stay, new codes stop.</span></h3></div></div>
+                  <div className="fs-h"><div className="fs-t"><h3>Validity<span className="dsc">After the end date: sign-in and data stay, new codes stop.</span></h3></div></div>
                   <div className="fs-b"><ValidityFields v={v} /></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Software price<span className="dsc">Per month, as agreed with this company. PDF list prices are only hints.</span></h3></div></div>
+                  <div className="fs-h"><div className="fs-t"><h3>Software price<span className="dsc">Per month, as agreed with this company. PDF list prices are only hints.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
                     <div className="ff"><span className="fl">Software, per month {later ? null : <i className="rq">*</i>}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
                   </div></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>QR code price<span className="dsc">QR codes have no limit; they are billed. A monthly pack with a rate above it, or a rate per code. Machines, station software and AMC come next, on the Machines page.</span></h3></div></div>
+                  <div className="fs-h"><div className="fs-t"><h3>QR code price<span className="dsc">QR codes have no limit; they are billed. A monthly pack with a rate above it, or a rate per code. Machines, station software and AMC come next, on the Machines page.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
                     <div className="ff full"><span className="fl">How codes are billed</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
                     {codeMode === "pack" ? (
@@ -201,12 +202,13 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
           </div>
           <aside className="rail">
             <div className="card rc">
-              <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email. Until the deal is set the company shows "Prices not set" and no statement is made.</span></h5>
+              <h5>Summary<span className="dsc">{person?.fullName || person?.username || "The person"} gets an email when you approve.</span></h5>
               <div className="sumr"><span>Package</span><b>{dr.base?.name ?? "—"}</b></div>
-              <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div>
-              <div className="sumr"><span>Prices</span><b style={pricesState === "Set" ? undefined : { color: "var(--wa)" }}>{pricesState}</b></div>
+              {/* QC 17/12/2026: validity and prices show from step 3, where they are chosen (they showed defaults on step 1). */}
+              {step === 3 ? <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div> : null}
+              {step === 3 ? <div className="sumr"><span>Prices</span><b style={pricesState === "Set" ? undefined : { color: "var(--wa)" }}>{pricesState}</b></div> : null}
               <div className="sumr"><span>Next</span><b>Machines (optional)</b></div>
-              <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span><ChangeList changes={dr.changes} /></div>
+              {step === 1 ? null : <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span><ChangeList changes={dr.changes} /></div>}
               {needWhy ? <div className="ff" style={{ marginTop: 14 }}><span className="fl">Why the changes? <i className="rq">*</i></span><div className="in ta"><textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. 3 shifts, no warranty for Ayurveda" /></div></div> : null}
               {step < 3
                 ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => setStep(step === 1 ? 2 : 3)}>{step === 1 ? "Next: package and limits" : "Next: prices and validity"}<I n="chev" /></button>
