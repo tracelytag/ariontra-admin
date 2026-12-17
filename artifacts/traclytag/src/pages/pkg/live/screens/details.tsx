@@ -2,7 +2,7 @@
 import { Fragment, useState } from "react";
 import { usePkg, usePkgSave, type HistoryResp, type CompanyResp } from "../api";
 import { date, HISTORY_AREAS } from "../fmt";
-import { CompanyHeader, I, PageState, Pager, SaveError, toast, useCompany } from "../ui";
+import { CompanyHeader, I, PageState, Pager, SaveError, toast, useCompany, Wrap } from "../ui";
 import { FIELD_CHECKS, gstinPanMismatch, panFromGstin, tidy } from "@/lib/validators";
 
 /* Format checks (owner, 16/12/2026): the same rules as the Companies form (lib/validators.ts), checked only for the
@@ -14,7 +14,7 @@ const domainError = (v: unknown) => {
 };
 
 function Fact({ k, v, mono, hint }: { k: string; v: string | null | undefined; mono?: boolean; hint?: string }) {
-  return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined}>{v}</b> : <b className="no">Not added</b>}{hint ? <span className="hlp" style={{ display: "block", marginTop: 2 }}>{hint}</span> : null}</div>;
+  return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined}><Wrap text={v} /></b> : <b className="no">Not added</b>}{hint ? <span className="hlp" style={{ display: "block", marginTop: 2 }}>{hint}</span> : null}</div>;
 }
 
 type Field = { key: string; label: string; required?: boolean; mono?: boolean; full?: boolean; placeholder?: string; dsc?: string; upper?: boolean };

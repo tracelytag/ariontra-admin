@@ -303,3 +303,11 @@ export function PDate(props: React.ComponentProps<typeof DateField>) {
 export function PCombo(props: React.ComponentProps<typeof ComboBox>) {
   return <div className="ari-pg pkg-pick"><ComboBox {...props} /></div>;
 }
+
+/** Emails and web addresses: may break only after "@" or "." (QC 17/12/2026: they broke mid-word, "example.co / m").
+ *  Uses <wbr>, so copying the text gives the plain address. */
+export function Wrap({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  const parts = text.split(/(?<=[@.\/])/);
+  return <>{parts.map((p, i) => <span key={i}>{p}{i < parts.length - 1 ? <wbr /> : null}</span>)}</>;
+}

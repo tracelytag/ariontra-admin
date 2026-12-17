@@ -51,3 +51,11 @@
 .pkg-a.pkg-live .tl .dt{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink)}
 .pkg-a.pkg-live .tl li.auto b{color:var(--body);font-weight:500}
 .pkg-a.pkg-live .tl .why{margin-top:4px;color:var(--ink);font-style:italic}
+/* Approve, step 3 (17/12/2026): "Set prices later" choice. */
+.pkg-a.pkg-live .later{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border:1px dashed var(--fld);border-radius:12px;font-size:12.5px;color:var(--body);cursor:pointer}
+.pkg-a.pkg-live .later input{margin-top:2px;accent-color:var(--int)}
+.pkg-a.pkg-live .later b{color:var(--navy);font-weight:600}
+/* QC 17/12/2026: long emails / web addresses break at a sensible point, never mid-word in a way that hides text. */
+.pkg-a.pkg-live .fact b,.pkg-a.pkg-live .sumr b{word-break:normal;overflow-wrap:normal}
+/* Compact table (billing for all companies): fits 1366 without a sideways scroll. */
+.pkg-a.pkg-live table.cmp th,.pkg-a.pkg-live table.cmp td{padding-left:14px;padding-right:14px}

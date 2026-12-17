@@ -4,7 +4,7 @@ import { Link, useLocation } from "wouter";
 import { usePkg, usePkgSave, type RequestsResp, type TemplatesResp, type CompanyResp, isoOf, dateOf, todayIso, endOf, parseAmount } from "../api";
 import { date, dateTime, initials, waited } from "../fmt";
 import { useDraft, PackageCards, LimitsEditor, ModulesEditor, ChangeList, onCount, type Draft } from "../editor";
-import { I, PageState, SaveError, toast, PDate } from "../ui";
+import { I, PageState, SaveError, toast, PDate, Wrap } from "../ui";
 
 function useRequest(id: number) {
   const r = usePkg<RequestsResp>("/pkg/requests");
@@ -78,9 +78,20 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
   const setD = (k: keyof typeof deal) => (e: React.ChangeEvent<HTMLInputElement>) => setDeal({ ...deal, [k]: e.target.value });
   const save = usePkgSave("POST", `/pkg/requests/${req.companyId}/approve`);
   const person = req.signupBy;
-  const dealGiven = Object.values(deal).some((x) => x.trim());
+  // Owner decision D (17/12/2026): prices are required at approval, unless "Set prices later" is ticked.
+  const [later, setLater] = useState(false);
+  const filledP = (k: keyof typeof deal) => parseAmount(deal[k]) !== null;
+  const missing = later ? [] : [
+    ...(filledP("softwareMonthly") ? [] : ["software price"]),
+    ...(codeMode === "pack"
+      ? [...(filledP("packSize") ? [] : ["pack size"]), ...(filledP("packPrice") ? [] : ["pack price"]), ...(filledP("extraCodeRate") ? [] : ["extra code rate"])]
+      : (filledP("perCodeRate") ? [] : ["rate per code"])),
+  ];
+  const dealGiven = !later;
+  const pricesState = later ? "Set later" : missing.length ? "Incomplete" : "Set";
   const needWhy = dr.changes.length > 0;
-  const canApprove = v.ok && (!needWhy || !!why.trim()) && !save.isPending;
+  const blockers = [...(v.ok ? [] : ["validity dates"]), ...missing, ...(needWhy && !why.trim() ? ["why the package differs"] : [])];
+  const canApprove = blockers.length === 0 && !save.isPending;
 
   const approve = () => {
     const n = (s: string) => parseAmount(s);
@@ -90,7 +101,8 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
       ...(dealGiven ? { deal: codeMode === "pack"
         ? { softwareMonthly: n(deal.softwareMonthly), codeMode, packSize: n(deal.packSize), packPrice: n(deal.packPrice), extraCodeRate: n(deal.extraCodeRate) }
         : { softwareMonthly: n(deal.softwareMonthly), codeMode, perCodeRate: n(deal.perCodeRate) } } : {}),
-    }).then((r: any) => { toast(r?.emailTo ? `${req.name} approved. Email sent to ${r.emailTo}.` : `${req.name} approved.`); go(`/pkg/company/${req.companyId}/machines?next=1`); }, () => {});
+    }).then((r: any) => { // QC 17/12/2026: the server sends the email in the background, so the screen cannot know it arrived. Was: "Email sent to …".
+      toast(r?.emailTo ? `${req.name} approved. Approval email going to ${r.emailTo} (Packages → Emails shows if it failed).` : `${req.name} approved. No Admin email on file, so no email was sent.`); go(`/pkg/company/${req.companyId}/machines?next=1`); }, () => {});
   };
 
   return (
@@ -159,30 +171,31 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                   <div className="fs-b"><ValidityFields v={v} /></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Software price <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional now</span><span className="dsc">Per month, as agreed with this company. PDF list prices are only hints. You can also set prices later in Billing → Change deal.</span></h3></div></div>
+                  <div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>Software price<span className="dsc">Per month, as agreed with this company. PDF list prices are only hints.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
-                    <div className="ff"><span className="fl">Software, per month</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
+                    <div className="ff"><span className="fl">Software, per month {later ? null : <i className="rq">*</i>}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.softwareMonthly} onChange={setD("softwareMonthly")} placeholder="As agreed with this company" /></div></div>
                   </div></div>
                 </section>
                 <section className="card">
-                  <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>QR code price <span className="opt" style={{ fontWeight: 500, color: "#646E84", fontSize: 12.5 }}>Optional now</span><span className="dsc">QR codes have no limit; they are billed. A monthly pack with a rate above it, or a rate per code. Machines, station software and AMC come next, on the Machines page.</span></h3></div></div>
+                  <div className="fs-h"><span className="fs-n">3</span><div className="fs-t"><h3>QR code price<span className="dsc">QR codes have no limit; they are billed. A monthly pack with a rate above it, or a rate per code. Machines, station software and AMC come next, on the Machines page.</span></h3></div></div>
                   <div className="fs-b"><div className="grid2">
                     <div className="ff full"><span className="fl">How codes are billed</span><div className="seg"><button className={codeMode === "pack" ? "on" : undefined} onClick={() => setCodeMode("pack")}>Monthly pack + extra rate</button><button className={codeMode === "per_code" ? "on" : undefined} onClick={() => setCodeMode("per_code")}>Per code only</button></div></div>
                     {codeMode === "pack" ? (
                       <>
-                        <div className="ff"><span className="fl">Pack size (codes per month)</span><div className="in"><input inputMode="numeric" value={deal.packSize} onChange={setD("packSize")} placeholder="e.g. 50,000" /></div></div>
-                        <div className="ff"><span className="fl">Pack price, per month</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.packPrice} onChange={setD("packPrice")} placeholder="As agreed" /></div></div>
-                        <div className="ff"><span className="fl">Extra code rate</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.extraCodeRate} onChange={setD("extraCodeRate")} placeholder="Per code above the pack" /></div></div>
+                        <div className="ff"><span className="fl">Pack size (codes per month) {later ? null : <i className="rq">*</i>}</span><div className="in"><input inputMode="numeric" value={deal.packSize} onChange={setD("packSize")} placeholder="e.g. 50,000" /></div></div>
+                        <div className="ff"><span className="fl">Pack price, per month {later ? null : <i className="rq">*</i>}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.packPrice} onChange={setD("packPrice")} placeholder="As agreed" /></div></div>
+                        <div className="ff"><span className="fl">Extra code rate {later ? null : <i className="rq">*</i>}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.extraCodeRate} onChange={setD("extraCodeRate")} placeholder="Per code above the pack" /></div></div>
                       </>
                     ) : (
-                      <div className="ff"><span className="fl">Rate per code</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.perCodeRate} onChange={setD("perCodeRate")} placeholder="As agreed" /></div></div>
+                      <div className="ff"><span className="fl">Rate per code {later ? null : <i className="rq">*</i>}</span><div className="in"><span className="hlp">₹</span><input inputMode="decimal" value={deal.perCodeRate} onChange={setD("perCodeRate")} placeholder="As agreed" /></div></div>
                     )}
                   </div>
-                  {dealGiven ? <p className="hlp" style={{ margin: "10px 0 0" }}>Prices start on the start date. Fill the software price and the code price, or leave all empty to set them later.</p> : null}
+                  <label className="later"><input type="checkbox" checked={later} onChange={(e) => setLater(e.target.checked)} /> <span><b>Set prices later</b> — the company shows "Prices not set" and no statement is made until you set them in Billing.</span></label>
                   </div>
                 </section>
                 <SaveError error={save.error} />
-                <div className="step-nav"><button className="btn2" onClick={() => setStep(2)}><I n="back" />Back to package and limits</button></div>
+                <div className="step-nav"><button className="btn2" onClick={() => setStep(2)}><I n="back" />Back</button><button className="btn" disabled={!canApprove} onClick={approve}><I n="chk" />{save.isPending ? "Approving…" : "Approve company"}</button></div>
+                {blockers.length ? <p className="hlp" style={{ textAlign: "right", margin: "-6px 0 0" }}>To approve, add: {blockers.join(", ")}.</p> : null}
               </>
             )}
           </div>
@@ -191,14 +204,14 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
               <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email. Until the deal is set the company shows "Deal not set" and no statement is made.</span></h5>
               <div className="sumr"><span>Package</span><b>{dr.base?.name ?? "—"}</b></div>
               <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div>
-              <div className="sumr"><span>Prices</span><b style={dealGiven ? undefined : { color: "var(--wa)" }}>{dealGiven ? "Set" : "Not set"}</b></div>
+              <div className="sumr"><span>Prices</span><b style={pricesState === "Set" ? undefined : { color: "var(--wa)" }}>{pricesState}</b></div>
               <div className="sumr"><span>Next</span><b>Machines (optional)</b></div>
               <div className="sumr" style={{ display: "block" }}><span>{dr.changes.length ? `${dr.changes.length} change${dr.changes.length > 1 ? "s" : ""} from ${dr.base?.name}` : `No changes from ${dr.base?.name ?? "the package"}`}</span><ChangeList changes={dr.changes} /></div>
               {needWhy ? <div className="ff" style={{ marginTop: 14 }}><span className="fl">Why the changes? <i className="rq">*</i></span><div className="in ta"><textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. 3 shifts, no warranty for Ayurveda" /></div></div> : null}
               {step < 3
                 ? <button className="btn wide" style={{ marginTop: 14 }} onClick={() => setStep(step === 1 ? 2 : 3)}>{step === 1 ? "Next: package and limits" : "Next: prices and validity"}<I n="chev" /></button>
                 : <button className="btn wide" style={{ marginTop: 14 }} disabled={!canApprove} onClick={approve}><I n="chk" />{save.isPending ? "Approving…" : "Approve company"}</button>}
-              {step === 3 && needWhy && !why.trim() ? <p className="hlp" style={{ marginTop: 8 }}>Write why the package differs from {dr.base?.name} to approve.</p> : null}
+              {step === 3 && blockers.length ? <p className="hlp" style={{ marginTop: 8 }}>To approve, add: {blockers.join(", ")}.</p> : null}
             </div>
             <div className="card rc"><h5>Not this company?<span className="dsc">Rejecting asks for a reason; {person?.username ?? "the person"} gets it by email.</span></h5><Link className="btn3 wide" href={`/pkg/requests/${req.companyId}/reject`}><I n="x" />Reject request</Link></div>
           </aside>
@@ -209,7 +222,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
 }
 
 function Fact({ k, v, mono }: { k: string; v: string | null | undefined; mono?: boolean }) {
-  return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined} style={mono ? { fontSize: 13 } : undefined}>{v}</b> : <b className="no">Not added</b>}</div>;
+  return <div className="fact"><small>{k}</small>{v ? <b className={mono ? "mono" : undefined} style={mono ? { fontSize: 13 } : undefined}><Wrap text={v} /></b> : <b className="no">Not added</b>}</div>;
 }
 
 export function RejectRequest({ id }: { id: number }) {
@@ -221,7 +234,7 @@ export function RejectRequest({ id }: { id: number }) {
   if (!req || req.status !== "pending") return <section className="scr on"><NotWaiting name={company?.name} /></section>;
   const who = req.signupBy?.username ?? "The person who signed up";
   const reject = () => save.mutateAsync({ reason: reason.trim() })
-    .then((r: any) => { toast(r?.emailTo ? `Request rejected. Email sent to ${r.emailTo}.` : "Request rejected."); go("/pkg/requests"); }, () => {});
+    .then((r: any) => { toast(r?.emailTo ? `Request rejected. Email going to ${r.emailTo} (Packages → Emails shows if it failed).` : "Request rejected. No email on file, so no email was sent."); go("/pkg/requests"); }, () => {});
   return (
     <section className="scr on">
       <header className="ph pad">

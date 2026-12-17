@@ -165,7 +165,7 @@ function StatementPanel({ id, month }: { id: number; month: string }) {
       {!s.data ? <p className="hlp">{s.isLoading ? "Loading…" : "Could not load this statement."}</p> : (
         <>
           <div className="ph-r" style={{ alignItems: "center" }}><h3 style={{ margin: "0 0 4px", fontSize: 14, color: "var(--navy)" }}>{monthName(month)}</h3><span className="hlp">{s.data.emailedAt ? `Emailed ${date(s.data.emailedAt)}` : "Not emailed yet"}</span><span style={{ flex: 1 }} />
-            {s.data.status === "final" ? <button className="btn2 sm" disabled={again.isPending} onClick={() => again.mutateAsync({}).then((r: any) => toast(`Statement emailed again to ${r?.emailTo ?? "the company Admin"}.`), (e) => toast(errorText(e)))}><I n="mail" />{again.isPending ? "Sending…" : "Email again"}</button> : null}</div>
+            {s.data.status === "final" ? <button className="btn2 sm" disabled={again.isPending} onClick={() => again.mutateAsync({}).then((r: any) => toast(`Statement email going again to ${r?.emailTo ?? "the company Admin"} (Packages → Emails shows if it failed).`), (e) => toast(errorText(e)))}><I n="mail" />{again.isPending ? "Sending…" : "Email again"}</button> : null}</div>
           <table className="stl"><tbody>
             {s.data.lines.map((l, i) => <tr key={i}><td>{l.label}{l.detail ? <small>{l.detail}</small> : null}</td><td className="money">{inr(l.amount)}</td></tr>)}
             {s.data.adjustments.map((a) => <tr key={`a${a.id}`}><td>Adjustment<small>{a.reason}</small></td><td className="money">{inr(a.amount)}</td></tr>)}

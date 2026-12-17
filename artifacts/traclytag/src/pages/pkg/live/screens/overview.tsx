@@ -24,20 +24,20 @@ export function BillingAll() {
           {data ? <span className="hlp">Billed {inr(data.totals.billed)} · paid {inr(data.totals.paid)} · due <b style={{ color: "var(--navy)" }}>{inr(data.totals.due)}</b></span> : null}
         </div>
         <div>
-          <div className="tw"><table style={{ minWidth: 1000 }}>
+          <div className="tw"><table className="cmp">{/* QC 17/12/2026: was minWidth 1000, which cut the action column at 1366 */}
             <thead><tr><th>Company</th><th>Package</th><th className="money">QR this month</th><th className="money">{data ? `${monthName(data.month).split(" ")[0]} so far` : "This month"}</th><th className="money">Balance due</th><th>Attention</th><th /></tr></thead>
             <tbody>
               {rows.map((c) => {
                 const amc = amcBy.get(c.id);
                 return (
                   <tr key={c.id}>
-                    <td style={{ whiteSpace: "nowrap" }}><div className="nm"><Ini name={c.name} /><div><b>{c.name}</b><span>{c.validTo ? `Valid till ${date(c.validTo)}` : ""}</span></div></div></td>
+                    <td><div className="nm"><Ini name={c.name} /><div><b>{c.name}</b><span>{c.validTo ? `Valid till ${date(c.validTo)}` : ""}</span></div></div></td>
                     <td><PackageChip p={c.package} /></td>
                     <td className="money">{c.thisMonth ? <>{num(c.thisMonth.codes)}{c.thisMonth.packUsedPct !== null ? <div className="hlp" style={c.thisMonth.packUsedPct >= 80 ? { color: "var(--wa)" } : undefined}>{c.thisMonth.packUsedPct}% of pack</div> : null}</> : "—"}</td>
                     <td className="money">{c.thisMonth ? inr(c.thisMonth.subtotal) : "—"}</td>
                     <td className="money">{!c.dealSet ? "—" : c.balance > 0 ? <b style={{ color: "var(--wa)" }}>{inr(c.balance)}</b> : inr(c.balance)}</td>
                     <td>
-                      {!c.dealSet ? <span className="chip c-bad">No deal</span>
+                      {!c.dealSet ? <span className="chip c-wa">Prices not set</span>
                         : c.state === "expired" ? <span className="chip c-bad">Expired</span>
                         : c.codesStopped ? <span className="chip c-bad">Codes stopped</span>
                         : c.state === "ending" ? <span className="chip c-wa">Ends {date(c.validTo)}</span>
@@ -45,7 +45,7 @@ export function BillingAll() {
                         : amc ? <span className="chip c-wa">AMC due {date(amc[0]!.due).slice(0, 5)}</span>
                         : <span className="chip c-ne">—</span>}
                     </td>
-                    <td className="r"><Link href={`/pkg/company/${c.id}/billing`}>{c.dealSet ? "Open ›" : "Set deal ›"}</Link></td>
+                    <td className="r" style={{ whiteSpace: "nowrap" }}><Link href={`/pkg/company/${c.id}/billing`}>{c.dealSet ? "Open ›" : "Set prices ›"}</Link></td>
                   </tr>
                 );
               })}
