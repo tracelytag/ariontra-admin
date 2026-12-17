@@ -54,7 +54,8 @@ export function usePkgSettingsTabs() {
 
 export function SettingsTabs({ tab }: { tab: "general" | "package" | "billing" }) {
   const t = usePkgSettingsTabs();
-  if (!t.show) return null;
+  // QC 17/12/2026: with General hidden, a user without billing has one tab only: no tab bar then.
+  if (!t.show || !t.billing) return null;
   return (
     <nav className="spk-tabs" aria-label="Settings sections">
       {/* <Link href="/settings" className={tab === "general" ? "on" : undefined}>General</Link>  QC 17/12/2026: empty for company users (only a lock), so hidden */}
