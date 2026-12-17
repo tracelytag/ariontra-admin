@@ -7,10 +7,10 @@
  */
 import { Link } from "wouter";
 import { usePkg, type BillingResp, type MachinesResp, type PackageResp, type LimitKey } from "../api";
-import { date, inr, num } from "../fmt";
+import { date, inr, monthName, num } from "../fmt";
 import { CompanyHeader, I, PageState, useCompany } from "../ui";
 import { dealLines } from "./billing";
-import { QrCodesCard } from "./codes";
+// import { QrCodesCard } from "./codes"; (QC 17/12/2026: Billing tab only)
 import { CompanyDetailsCards, ReadyCard } from "./details";
 
 const LIMITS: [LimitKey, string][] = [["products", "Products"], ["skus", "SKUs"], ["users", "Users"], ["plants", "Plants"]];
@@ -52,7 +52,7 @@ export function CompanyOverview({ id }: { id: number }) {
               ) : (
                 <>
                   <section className="card">
-                    <Head title="Package" href={`${base}/package`} link="Change" />
+                    <Head title="Package and limits" dsc="A full limit only stops new items." href={`${base}/package`} link="Change" />
                     <div className="fs-b"><div className="facts">
                       <div className="fact"><small>Package</small><b>{pk.package.name ?? "—"}{pk.package.changes ? ` + ${pk.package.changes} change${pk.package.changes > 1 ? "s" : ""}` : ""}</b></div>
                       <div className="fact"><small>Valid</small><b className="num">{date(pk.validFrom)} – {date(pk.validTo)}</b></div>
@@ -60,37 +60,42 @@ export function CompanyOverview({ id }: { id: number }) {
                       <div className="fact"><small>Modules on</small><b className="num">{pk.modules.filter((x) => x.on).length} of {pk.modules.length}</b></div>
                       <div className="fact"><small>Code generation</small><b style={pk.codesStopped ? { color: "var(--bad)" } : undefined}>{pk.codesStopped ? "Stopped" : "On"}</b></div>
                       <div className="fact"><small>Billing seen by users</small><b>{pk.billingVisibleToUsers ? "Yes" : "Admin only"}</b></div>
-                    </div></div>
-                  </section>
-
-                  <section className="card">
-                    <Head title="Limits and use" dsc="A full limit only stops new items." href={`${base}/package`} link="Change" />
-                    <div className="fs-b"><div className="kv" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}>
+                    </div>
+                    <div className="kv lims4">
                       {LIMITS.map(([k, label]) => {
                         const l = pk.limits[k];
                         const pct = l.limit ? Math.min(100, Math.round((l.used / l.limit) * 100)) : 0;
                         return (
-                          <div key={k}><small>{label}</small><b className="num">{num(l.used)}<span style={{ fontSize: 13, color: "var(--muted)", fontWeight: 500 }}> / {l.limit === null ? "No limit" : num(l.limit)}</span></b>
+                          <div key={k}><small>{label}</small><b className="num">{num(l.used)}<span className="of"> / {l.limit === null ? "No limit" : num(l.limit)}</span></b>
                             {l.limit !== null ? <div className={l.full ? "bar b" : pct >= 80 ? "bar w" : "bar"} style={{ marginTop: 8 }}><i style={{ width: `${pct}%` }} /></div> : null}</div>
                         );
                       })}
                     </div></div>
                   </section>
 
+{/* QC 17/12/2026: limits moved into the Package card (was its own card). */}
+
                   <section className="card">
-                    <Head title="Prices" dsc={bill.upcomingDeal && bill.currentDeal ? `New prices from ${date(bill.upcomingDeal.effectiveFrom)}.` : undefined} href={`${base}/billing/deal`} link={bill.dealSet ? "Change" : "Set prices"} />
+                    <Head title="Prices and this month" dsc={bill.upcomingDeal && bill.currentDeal ? `New prices from ${date(bill.upcomingDeal.effectiveFrom)}.` : undefined} href={`${base}/billing/deal`} link={bill.dealSet ? "Change" : "Set prices"} />
                     <div className="fs-b">
                       {deal ? (
                         <div className="facts">
                           {dealLines(deal).filter(([k]) => k !== "Stations").map(([k, v]) => <div key={k} className="fact"><small>{k === "Since" && !bill.currentDeal ? "Starts" : k}</small><b className="num">{v}</b></div>)}
                         </div>
                       ) : <div className="note n-wa"><I n="warn" /><span>Prices not set. Until they are, no statement is made.</span></div>}
+                      {/* This month in one line (QC 17/12/2026: was the full QR codes card, which is on the Billing tab). */}
+                      <div className="month-line">
+                        <span><b>{monthName(bill.current.month)} so far</b></span>
+                        <span><b className="num">{num(bill.current.codes)}</b> QR codes{bill.current.packSize ? ` of ${num(bill.current.packSize)} pack` : ""}</span>
+                        <span>{bill.current.status === "ok" ? <><b className="num">{inr(bill.current.subtotal)}</b> before GST</> : "Not billed"}</span>
+                        <Link href={`${base}/billing/codes`}>Day by day ›</Link>
+                      </div>
                     </div>
                   </section>
                 </>
               )}
 
-              <QrCodesCard id={id} />
+              {/* <QrCodesCard id={id} />  QC 17/12/2026: on the Billing tab only; one line in Prices above. */}
 
               <section className="card">
                 <Head title="Machines and AMC" dsc={machines.length ? `${machines.length} machine${machines.length > 1 ? "s" : ""}${amcNext ? ` · next AMC ${date(amcNext.amcNextDue)} (${amcNext.name})` : ""}` : undefined} href={`${base}/machines`} link={machines.length ? "Open" : "Add machine"} />

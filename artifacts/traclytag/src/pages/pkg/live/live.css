@@ -59,3 +59,9 @@
 .pkg-a.pkg-live .fact b,.pkg-a.pkg-live .sumr b{word-break:normal;overflow-wrap:normal}
 /* Compact table (billing for all companies): fits 1366 without a sideways scroll. */
 .pkg-a.pkg-live table.cmp th,.pkg-a.pkg-live table.cmp td{padding-left:14px;padding-right:14px}
+/* Overview (QC 17/12/2026): limits inside the Package card; this month in one line. */
+.pkg-a.pkg-live .kv.lims4{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px}
+.pkg-a.pkg-live .kv.lims4 .of{font-size:13px;color:var(--muted);font-weight:500}
+.pkg-a.pkg-live .month-line{display:flex;align-items:center;gap:22px;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft2);font-size:13px;color:var(--body)}
+.pkg-a.pkg-live .month-line b{color:var(--navy)}
+.pkg-a.pkg-live .month-line a{margin-left:auto;font-weight:600}

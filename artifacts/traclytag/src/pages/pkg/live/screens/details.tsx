@@ -63,7 +63,22 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; 
           : <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={start}><I n={addLabel && isEmpty ? "plus" : "pen"} />{addLabel && isEmpty ? "Add" : "Edit"}</button>}
       </div>
       {!editing ? (
-        <div className="fs-b">{isEmpty && empty ? empty : <div className="facts">{fields.map((x) => <Fact key={x.key} k={x.label} v={val(x.key)} mono={x.mono} hint={x.key === "pan" && panInGstin ? `In the GSTIN: ${panInGstin}. Edit fills it.` : undefined} />)}</div>}</div>
+        // QC 17/12/2026: only the filled fields as facts; the empty ones in one "Not added" line (was a grid of "Not added").
+        <div className="fs-b">{isEmpty && empty ? empty : (() => {
+          const filled = fields.filter((x) => val(x.key));
+          const missing = fields.filter((x) => !val(x.key));
+          return (
+            <>
+              {filled.length ? <div className="facts">{filled.map((x) => <Fact key={x.key} k={x.label} v={val(x.key)} mono={x.mono} />)}</div> : null}
+              {missing.length ? (
+                <p className="hlp" style={filled.length ? { marginTop: 14 } : undefined}>
+                  <b style={{ color: "var(--body)", fontWeight: 600 }}>Not added:</b> {missing.map((x) => x.label).join(", ")}.
+                  {panInGstin ? <> The PAN is in the GSTIN ({panInGstin}): Edit fills it.</> : null}
+                </p>
+              ) : null}
+            </>
+          );
+        })()}</div>
       ) : (
         <div className="fs-b">
           <div className="grid2">
@@ -102,7 +117,9 @@ function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
       <div className="fs-h"><div className="fs-t"><h3>Contract<span className="dsc">GS1 consulting, data retention and hosting from the agreement. Shown to the company in Settings → Your package.</span></h3></div>
         {editing ? <span className="chip c-wa" style={{ marginLeft: "auto" }}>Editing</span> : <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={() => { save.reset(); setEditing(true); }}><I n="pen" />Edit</button>}</div>
       {!editing ? (
+        c?.gs1Consulting || c?.dataRetentionYears || c?.hosting ? (
         <div className="fs-b"><div className="facts"><Fact k="GS1 consulting" v={label(GS1C, c?.gs1Consulting)} /><Fact k="Data retention" v={c?.dataRetentionYears ? `${c.dataRetentionYears} year${c.dataRetentionYears > 1 ? "s" : ""}` : null} /><Fact k="Hosting" v={label(HOST, c?.hosting)} /></div></div>
+        ) : <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>Not set yet: GS1 consulting, data retention and hosting from the agreement.</p></div>
       ) : (
         <div className="fs-b">
           <div className="grid2">
