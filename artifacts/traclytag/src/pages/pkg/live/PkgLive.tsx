@@ -15,6 +15,7 @@ import { AllCompanies, Requests } from "./screens/companies";
 import { ReviewRequest, RejectRequest } from "./screens/requests";
 import { PackageLimits } from "./screens/package";
 import { Billing, RecordPayment, AddAdjustment, ChangeDeal, Statement } from "./screens/billing";
+import { QrCodes } from "./screens/codes";
 import { Machines, MachineForm } from "./screens/machines";
 import { CompanyDetails, History } from "./screens/details";
 import { BillingAll, Emails } from "./screens/overview";
@@ -61,6 +62,7 @@ export default function PkgLive() {
           <Route path="/pkg/company/:id/billing/payment"><WithId c={RecordPayment} /></Route>
           <Route path="/pkg/company/:id/billing/adjustment"><WithId c={AddAdjustment} /></Route>
           <Route path="/pkg/company/:id/billing/deal"><WithId c={ChangeDeal} /></Route>
+          <Route path="/pkg/company/:id/billing/codes"><WithId c={QrCodes} /></Route>
           <Route path="/pkg/company/:id/billing/:month"><StatementRoute /></Route>
           <Route path="/pkg/company/:id/machines"><WithId c={Machines} /></Route>
           <Route path="/pkg/company/:id/machines/new"><WithId c={(p) => <MachineForm id={p.id} />} /></Route>

@@ -107,6 +107,13 @@ export type BillingResp = {
   billed: number; paid: number; balance: number;
   current: CurrentMonth;
 };
+/** QR codes day by day (GET /pkg/companies/:id/codes?month=YYYY-MM, read only, owner approved 17/12/2026). Presses newest first. */
+export type CodesResp = {
+  month: string; status: "no_package" | "no_deal" | "not_started" | "ok"; expired: boolean; billedFrom: string | null;
+  codeMode: string | null; packSize: number | null; extraRate: number | null; perCodeRate: number | null;
+  totals: { presses: number; codes: number; billedCodes: number; extraCodes: number; charge: number };
+  presses: { at: string; productName: string; batchNumber: string | null; level: string; codes: number; billed: boolean; monthTotalAfter: number; extraCodes: number; charge: number | null }[];
+};
 /** This month so far (live, worked out on each load; becomes final on the 1st of next month). */
 export type CurrentMonth = {
   month: string; status: "no_package" | "no_deal" | "not_started" | "ok"; expired: boolean;

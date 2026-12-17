@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { usePkg, usePkgSave, type BillingResp, type StatementResp, type Deal, type PackageResp, type CurrentMonth, isoOf, dateOf, todayIso, parseAmount, errorText } from "../api";
 import { date, inr, monthName, rate, num, PAY_MODES } from "../fmt";
 import { CompanyHeader, FormHeader, I, PageState, RowsState, SaveError, toast, PDate } from "../ui";
+import { QrCodesCard } from "./codes";
 
 /** This month and the 1st of next month, in India time. */
 function months() {
@@ -47,6 +48,8 @@ export function Billing({ id, open }: { id: number; open?: string }) {
               ) : (
                 <MonthSoFar c={data.current} dealSet={data.dealSet} month={thisMonth} />
               )}
+              {/* QR codes day by day (owner, 17/12/2026): shown also for a legacy company, codes are listed as not billed. */}
+              <QrCodesCard id={id} />
               <section className="card">
                 <div className="fs-h"><div className="fs-t"><h3>Statements<span className="dsc">One per calendar month. Unused pack codes do not carry over. The GST invoice is issued separately by Unique Techno Mech.</span></h3></div>{legacy ? null : <Link className="btn2 sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/billing/adjustment`}><I n="plus" />Add adjustment</Link>}</div>
                 <div className="tw" style={{ border: 0, borderRadius: 0 }}><table>
