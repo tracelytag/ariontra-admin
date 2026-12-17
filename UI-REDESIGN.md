@@ -598,6 +598,12 @@ These go beyond a pure UI change and were explicitly approved.
    - Was: Company form had loose GSTIN / PAN / FSSAI / IEC (digits only) / GS1 checks; Location only GLN length; others none. Old rules are commented out in the code.
 
 16. **Billing → QR codes day by day (owner, 16–17/12/2026; preview `design-previews/billing-qr-codes-v1.html` approved with the read-only backend).** New card on the Billing tab and a new page `/pkg/company/:id/billing/codes`: every Generate press grouped by date with time, product, batch, level, codes, month total after, codes above the pack and their charge; month switch, "Above the pack only", Export CSV. Months with no deal list the codes as "Not billed". New read-only API `GET /api/pkg/companies/:id/codes` (see `BACKEND-HANDOFF.md` Phase 5b). The pack stays per **month** (a daily limit would be a deal change: not done).
+
+17. **Packages flow (owner, 17/12/2026: "code me hi kar", no preview).** Frontend only, same API calls.
+   - Review request in 3 steps: **1 Request** (who signed up, what they asked for) → **2 Package and limits** → **3 Prices and validity** (validity, software price, QR code price in its own card). Same approve payload.
+   - After Approve the **Machines** page opens with "Company approved. Next: add machines" (Add machine / Skip → Overview). Machines are not created before approval (a rejected request would leave machines and keys behind; it would also need a backend change).
+   - New first company tab **Overview**: package, validity, limits use, prices, this month's QR codes, machines and AMC, extras, money, contract, company Admin; each card links to the tab where it is changed. Opening a company lands on Overview. **Company details** stays for identity only (owner's idea was to put everything there; Overview was chosen so nothing is shown twice).
+   - Billing **Period** picker: financial year (Apr–Mar, default this FY), a month, or all time; filters statements, payments, adjustments and shows billed / paid for the period. Balance due stays all time.
 ---
 
 ## 3a. Roles & access (owner decisions, 2026-11-28)
@@ -1051,6 +1057,7 @@ Found while redesigning. Reported here for the dev team.
    - Sign-up: website `abc` → error; `www.company.com` → OK.
 12. **Packages deal (16/12/2026):** Set a deal from "1st of next month" → Billing card shows "Saved, starts 01/…" with the rates; Change deal opens filled with the same rates and date.
 14. **QR codes day by day (17/12/2026):** Billing tab → "QR codes, day by day" card shows this month's codes and the last 3 days; "See all presses" opens the page. Generate codes several times in a day → one row per press under that date. Past the pack: the press that fills it shows "pack full at …" and the rows after it show the extra codes and charge; totals equal "This month so far". A company whose deal starts next month: codes listed, "Not billed". Backend test: `pkg-test/qr-codes-test.ts`.
+15. **Packages flow (17/12/2026):** Requests → Review: 3 steps (Request, Package and limits, Prices and validity); Approve → Machines page with the "Next: add machines" note; Skip → Overview. Companies → Open → Overview tab with every card and its link. Billing → Period: this FY by default; pick a month or All time → the lists and totals change, Balance due does not.
 13. **Packages pickers (16/12/2026):** Add machine → Plant dropdown: search box on top, list below, city on one line. AMC → "First AMC due on" calendar near the bottom opens in full (the page makes room and scrolls).
 
 ---
@@ -1240,3 +1247,5 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-17 | `02ac0d5` | Design preview: Billing → QR codes day by day |
 | 2026-12-17 | `8d60348` | Read-only API: Generate presses per month (owner approved) + test |
 | 2026-12-17 | `2f77b72` | Billing: QR codes day by day card + QR codes page |
+| 2026-12-17 | `1406596` | Packages: 3-step approve, Machines after approve, company Overview tab |
+| 2026-12-17 | (this) | Billing period filter (FY / month / all time) + this log |
