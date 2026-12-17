@@ -279,6 +279,11 @@ and `BACKEND-CHANGES-README.md` before anything else.
 - **Phase 5 – billing:** monthly statement from the codes per press (group `codes` by batch + `created_at` + level,
   skip `INVALID_` rows), software / station / extras / adjustments, payments and balance, 1st-of-month email,
   80% pack alert.
+- **Phase 5b – QR codes day by day (owner approved 17/12/2026, read only):** `GET /api/pkg/companies/:id/codes?month=YYYY-MM`
+  (Super Master). Every Generate press of the month (same grouping and filters as the statement), newest first, with
+  time, product, batch, level, codes, month total after, billed or not (no deal / no package / before the deal's start),
+  codes above the pack and their charge (or per-code charge). Only `SELECT`s; nothing written; no table or column added.
+  `getCodePresses` in `lib/pkg-billing.ts`; test `pkg-test/qr-codes-test.ts` (18 checks, its totals match `computeStatement`).
 
 ## Known limits (because old code is not changed) — tell the owner, do not work around
 - Limits (products / SKUs / users / plants) can be shown and alerted, but not blocked.

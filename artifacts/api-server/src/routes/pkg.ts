@@ -19,7 +19,7 @@ import {
   billingOverview, listEmails, listTemplates, getTemplate, signupPackages, myPackage, stateOf,
 } from "../lib/pkg-read.js";
 import writeRouter from "./pkg-write.js";
-import { computeStatement, thisMonthIST } from "../lib/pkg-billing.js";
+import { computeStatement, getCodePresses, thisMonthIST } from "../lib/pkg-billing.js";
 import { blockedOldModules } from "../lib/pkg-enforce.js";
 import { signInLimit } from "../lib/security.js";
 
@@ -99,6 +99,18 @@ router.get("/pkg/companies/:id/package", superMaster, handle(async (req, res) =>
 router.get("/pkg/companies/:id/billing", superMaster, handle(async (req, res) => {
   const id = await companyFromUrl(req, res);
   if (id) res.json({ ...(await getBilling(id)), current: await computeStatement(db, id, thisMonthIST()) });
+}));
+
+/** QR codes day by day (owner approved 17/12/2026): every Generate press of a month. Read only. ?month=YYYY-MM, default this month. */
+router.get("/pkg/companies/:id/codes", superMaster, handle(async (req, res) => {
+  const id = await companyFromUrl(req, res);
+  if (!id) return;
+  const q = typeof req.query.month === "string" ? req.query.month : "";
+  if (q && !/^\d{4}-(0[1-9]|1[0-2])$/.test(q)) {
+    res.status(400).json({ error: "Month must be YYYY-MM" });
+    return;
+  }
+  res.json(await getCodePresses(db, id, q || thisMonthIST()));
 }));
 
 router.get("/pkg/companies/:id/statements/:month", superMaster, handle(async (req, res) => {

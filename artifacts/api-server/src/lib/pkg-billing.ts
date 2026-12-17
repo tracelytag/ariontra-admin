@@ -168,3 +168,76 @@ export async function computeStatement(tx: Q, companyId: number, m: string): Pro
     deal: { id: d.id, codeMode: d.code_mode, from: dm.from },
   };
 }
+
+/**
+ * QR codes day by day (owner approved 17/12/2026, read only): every "Generate" press of a month with its time, codes,
+ * the month total after it and what went above the pack. Same counting as computeStatement (countCodes): codes with a
+ * batch, levels unit / L1 / L2, no "INVALID_" rows; one press = same batch + same created_at + same level.
+ * Presses before the deal's start (or in a month with no deal / no active package) are listed as not billed.
+ * Nothing is written.
+ */
+export type CodePress = {
+  at: string; productName: string; batchNumber: string | null; level: string; codes: number;
+  billed: boolean; monthTotalAfter: number; extraCodes: number; charge: number | null;
+};
+export async function getCodePresses(tx: Q, companyId: number, m: string) {
+  const b = monthBounds(m);
+  const [p] = await rows(tx, sql`select status, valid_from, valid_to from pkg_company_packages where company_id = ${companyId}`);
+  let status: StatementCalc["status"] = "ok";
+  if (!p || p.status !== "active") status = "no_package";
+  else if (p.valid_from && String(p.valid_from) > b.last) status = "not_started";
+  const dm = status === "ok" ? await dealForMonth(tx, companyId, m) : null;
+  if (status === "ok" && !dm) status = "no_deal";
+  const d = dm?.deal ?? null;
+  const expired = !!p?.valid_to && String(p.valid_to) < b.first;
+  const billedFromIso = dm ? (dm.from > b.first ? dayStartIso(dm.from) : b.startIso) : null;
+  const packSize = d && d.code_mode === "pack" ? N(d.pack_size) : null;
+  const packEff = d && d.code_mode === "pack" ? (expired ? 0 : packSize ?? 0) : null;
+  const extraRate = d && d.code_mode === "pack" ? N(d.extra_code_rate) : null;
+  const perCodeRate = d && d.code_mode !== "pack" ? N(d.per_code_rate) : null;
+
+  const list = await rows(tx, sql`
+    select c.created_at, c.level, p.name as product_name, bt.batch_number, count(*)::int as codes
+    from codes c join products p on p.id = c.product_id left join batches bt on bt.id = c.batch_id
+    where p.company_id = ${companyId} and c.batch_id is not null
+      and c.level in ('unit', 'l1', 'l2') and c.raw_string not like 'INVALID\\_%'
+      and c.created_at >= ${b.startIso} and c.created_at < ${b.endIso}
+    group by c.batch_id, c.created_at, c.level, p.name, bt.batch_number
+    order by c.created_at, c.batch_id, c.level`);
+
+  let runBilled = 0;
+  let runAll = 0;
+  let extraTotal = 0;
+  let chargeTotal = 0;
+  const presses: CodePress[] = list.map((r) => {
+    const codes = Number(r.codes);
+    runAll += codes;
+    const billed = status === "ok" && !!billedFromIso && String(r.created_at) >= billedFromIso;
+    let extra = 0;
+    let charge: number | null = null;
+    if (billed) {
+      const before = runBilled;
+      runBilled += codes;
+      if (packEff !== null) {
+        extra = Math.max(0, runBilled - packEff) - Math.max(0, before - packEff);
+        charge = r2(extra * (extraRate ?? 0));
+      } else {
+        charge = r2(codes * (perCodeRate ?? 0));
+      }
+      extraTotal += extra;
+      chargeTotal += charge;
+    }
+    return {
+      at: String(r.created_at), productName: String(r.product_name), batchNumber: r.batch_number ?? null, level: String(r.level),
+      codes, billed, monthTotalAfter: billed ? runBilled : runAll, extraCodes: extra, charge,
+    };
+  });
+
+  return {
+    month: m, status, expired,
+    billedFrom: dm ? (dm.from > b.first ? dm.from : b.first) : null,
+    codeMode: d ? String(d.code_mode) : null, packSize, extraRate, perCodeRate,
+    totals: { presses: presses.length, codes: runAll, billedCodes: runBilled, extraCodes: extraTotal, charge: r2(chargeTotal) },
+    presses: presses.reverse(), // newest first
+  };
+}
