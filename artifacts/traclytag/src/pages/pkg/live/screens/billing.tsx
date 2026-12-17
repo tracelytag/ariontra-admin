@@ -69,7 +69,7 @@ export function Billing({ id, open }: { id: number; open?: string }) {
           <div className="flay">
             <div className="fcol">
               {legacy ? (
-                <section className="card"><div className="fs-h"><div className="fs-t"><h3>Legacy company<span className="dsc">No package and no deal yet, so no statement is made. Billing starts when you give it a package and set the deal.</span></h3></div></div></section>
+                <section className="card"><div className="fs-h"><div className="fs-t"><h3>Legacy company<span className="dsc">No package and no prices yet, so no statement is made. Billing starts when you give it a package and set its prices.</span></h3></div></div></section>
               ) : (
                 <MonthSoFar c={data.current} dealSet={data.dealSet} month={thisMonth} />
               )}
@@ -98,7 +98,7 @@ export function Billing({ id, open }: { id: number; open?: string }) {
                         <td className="r"><a href="#" onClick={(e) => { e.preventDefault(); go(open === s.month ? `/pkg/company/${id}/billing` : `/pkg/company/${id}/billing/${s.month}`); }}>{open === s.month ? "Close" : "Open"}</a></td>
                       </tr>
                     ))}
-                    <RowsState cols={5} empty={pStatements.length === 0} emptyTitle={data.statements.length ? "No statements in this period" : "No statements yet"} emptyText={data.statements.length ? "Pick another period above." : "The first statement is made on the 1st of the month after the deal starts."} />
+                    <RowsState cols={5} empty={pStatements.length === 0} emptyTitle={data.statements.length ? "No statements in this period" : "No statements yet"} emptyText={data.statements.length ? "Pick another period above." : "The first statement is made on the 1st of the month after the prices start."} />
                   </tbody>
                 </table></div>
                 {open ? <StatementPanel id={id} month={open} /> : null}
@@ -135,18 +135,18 @@ export function Billing({ id, open }: { id: number; open?: string }) {
               </div>
               {legacy ? null : (
                 <div className="card rc">
-                  <h5>Deal<span className="dsc">A changed rate asks "from which date". Past months never change.</span></h5>
+                  <h5>Prices<span className="dsc">A change asks "from which date". Past months never change.</span></h5>
                   {data.currentDeal ? dealLines(data.currentDeal).map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b className={k === "Since" ? "num" : undefined}>{v}</b></div>)
                     // Bug fix (16/12/2026): a saved deal that starts later (e.g. 1st of next month) showed "Not set", as if nothing was saved.
                     // Now it shows the saved rates and when they start. Was: <b style={{ color: "var(--wa)" }}>Not set</b> whenever there was no deal today.
                     : data.upcomingDeal ? <>
-                      <div className="sumr"><span>Deal</span><b style={{ color: "var(--int)" }}>Saved, starts {date(data.upcomingDeal.effectiveFrom)}</b></div>
+                      <div className="sumr"><span>Prices</span><b style={{ color: "var(--int)" }}>Saved, starts {date(data.upcomingDeal.effectiveFrom)}</b></div>
                       {dealLines(data.upcomingDeal).filter(([k]) => k !== "Since").map(([k, v]) => <div key={k} className="sumr"><span>{k}</span><b>{v}</b></div>)}
                     </>
-                    : <div className="sumr"><span>Deal</span><b style={{ color: "var(--wa)" }}>Not set</b></div>}
-                  {data.currentDeal && data.upcomingDeal ? <p className="hlp" style={{ marginTop: 8 }}>New rates from {date(data.upcomingDeal.effectiveFrom)}.</p> : null}
+                    : <div className="sumr"><span>Prices</span><b style={{ color: "var(--wa)" }}>Not set</b></div>}
+                  {data.currentDeal && data.upcomingDeal ? <p className="hlp" style={{ marginTop: 8 }}>New prices from {date(data.upcomingDeal.effectiveFrom)}.</p> : null}
                   {data.extras.filter((e) => e.active).map((e) => <div key={e.id} className="sumr"><span>{e.label}</span><b>{inr(e.amount)} / {e.frequency === "yearly" ? "year" : "month"}</b></div>)}
-                  <Link className="btn2 wide" style={{ marginTop: 12 }} href={`/pkg/company/${id}/billing/deal`}><I n="pen" />{data.dealSet ? "Change deal" : "Set deal"}</Link>
+                  <Link className="btn2 wide" style={{ marginTop: 12 }} href={`/pkg/company/${id}/billing/deal`}><I n="pen" />{data.dealSet ? "Change prices" : "Set prices"}</Link>
                 </div>
               )}
             </aside>
@@ -253,12 +253,12 @@ export function AddAdjustment({ id }: { id: number }) {
 
 export function ChangeDeal({ id }: { id: number }) {
   const b = usePkg<BillingResp>(`/pkg/companies/${id}/billing`);
-  if (!b.data) return <section className="scr on"><FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title="Change deal" dsc="" saveLabel="Save deal" /><PageState loading={b.isLoading} error={b.error} /></section>;
+  if (!b.data) return <section className="scr on"><FormHeader id={id} section="Billing" sectionHref={`/pkg/company/${id}/billing`} title="Change prices" dsc="" saveLabel="Save prices" /><PageState loading={b.isLoading} error={b.error} /></section>;
   return <DealForm id={id} d={b.data.currentDeal} up={b.data.upcomingDeal} />;
 }
 
 /* Bug fix (16/12/2026): the form filled only from the deal in force today. A deal saved to start later (the default,
-   "1st of next month") was not shown: Edit opened empty, titled "Set deal", with "No deal" on the side, as if the save
+   "1st of next month") was not shown: Edit opened empty, titled "Set prices", with "Prices not set" on the side, as if the save
    had failed. Now the form fills from the saved upcoming deal (else today's), with its start date. Saving again with
    the same date replaces it (the backend uses the latest deal saved for a date; no backend change). */
 function DealForm({ id, d, up }: { id: number; d: Deal | null; up: Deal | null }) {
@@ -285,11 +285,11 @@ function DealForm({ id, d, up }: { id: number; d: Deal | null; up: Deal | null }
   const submit = () => save.mutateAsync({
     softwareMonthly: n("softwareMonthly"), codeMode: mode, effectiveFrom: effective, reason: reason.trim(),
     ...(mode === "pack" ? { packSize: n("packSize"), packPrice: n("packPrice"), extraCodeRate: n("extraCodeRate") } : { perCodeRate: n("perCodeRate") }),
-  }).then(() => { toast(`Deal saved. New rates from ${date(effective)}.`); go(back); }, () => {});
+  }).then(() => { toast(`Prices saved. New prices from ${date(effective)}.`); go(back); }, () => {});
 
   return (
     <section className="scr on">
-      <FormHeader id={id} section="Billing" sectionHref={back} title={d || up ? "Change deal" : "Set deal"} dsc="New rates start on the date you pick. Months before it keep the old rates." saveLabel="Save deal" onSave={submit} canSave={ok} busy={save.isPending} />
+      <FormHeader id={id} section="Billing" sectionHref={back} title={d || up ? "Change prices" : "Set prices"} dsc="New prices start on the date you pick. Months before it keep the old prices." saveLabel="Save prices" onSave={submit} canSave={ok} busy={save.isPending} />
       <div className="body pad"><div className="flay">
         <div className="fcol">
           <SaveError error={save.error} />
@@ -308,18 +308,18 @@ function DealForm({ id, d, up }: { id: number; d: Deal | null; up: Deal | null }
           </section>
           <section className="card"><div className="fs-h"><span className="fs-n">2</span><div className="fs-t"><h3>From when</h3></div></div>
             <div className="fs-b"><div className="grid2">
-              <div className="ff"><span className="fl">New rates start <i className="rq">*</i></span><div className="seg"><button className={from === "next" ? "on" : undefined} onClick={() => setFrom("next")}>1st of next month</button><button className={from === "date" ? "on" : undefined} onClick={() => setFrom("date")}>Pick a date</button></div></div>
+              <div className="ff"><span className="fl">New prices start <i className="rq">*</i></span><div className="seg"><button className={from === "next" ? "on" : undefined} onClick={() => setFrom("next")}>1st of next month</button><button className={from === "date" ? "on" : undefined} onClick={() => setFrom("date")}>Pick a date</button></div></div>
               {from === "next"
                 ? <div className="ff"><span className="fl">Start date</span><div className="in trg" style={{ background: "var(--soft2)" }}><b className="num">{date(nextFirst)}</b><span className="hlp">{monthName(nextMonth).split(" ")[0]} statement</span></div></div>
-                : <div className="ff"><span className="fl">Start date<span className="dsc">Today or later. A month is billed with the deal in force on its 1st, so a date after the 1st starts on the next month's statement (a company's first deal starts on its own date).</span></span><PDate value={pick} onChange={setPick} ariaLabel="Start date" isDisabled={(x) => isoOf(x)! < todayIso()} disabledMessage="The start date cannot be in the past" /></div>}
-              <div className="ff full"><span className="fl">Reason <i className="rq">*</i></span><div className="in"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Volume deal for 2027-28" /></div></div>
+                : <div className="ff"><span className="fl">Start date<span className="dsc">Today or later. A month is billed with the prices in force on its 1st, so a date after the 1st starts on the next month's statement (a company's first prices start on its own date).</span></span><PDate value={pick} onChange={setPick} ariaLabel="Start date" isDisabled={(x) => isoOf(x)! < todayIso()} disabledMessage="The start date cannot be in the past" /></div>}
+              <div className="ff full"><span className="fl">Reason <i className="rq">*</i></span><div className="in"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Volume prices for 2027-28" /></div></div>
             </div></div>
           </section>
         </div>
-        <aside className="rail"><div className="card rc"><h5>What changes<span className="dsc">The company sees the new rates in Settings → Billing. It is written to History.</span></h5>
-          <div className="sumr"><span>{monthName(thisMonth)}</span><b>{d ? "Old rates" : "No deal"}</b></div>
+        <aside className="rail"><div className="card rc"><h5>What changes<span className="dsc">The company sees the new prices in Settings → Billing. It is written to History.</span></h5>
+          <div className="sumr"><span>{monthName(thisMonth)}</span><b>{d ? "Old prices" : "Prices not set"}</b></div>
           {up ? <p className="hlp" style={{ marginTop: 4 }}>A deal from {date(up.effectiveFrom)} is already saved (filled in above). Saving with the same start date replaces it.</p> : null}
-          <div className="sumr"><span>{billFrom ? `${monthName(billFrom)} on` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New rates</b></div>
+          <div className="sumr"><span>{billFrom ? `${monthName(billFrom)} on` : "From the date you pick"}</span><b style={{ color: "var(--int)" }}>New prices</b></div>
           {effective && d && !effective.endsWith("-01") ? <p className="hlp" style={{ marginTop: 8 }}>Starts {date(effective)}; a month is billed with the deal in force on its 1st, so the bill changes from {monthName(billFrom)}.</p> : null}
         </div></aside>
       </div></div>
@@ -334,16 +334,16 @@ function MonthSoFar({ c, dealSet, month }: { c: CurrentMonth; dealSet: boolean; 
   return (
     <section className="card">
       <div className="fs-h"><div className="fs-t"><h3>{monthName(month)} so far<span className="dsc">Live. Becomes the final statement on the 1st of next month and is emailed to the company Admin. Codes counted from Generate codes only (unit, L1, L2; not shipper / pallet labels).</span></h3></div>
-        <span className={ok && c.expired ? "chip c-bad" : "chip c-ne"} style={{ marginLeft: "auto" }}>{!dealSet ? "Deal not set" : ok ? (c.expired ? "Expired" : "Running") : c.status === "not_started" ? "Starts later" : "Not billed"}</span></div>
-      {!dealSet ? <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>Set the deal first. Until then the company shows “Deal not set” and no statement is made.</p></div> : !ok ? (
-        <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>{c.status === "not_started" ? "The package starts after this month." : "No deal applies to this month yet (a new deal starts on the 1st after its date)."}</p></div>
+        <span className={ok && c.expired ? "chip c-bad" : "chip c-ne"} style={{ marginLeft: "auto" }}>{!dealSet ? "Prices not set" : ok ? (c.expired ? "Expired" : "Running") : c.status === "not_started" ? "Starts later" : "Not billed"}</span></div>
+      {!dealSet ? <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>Set the prices first. Until then the company shows “Prices not set” and no statement is made.</p></div> : !ok ? (
+        <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>{c.status === "not_started" ? "The package starts after this month." : "No prices apply to this month yet (new prices start on the 1st after their date)."}</p></div>
       ) : (
         <div className="fs-b">
           <div className="kv">
             <div className="hl"><small>QR codes made</small><b className="num">{num(c.codes)}</b>
               <span>{c.packSize ? `of ${num(c.packSize)} pack · ${pct}% used` : `${num(c.presses)} Generate press${c.presses === 1 ? "" : "es"}`}</span>
               {c.packSize ? <div className={pct! >= 100 ? "bar b" : pct! >= 80 ? "bar w" : "bar"} style={{ marginTop: 8 }}><i style={{ width: `${Math.min(100, pct ?? 0)}%` }} /></div> : null}</div>
-            <div><small>Extra codes</small><b className="num">{num(c.extraCodes)}</b><span>{c.packSize ? "above the pack" : "per-code deal"}</span></div>
+            <div><small>Extra codes</small><b className="num">{num(c.extraCodes)}</b><span>{c.packSize ? "above the pack" : "per-code price"}</span></div>
             <div><small>Bill so far, before GST</small><b className="num">{inr(c.subtotal)}</b><span>≈ {inr(c.total)} with GST</span></div>
           </div>
           <table className="stl" style={{ marginTop: 16 }}><tbody>

@@ -122,7 +122,7 @@ export function CompaniesHeader({ tab, right }: { tab: "all" | "requests" | "bil
             <div className="kpi"><span>Companies</span><b className="num">{v(k?.companies)}</b><small>Approved clients{k?.legacy ? ` · ${num(k.legacy)} Legacy` : ""}</small><span className="ki"><I n="bld" s={false} /></span></div>
             <div className="kpi"><span>Requests</span><b className="num" style={k?.requests ? { color: "var(--wa)" } : undefined}>{v(k?.requests)}</b><small>Waiting for your approval</small><span className="ki w"><I n="clock" s={false} /></span></div>
             <div className="kpi"><span>Due from clients</span><b className="num">{v(k?.dueFromClients, inr)}</b><small>Billed but not paid yet</small><span className="ki"><I n="wal" s={false} /></span></div>
-            <div className="kpi"><span>Needs attention</span><b className="num">{v(k?.needsAttention)}</b><small>Ending soon, no deal, codes stopped</small><span className="ki w"><I n="warn" s={false} /></span></div>
+            <div className="kpi"><span>Needs attention</span><b className="num">{v(k?.needsAttention)}</b><small>Ending soon, prices not set, codes stopped</small><span className="ki w"><I n="warn" s={false} /></span></div>
           </div>
         </div>
       </header>

@@ -201,7 +201,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
           </div>
           <aside className="rail">
             <div className="card rc">
-              <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email. Until the deal is set the company shows "Deal not set" and no statement is made.</span></h5>
+              <h5>Summary<span className="dsc">{person?.username ?? "The person"} gets an email. Until the deal is set the company shows "Prices not set" and no statement is made.</span></h5>
               <div className="sumr"><span>Package</span><b>{dr.base?.name ?? "—"}</b></div>
               <div className="sumr"><span>Valid</span><b className="num">{v.ok ? `${date(v.from)} – ${date(v.to)}` : "Pick the dates"}</b></div>
               <div className="sumr"><span>Prices</span><b style={pricesState === "Set" ? undefined : { color: "var(--wa)" }}>{pricesState}</b></div>

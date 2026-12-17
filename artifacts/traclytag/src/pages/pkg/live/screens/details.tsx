@@ -108,7 +108,7 @@ function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
           <div className="grid2">
             <div className="ff"><span className="fl">GS1 consulting</span><div className="seg">{GS1C.map(([k, l]) => <button key={k} className={gs1 === k ? "on" : undefined} onClick={() => setGs1(k)}>{l}</button>)}</div></div>
             <div className="ff"><span className="fl">Data retention</span><div className="seg">{YEARS.map((y) => <button key={y} className={years === y ? "on" : undefined} onClick={() => setYears(y)}>{y} year{y > 1 ? "s" : ""}</button>)}</div></div>
-            <div className="ff"><span className="fl">Hosting<span className="dsc">A dedicated hosting charge goes in the deal.</span></span><div className="seg">{HOST.map(([k, l]) => <button key={k} className={host === k ? "on" : undefined} onClick={() => setHost(k)}>{l}</button>)}</div></div>
+            <div className="ff"><span className="fl">Hosting<span className="dsc">A dedicated hosting charge goes in the prices.</span></span><div className="seg">{HOST.map(([k, l]) => <button key={k} className={host === k ? "on" : undefined} onClick={() => setHost(k)}>{l}</button>)}</div></div>
           </div>
           {save.error ? <div style={{ marginTop: 12 }}><SaveError error={save.error} /></div> : null}
           <div className="ed-acts" style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>

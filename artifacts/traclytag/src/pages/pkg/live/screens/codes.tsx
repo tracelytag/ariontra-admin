@@ -32,10 +32,10 @@ function byDay(list: Press[]): Day[] {
 
 /** Why the month (or part of it) is not billed, or null. */
 function notBilledText(c: CodesResp): string | null {
-  if (c.status === "no_deal") return `No deal applies to ${monthName(c.month)}: these codes are shown but not billed.`;
+  if (c.status === "no_deal") return `No prices apply to ${monthName(c.month)}: these codes are shown but not billed.`;
   if (c.status === "no_package") return "The company has no active package: these codes are shown but not billed.";
   if (c.status === "not_started") return `The package starts after ${monthName(c.month)}: these codes are not billed.`;
-  if (c.billedFrom && c.billedFrom > `${c.month}-01`) return `The deal starts on ${date(c.billedFrom)}: codes made before it are not billed.`;
+  if (c.billedFrom && c.billedFrom > `${c.month}-01`) return `The prices start on ${date(c.billedFrom)}: codes made before that are not billed.`;
   return null;
 }
 const dayLine = (d: Day, c: CodesResp) =>
@@ -62,7 +62,7 @@ export function QrCodesCard({ id }: { id: number }) {
               <span>{c.packSize ? `${num(c.totals.billedCodes)} billed of ${num(c.packSize)} pack · ${pct}%` : `${num(c.totals.presses)} Generate press${c.totals.presses === 1 ? "" : "es"}`}</span>
               {c.packSize ? <div className={pct! >= 100 ? "bar b" : pct! >= 80 ? "bar w" : "bar"} style={{ marginTop: 8 }}><i style={{ width: `${Math.min(100, pct ?? 0)}%` }} /></div> : null}</div>
             <div><small>{c.codeMode === "per_code" ? "Billed codes" : "Above the pack"}</small><b className={c.totals.extraCodes > 0 ? "num ex" : "num"}>{num(c.codeMode === "per_code" ? c.totals.billedCodes : c.totals.extraCodes)}</b>
-              <span>{c.codeMode === "per_code" ? `${rate(c.perCodeRate)} each` : c.extraRate !== null ? `${rate(c.extraRate)} each` : "No deal"}</span></div>
+              <span>{c.codeMode === "per_code" ? `${rate(c.perCodeRate)} each` : c.extraRate !== null ? `${rate(c.extraRate)} each` : "Prices not set"}</span></div>
             <div><small>{c.codeMode === "per_code" ? "Codes charge" : "Extra charge"}</small><b className="num">{c.status === "ok" ? inr(c.totals.charge) : "Not billed"}</b><span>before GST</span></div>
           </div>
           {days.length ? (

@@ -75,7 +75,7 @@ function LegacyPackage({ id, used, templates }: { id: number; used: Record<strin
               </>
             ) : <button className="btn wide" onClick={() => setOpen(true)}><I n="plus" />Give a package</button>}
           </div>
-          <div className="card rc"><h5>Billing<span className="dsc">A Legacy company has no deal and no statement.</span></h5><Link className="btn2 wide" href={`/pkg/company/${id}/billing`}>Open billing</Link></div>
+          <div className="card rc"><h5>Billing<span className="dsc">A Legacy company has no prices and no statement.</span></h5><Link className="btn2 wide" href={`/pkg/company/${id}/billing`}>Open billing</Link></div>
         </aside>
       </div>
     </div>

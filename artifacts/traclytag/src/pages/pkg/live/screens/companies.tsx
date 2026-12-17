@@ -5,7 +5,7 @@ import { usePkg, type CompaniesResp, type RequestsResp } from "../api";
 import { date, num, inr, waited } from "../fmt";
 import { CompaniesHeader, I, Ini, PackageChip, Pager, RowsState, StateChip, Wrap } from "../ui";
 
-const FILTERS: [string, string][] = [["", "All"], ["ending", "Ending in 30 days"], ["expired", "Expired"], ["stopped", "Codes stopped"], ["nodeal", "Deal not set"], ["legacy", "Legacy"]];
+const FILTERS: [string, string][] = [["", "All"], ["ending", "Ending in 30 days"], ["expired", "Expired"], ["stopped", "Codes stopped"], ["nodeal", "Prices not set"], ["legacy", "Legacy"]];
 
 export function AllCompanies() {
   const [search, setSearch] = useState("");
@@ -50,9 +50,9 @@ export function AllCompanies() {
                     <td className="num">{c.validTo ? date(c.validTo) : "—"}</td>
                     <td className="num">{c.users.limit === null ? num(c.users.used) : `${num(c.users.used)} of ${num(c.users.limit)}`}</td>
                     <td className="money">{c.legacy ? "—" : c.balance > 0 ? <b style={{ color: "var(--wa)" }}>{inr(c.balance)}</b> : inr(c.balance)}</td>
-                    <td>{!c.legacy && !c.dealSet && c.state === "active" && !c.codesStopped ? <span className="chip c-bad"><span className="d" />Deal not set</span> : <StateChip state={c.state} daysLeft={c.daysLeft} codesStopped={c.codesStopped} />}</td>
+                    <td>{!c.legacy && !c.dealSet && c.state === "active" && !c.codesStopped ? <span className="chip c-bad"><span className="d" />Prices not set</span> : <StateChip state={c.state} daysLeft={c.daysLeft} codesStopped={c.codesStopped} />}</td>
                     <td className="r">
-                      {!c.legacy && !c.dealSet ? <Link href={`/pkg/company/${c.id}/billing`}>Set deal ›</Link> : <Link href={`/pkg/company/${c.id}/overview`}>Open ›</Link>}
+                      {!c.legacy && !c.dealSet ? <Link href={`/pkg/company/${c.id}/billing`}>Set prices ›</Link> : <Link href={`/pkg/company/${c.id}/overview`}>Open ›</Link>}
                     </td>
                   </tr>
                 ))}

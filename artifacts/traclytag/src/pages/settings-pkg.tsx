@@ -174,7 +174,7 @@ export function BillingTab() {
       {cur ? (
         <Card title={`${monthName(cur.month)} so far`} dsc="The final statement comes by email on the 1st of next month." right={shareSwitch}>
           <div className="spk-kv">
-            <div><small>QR codes made</small><b className="num">{num(cur.codes)}</b><span>{cur.packSize ? `of ${num(cur.packSize)} in your pack · ${num(Math.max(0, cur.packSize - cur.codes))} left` : "per-code deal"}</span></div>
+            <div><small>QR codes made</small><b className="num">{num(cur.codes)}</b><span>{cur.packSize ? `of ${num(cur.packSize)} in your pack · ${num(Math.max(0, cur.packSize - cur.codes))} left` : "per-code price"}</span></div>
             <div><small>Extra codes</small><b className="num">{num(cur.extraCodes)}</b><span>{b.currentDeal?.extraCodeRate ? `₹${b.currentDeal.extraCodeRate} each above the pack` : ""}</span></div>
             <div><small>So far, before GST</small><b className="num">{inr(cur.subtotal)}</b><span>≈ {inr(cur.total)} with GST</span></div>
           </div>
@@ -183,7 +183,7 @@ export function BillingTab() {
             <tr className="tot"><td>Total so far</td><td className="r">{inr(cur.subtotal)}</td></tr>
           </tbody></table>
         </Card>
-      ) : <Card title="This month" right={shareSwitch}><p className="spk-muted">Your monthly bill starts once ARIONTRA sets up your deal.</p></Card>}
+      ) : <Card title="This month" right={shareSwitch}><p className="spk-muted">Your monthly bill starts once ARIONTRA sets your prices.</p></Card>}
       <Card title="Balance">
         <div className="spk-kv">
           <div><small>Billed</small><b className="num">{inr(b.billed)}</b><span>Final statements, with GST (approx)</span></div>
@@ -198,7 +198,7 @@ export function BillingTab() {
               <Statement key={s.id} s={s} open={open === s.month} onToggle={() => setOpen(open === s.month ? null : s.month)} />
             ))}
           </tbody></table>
-        ) : <p className="spk-muted">No statements yet. The first one comes on the 1st of the month after your deal starts.</p>}
+        ) : <p className="spk-muted">No statements yet. The first one comes on the 1st of the month after your prices start.</p>}
       </Card>
       <Card title="Your machines">
         {b.machines.length ? (

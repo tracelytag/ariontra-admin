@@ -5,7 +5,7 @@ import { usePkg, type BillingOverviewResp, type EmailsResp } from "../api";
 import { date, dateTime, inr, num, monthName, EMAIL_KINDS } from "../fmt";
 import { CompaniesHeader, Ini, PackageChip, Pager, RowsState } from "../ui";
 
-const BILL_FILTERS: [string, string][] = [["", "All"], ["due", "Balance due"], ["pack", "Pack 80%+"], ["amc", "AMC due"], ["ending", "Ending soon"], ["nodeal", "No deal"]];
+const BILL_FILTERS: [string, string][] = [["", "All"], ["due", "Balance due"], ["pack", "Pack 80%+"], ["amc", "AMC due"], ["ending", "Ending soon"], ["nodeal", "Prices not set"]];
 
 export function BillingAll() {
   const { data, isLoading, error } = usePkg<BillingOverviewResp>("/pkg/billing");
@@ -52,7 +52,7 @@ export function BillingAll() {
               <RowsState
                 cols={7} loading={isLoading} error={error} empty={!!data && rows.length === 0}
                 emptyTitle={f ? "No companies in this filter" : "No companies with a package yet"}
-                emptyText={f ? "Nothing needs attention here." : "Legacy companies are not billed here. Give a company a package and a deal first."}
+                emptyText={f ? "Nothing needs attention here." : "Legacy companies are not billed here. Give a company a package and its prices first."}
                 action={f ? <button className="btn2 sm" onClick={() => setF("")}>Reset filters</button> : null}
               />
             </tbody>
