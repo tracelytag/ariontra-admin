@@ -55,6 +55,10 @@ export function QrCodesCard({ id }: { id: number }) {
       <div className="fs-h"><div className="fs-t"><h3>QR codes, day by day<span className="dsc">Every Generate press with its time. Counted from Generate codes only (unit, L1, L2; not shipper / pallet labels).</span></h3></div>
         <Link className="btn2 sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/billing/codes`}>See all presses ›</Link></div>
       {!c ? <PageState loading={q.isLoading} error={q.error} /> : (
+        // QC 17/12/2026: an empty month is one line (was three boxes of 0 plus two notes).
+        c.totals.presses === 0 ? (
+          <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>No QR codes made in {monthName(c.month)} yet.{c.status !== "ok" ? " Codes made now are not billed: prices are not set for this month." : c.packSize ? ` The pack this month is ${num(c.packSize)} codes.` : ""}</p></div>
+        ) :
         <div className="fs-b">
           {note ? <div className="nodeal">{note}</div> : null}
           <div className="kv">

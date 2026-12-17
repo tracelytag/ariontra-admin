@@ -75,6 +75,14 @@ export function Billing({ id, open }: { id: number; open?: string }) {
               )}
               {/* QR codes day by day (owner, 17/12/2026): shown also for a legacy company, codes are listed as not billed. */}
               <QrCodesCard id={id} />
+              {/* QC 17/12/2026: a company with no statements, payments or adjustments yet sees one card here (was Period,
+                  Statements and Payments cards, all empty). */}
+              {!data.statements.length && !data.payments.length && !data.adjustments.length ? (
+                <section className="card">
+                  <div className="fs-h"><div className="fs-t"><h3>Statements and payments<span className="dsc">Nothing billed or paid yet.</span></h3></div>{legacy ? null : <Link className="btn2 sm" style={{ marginLeft: "auto" }} href={`/pkg/company/${id}/billing/adjustment`}><I n="plus" />Add adjustment</Link>}</div>
+                  <div className="fs-b"><p className="hlp" style={{ margin: 0 }}>{legacy ? "A Legacy company is not billed." : data.dealSet ? `The first statement is made on the 1st of next month and emailed to the company Admin. Payments you record show here.` : "Set the prices first: the first statement is made on the 1st of the month after they start."}</p></div>
+                </section>
+              ) : <>
               <section className="card">
                 <div className="fs-h"><div className="fs-t"><h3>Period<span className="dsc">The statements, payments and adjustments below are for this period. Balance due (right) is always all time.</span></h3></div>
                   <div style={{ marginLeft: "auto", width: 300 }}><PCombo options={periodOptions([...data.statements.map((s) => s.month), ...data.payments.map((x) => String(x.receivedOn).slice(0, 7))], thisMonth)} value={period} onChange={(v) => setPeriod(v || `fy:${fyOf(thisMonth)}`)} placeholder="Pick a period" searchPlaceholder="Search year or month" countNoun="periods" countNounOne="period" ariaLabel="Billing period" /></div></div>
@@ -124,6 +132,7 @@ export function Billing({ id, open }: { id: number; open?: string }) {
                   </table></div>
                 </section>
               ) : null}
+              </>}
             </div>
             <aside className="rail">
               <div className="bal">
