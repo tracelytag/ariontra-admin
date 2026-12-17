@@ -28,7 +28,8 @@ const rows = async (tx: Q, q: ReturnType<typeof sql>): Promise<Row[]> => (await 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const N = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 /** ₹4,999 / ₹0.12 in Indian format for the line details. */
-const rs = (v: unknown) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 4 })}`;
+// QC 17/12/2026: a rate with paise shows 2 decimals (₹0.10, not ₹0.1); whole rupees stay ₹4,999.
+const rs = (v: unknown) => `₹${Number(v).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 4 })}`;
 
 export const GST_RATE = 0.18;
 export const BILLED_LEVELS = ["unit", "l1", "l2"] as const;

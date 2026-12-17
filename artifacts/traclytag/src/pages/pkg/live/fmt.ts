@@ -12,7 +12,8 @@ export const inr = (n: number | null | undefined): string => {
 };
 /** Per-code rate: ₹0.12 (up to 4 decimals). */
 export const rate = (n: number | null | undefined): string =>
-  n === null || n === undefined ? "—" : `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(n)}`;
+  // QC 17/12/2026: at least 2 decimals (₹0.10, not ₹0.1); up to 4 for very small rates (₹0.0125).
+  n === null || n === undefined ? "—" : `₹${new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n)}`;
 export const num = (n: number | null | undefined): string => (n === null || n === undefined ? "—" : numFmt.format(n));
 
 /** "2027-02-17" or an ISO time -> "17/02/2027" (India time for times). */

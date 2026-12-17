@@ -127,13 +127,14 @@ export function YourPackageTab() {
           </>
         ) : null}
       </Card>
-      <Card title="Contract">
+      {/* QC 17/12/2026: the company saw "Not set" three times; the card shows only once ARIONTRA has filled something. */}
+      {c?.gs1Consulting || c?.dataRetentionYears || c?.hosting ? <Card title="Contract">
         <div className="spk-head">
           <div><small>GS1 consulting</small><b>{c?.gs1Consulting ? c.gs1Consulting[0]!.toUpperCase() + c.gs1Consulting.slice(1) : "Not set"}</b></div>
           <div><small>Data retention</small><b>{c?.dataRetentionYears ? `${c.dataRetentionYears} year${c.dataRetentionYears > 1 ? "s" : ""}` : "Not set"}</b></div>
           <div><small>Hosting</small><b>{c?.hosting === "dedicated" ? "Dedicated" : c?.hosting === "shared" ? "Shared cloud" : "Not set"}</b></div>
         </div>
-      </Card>
+      </Card> : null}
       <Card title="Need more?" dsc="More modules, higher limits or a longer validity: ARIONTRA sets it up for you.">
         <a className="spk-btn" href={WHATSAPP} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />Contact ARIONTRA</a>
       </Card>
@@ -175,7 +176,7 @@ export function BillingTab() {
         <Card title={`${monthName(cur.month)} so far`} dsc="The final statement comes by email on the 1st of next month." right={shareSwitch}>
           <div className="spk-kv">
             <div><small>QR codes made</small><b className="num">{num(cur.codes)}</b><span>{cur.packSize ? `of ${num(cur.packSize)} in your pack · ${num(Math.max(0, cur.packSize - cur.codes))} left` : "per-code price"}</span></div>
-            <div><small>Extra codes</small><b className="num">{num(cur.extraCodes)}</b><span>{b.currentDeal?.extraCodeRate ? `₹${b.currentDeal.extraCodeRate} each above the pack` : ""}</span></div>
+            <div><small>Extra codes</small><b className="num">{num(cur.extraCodes)}</b><span>{b.currentDeal?.extraCodeRate ? `₹${Number(b.currentDeal.extraCodeRate).toFixed(2)} each above the pack` : ""}</span></div>
             <div><small>So far, before GST</small><b className="num">{inr(cur.subtotal)}</b><span>≈ {inr(cur.total)} with GST</span></div>
           </div>
           <table className="spk-tbl lines"><tbody>
