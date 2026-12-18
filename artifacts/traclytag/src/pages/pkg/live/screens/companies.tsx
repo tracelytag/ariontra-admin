@@ -1,9 +1,11 @@
 /** Packages (live): 1. All companies, 2. Requests. Same look as the approved v5 screens a0 / a1. */
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { usePkg, type CompaniesResp, type RequestsResp } from "../api";
+import { usePkg, type CompaniesResp, type CompanyRow, type RequestsResp } from "../api";
+import { customFetch } from "@workspace/api-client-react";
+import { exportCsv } from "@/lib/csv";
 import { date, num, inr, waited } from "../fmt";
-import { CompaniesHeader, I, Ini, PackageChip, Pager, RowsState, StateChip, Wrap } from "../ui";
+import { CompaniesHeader, I, Ini, PackageChip, Pager, RowsState, StateChip, Wrap, toast } from "../ui";
 
 const FILTERS: [string, string][] = [["", "All"], ["ending", "Ending in 30 days"], ["expired", "Expired"], ["stopped", "Codes stopped"], ["nodeal", "Prices not set"], ["legacy", "Legacy"]];
 
@@ -18,6 +20,31 @@ export function AllCompanies() {
   const { data, isLoading, error } = usePkg<CompaniesResp>(`/pkg/companies?${q}`);
   const items = data?.items ?? [];
   const searching = !!search.trim() || !!filter;
+  // Export CSV (QC 17/12/2026: it was only on the old Companies page). Same list API, every page, same search / filter.
+  const [exporting, setExporting] = useState(false);
+  const exportAll = async () => {
+    setExporting(true);
+    try {
+      const all: CompanyRow[] = [];
+      for (let pg = 1; pg <= 200; pg++) {
+        const r = await customFetch<CompaniesResp>(`/api/pkg/companies?${new URLSearchParams({ page: String(pg), pageSize: "100", ...(typed ? { search: typed } : {}), ...(filter ? { filter } : {}) })}`, { method: "GET" });
+        all.push(...r.items);
+        if (pg >= r.pages) break;
+      }
+      // Leading = + - @ are made text so a spreadsheet does not run them (same rule as the old export).
+      const safe = (v: unknown) => { const t = String(v ?? ""); return /^[=+\-@\t\r]/.test(t) ? `'${t}` : t; };
+      exportCsv(`companies-${new Date().toISOString().slice(0, 10)}.csv`, all.map((c) => ({
+        Company: safe(c.name), Email: safe(c.email), City: safe(c.city ?? ""), Package: c.legacy ? "Legacy" : safe(c.package?.name ?? ""),
+        "Valid from": c.validFrom ? date(c.validFrom) : "", "Valid till": c.validTo ? date(c.validTo) : "", Status: c.state,
+        "Prices set": c.legacy ? "" : c.dealSet ? "Yes" : "No", "Codes stopped": c.codesStopped ? "Yes" : "No",
+        Users: c.users.limit ? `${c.users.used} of ${c.users.limit}` : String(c.users.used), Machines: c.machines,
+        Billed: c.billed, Paid: c.paid, "Balance due": c.balance,
+      })));
+      toast(`Exported ${num(all.length)} compan${all.length === 1 ? "y" : "ies"}.`);
+    } catch {
+      toast("Could not export. Please try again.");
+    } finally { setExporting(false); }
+  };
 
   return (
     <section className="scr on">
@@ -37,6 +64,7 @@ export function AllCompanies() {
               <button key={f} className={filter === f ? "on" : undefined} onClick={() => { setFilter(f); setPage(1); }}>{label}</button>
             ))}
           </div>
+          <button className="btn2 sm" disabled={exporting || !data?.matched} onClick={exportAll}><I n="dl" />{exporting ? "Exporting…" : `Export CSV${data ? ` (${num(data.matched)})` : ""}`}</button>
         </div>
         <div>
           <div className="tw">

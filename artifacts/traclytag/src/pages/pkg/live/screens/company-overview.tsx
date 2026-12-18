@@ -5,10 +5,13 @@
  * Since 17/12/2026 (owner: "Overview and Company details, both?") the company's identity cards (name, tax, GS1, domain,
  * contract) are at the bottom of this page, editable in place; the separate Company details tab is gone.
  */
-import { Link } from "wouter";
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { useDeleteCompany, getListCompaniesQueryKey } from "@workspace/api-client-react";
 import { usePkg, type BillingResp, type MachinesResp, type PackageResp, type LimitKey } from "../api";
 import { date, inr, monthName, num } from "../fmt";
-import { CompanyHeader, I, PageState, useCompany, Wrap } from "../ui";
+import { CompanyHeader, Confirm, I, PageState, toast, useCompany, Wrap } from "../ui";
 import { dealLines } from "./billing";
 // import { QrCodesCard } from "./codes"; (QC 17/12/2026: Billing tab only)
 import { CompanyDetailsCards, ReadyCard } from "./details";
@@ -122,6 +125,9 @@ export function CompanyOverview({ id }: { id: number }) {
               ) : null}
 
               <CompanyDetailsCards id={id} c={co} one />
+              {/* Delete (QC 17/12/2026: it was only on the old Companies page). Same DELETE /api/companies/:id, at the bottom
+                  of the company, not on every list row, with a confirm that says all data goes. */}
+              <DeleteCompany id={id} name={co.name} />
             </div>
 
             <aside className="rail">
@@ -143,6 +149,30 @@ export function CompanyOverview({ id }: { id: number }) {
           </div></div>
         );
       })()}
+    </section>
+  );
+}
+
+function DeleteCompany({ id, name }: { id: number; name: string }) {
+  const [ask, setAsk] = useState(false);
+  const del = useDeleteCompany();
+  const qc = useQueryClient();
+  const [, go] = useLocation();
+  return (
+    <section className="card danger-zone">
+      <div className="fs-h"><div className="fs-t"><h3>Delete company<span className="dsc">Permanently deletes {name} and all its data: products, batches, codes, users, billing. It cannot be undone.</span></h3></div>
+        <button className="btn3 sm" style={{ marginLeft: "auto" }} onClick={() => setAsk(true)}><I n="x" />Delete company</button></div>
+      {ask ? (
+        <Confirm danger title={`Delete ${name}?`} okLabel="Delete" okIcon="x"
+          text="This permanently deletes the company and all its data. It cannot be undone."
+          onOk={() => del.mutateAsync({ id }).then(() => {
+            qc.invalidateQueries({ queryKey: ["pkg"] });
+            qc.invalidateQueries({ queryKey: getListCompaniesQueryKey() });
+            toast(`${name} deleted.`);
+            go("/pkg");
+          })}
+          onClose={() => setAsk(false)} />
+      ) : null}
     </section>
   );
 }

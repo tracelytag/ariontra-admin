@@ -85,3 +85,6 @@
 .pkg-a.pkg-live .cd-one .cd-sec .fs-h h3{font-size:14px}
 .pkg-a.pkg-live .cd-one .cd-sec .fs-b{padding-top:8px;padding-bottom:16px}
 .pkg-a.pkg-live .cd-one .cd-sec.editing{background:var(--soft2);box-shadow:inset 3px 0 0 var(--int)}
+/* Overview: Delete company at the very bottom, quiet until used (QC 17/12/2026). */
+.pkg-a.pkg-live .danger-zone{border-style:dashed;background:#fff}
+.pkg-a.pkg-live .danger-zone h3{color:var(--bad)}
