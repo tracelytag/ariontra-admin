@@ -21,7 +21,7 @@ type Field = { key: string; label: string; required?: boolean; mono?: boolean; f
 type Details = CompanyResp["details"];
 
 /** One card of facts with its own Edit / Cancel / Save section (writes only this card's fields). */
-function EditCard({ id, title, dsc, fields, d, empty, addLabel, note }: { id: number; title: string; dsc?: string; fields: Field[]; d: Details; empty?: React.ReactNode; addLabel?: boolean; note?: string }) {
+function EditCard({ id, title, dsc, fields, d, empty, addLabel, note, inner }: { id: number; title: string; dsc?: string; fields: Field[]; d: Details; empty?: React.ReactNode; addLabel?: boolean; note?: string; inner?: boolean }) {
   const [editing, setEditing] = useState(false);
   const val = (k: string) => ((d as Record<string, unknown>)[k] as string | null) ?? "";
   const [f, setF] = useState<Record<string, string>>({});
@@ -56,7 +56,7 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel, note }: { id: nu
   };
   const isEmpty = fields.every((x) => !val(x.key));
   return (
-    <section className={editing ? "card editing" : "card"}>
+    <section className={`${inner ? "cd-sec" : "card"}${editing ? " editing" : ""}`}>
       <div className="fs-h">
         <div className="fs-t"><h3>{title}{dsc ? <span className="dsc">{dsc}</span> : null}</h3></div>
         {editing ? <span className="chip c-wa" style={{ marginLeft: "auto" }}>Editing</span>
@@ -106,7 +106,7 @@ const GS1C: [string, string][] = [["none", "None"], ["basic", "Basic"], ["full",
 const YEARS = [1, 3, 5, 10];
 const HOST: [string, string][] = [["shared", "Shared cloud"], ["dedicated", "Dedicated"]];
 
-function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
+function ContractCard({ id, c, inner }: { id: number; c: CompanyResp["contract"]; inner?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [gs1, setGs1] = useState(c?.gs1Consulting ?? "");
   const [years, setYears] = useState<number | null>(c?.dataRetentionYears ?? null);
@@ -114,7 +114,7 @@ function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
   const save = usePkgSave("PUT", `/pkg/companies/${id}/contract`);
   const label = (list: [string, string][], v: string | null | undefined) => list.find(([k]) => k === v)?.[1] ?? null;
   return (
-    <section className={editing ? "card editing" : "card"}>
+    <section className={`${inner ? "cd-sec" : "card"}${editing ? " editing" : ""}`}>
       <div className="fs-h"><div className="fs-t"><h3>Contract<span className="dsc">GS1 consulting, data retention and hosting from the agreement. Shown to the company in Settings → Your package.</span></h3></div>
         {editing ? <span className="chip c-wa" style={{ marginLeft: "auto" }}>Editing</span> : <button className="btn2 sm" style={{ marginLeft: "auto" }} onClick={() => { save.reset(); setEditing(true); }}><I n="pen" />Edit</button>}</div>
       {!editing ? (
@@ -140,26 +140,34 @@ function ContractCard({ id, c }: { id: number; c: CompanyResp["contract"] }) {
 }
 
 /** The company's identity cards (editable), used on the Overview tab (owner, 17/12/2026: one page, not two). */
-export function CompanyDetailsCards({ id, c }: { id: number; c: CompanyResp }) {
+export function CompanyDetailsCards({ id, c, one }: { id: number; c: CompanyResp; one?: boolean }) {
   const d = c.details;
-  return (
+  const inner = !!one;
+  const body = (
     <>
-      <EditCard id={id} title="Company" d={d} fields={[
+      <EditCard inner={inner} id={id} title="Company" d={d} fields={[
         { key: "name", label: "Company name", required: true }, { key: "email", label: "Email", required: true }, { key: "address", label: "Address", full: true },
       ]} />
-      <EditCard id={id} title="Tax and licences" dsc="Add only the ones the company has." d={d} fields={[
+      <EditCard inner={inner} id={id} title="Tax and licences" dsc="Add only the ones the company has." d={d} fields={[
         { key: "gstin", label: "GSTIN", mono: true, upper: true, placeholder: "e.g. 24AAACA1234F1ZG" }, { key: "pan", label: "PAN", mono: true, upper: true, placeholder: "e.g. AAACA1234F" },
         { key: "cin", label: "CIN", mono: true, upper: true, placeholder: "21 characters" }, { key: "msmeRegistrationNo", label: "MSME registration", mono: true, upper: true, placeholder: "e.g. UDYAM-GJ-01-1234567" }, { key: "fssaiLicenseNo", label: "FSSAI licence", mono: true, placeholder: "14 digits" },
         { key: "drugLicenseNo", label: "Drug licence", mono: true, upper: true }, { key: "iecCode", label: "IEC code", mono: true, upper: true, placeholder: "PAN or 10 digits" },
       ]} />
-      <EditCard id={id} title="GS1 company prefix" d={d} addLabel
+      <EditCard inner={inner} id={id} title="GS1 company prefix" d={d} addLabel
         fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 11 digits, from the GS1 India certificate." }]}
         empty={<div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>} />
-      <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]}
+      <EditCard inner={inner} id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]}
         note={d.companyUrl && !/^verify\./i.test(String(d.companyUrl).replace(/^https?:\/\//i, "")) ? "This looks like the company website from sign-up, not a verify domain. A verify domain starts with verify. (e.g. verify.company.in)." : undefined} />
-      <ContractCard id={id} c={c.contract} />
+      <ContractCard inner={inner} id={id} c={c.contract} />
     </>
   );
+  // QC 17/12/2026: on the Overview the five parts sit in ONE "Company details" card (was five cards, ~900px).
+  return one ? (
+    <section className="card cd-one">
+      <div className="fs-h"><div className="fs-t"><h3>Company details<span className="dsc">The same details the Companies page shows; a change here shows there too.</span></h3></div></div>
+      {body}
+    </section>
+  ) : body;
 }
 
 /** "Ready to make codes" checklist (GSTIN, GS1 prefix, verify domain). */

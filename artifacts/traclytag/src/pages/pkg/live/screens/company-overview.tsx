@@ -121,8 +121,7 @@ export function CompanyOverview({ id }: { id: number }) {
                 </section>
               ) : null}
 
-              <div className="sec-t" id="details"><h2>Company details</h2><span className="hlp">The same details the Companies page shows; a change here shows there too.</span></div>
-              <CompanyDetailsCards id={id} c={co} />
+              <CompanyDetailsCards id={id} c={co} one />
             </div>
 
             <aside className="rail">

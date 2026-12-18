@@ -79,3 +79,9 @@
 .pkg-a.pkg-live .lim .stp{max-width:220px}
 .pkg-a.pkg-live label.later{flex-wrap:nowrap}
 .pkg-a.pkg-live label.later input{flex:none}
+/* Overview: Company details as ONE card with five parts (QC 17/12/2026). */
+.pkg-a.pkg-live .cd-one .cd-sec{border-top:1px solid var(--line2)}
+.pkg-a.pkg-live .cd-one .cd-sec .fs-h{padding-top:14px;padding-bottom:4px;border-bottom:0}
+.pkg-a.pkg-live .cd-one .cd-sec .fs-h h3{font-size:14px}
+.pkg-a.pkg-live .cd-one .cd-sec .fs-b{padding-top:8px;padding-bottom:16px}
+.pkg-a.pkg-live .cd-one .cd-sec.editing{background:var(--soft2);box-shadow:inset 3px 0 0 var(--int)}
