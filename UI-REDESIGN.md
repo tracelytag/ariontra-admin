@@ -1264,4 +1264,4 @@ Not changed: the bouncing arrow at the top (points at the address bar on a compa
 | 2026-12-17 | `8b4d9eb` | After Approve: clear last setup step (approved summary + machines yes / no) instead of the full Machines page |
 | 2026-12-17 | `126c3b3` | Company details merged into Overview (one company page); PAN from the GSTIN on Edit |
 | 2026-12-18 | `85c5939`…`57c602d` | Packages QC (owner "9/10"): P0 fixes, decisions A (first month by days, backend), B (Prices), C (one Companies), D (prices required), P1/P2 polish for Super Master and company users |
-| 2026-12-18 | `dd4c15a`…(this) | To 9/10: full-name greeting, website not as verify domain, one Company details card, Export CSV, Delete company, table fit |
+| 2026-12-18 | `dd4c15a`…`ae01698` | To 9/10: full-name greeting, website not as verify domain, one Company details card, Export CSV, Delete company, table fit |
