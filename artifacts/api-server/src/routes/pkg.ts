@@ -171,8 +171,12 @@ router.get("/pkg/my/package", requireAuth, handle(async (req, res) => {
     return;
   }
   const p = await myPackage(companyId);
+  // QC 17/12/2026 (owner approved): the person's full name from the sign-up record, so screens greet "Lakshmi Rao",
+  // not the username. Only the signed-in user's own name; null for users added later (they have no full name).
+  const me = (await db.execute(sql`select full_name from pkg_signups where user_id = ${req.user!.id} limit 1`)).rows[0] as { full_name?: string } | undefined;
+  const fullName = me?.full_name ?? null;
   if (p.legacy) {
-    res.json(p);
+    res.json({ ...p, fullName });
     return;
   }
   // Client screens (owner 15/12/2026): contract, old modules the package keeps off (Users page), pack banners.
@@ -188,7 +192,7 @@ router.get("/pkg/my/package", requireAuth, handle(async (req, res) => {
     }
   }
   res.json({
-    ...p, banners,
+    ...p, banners, fullName,
     contract: raw.gs1_consulting || raw.data_retention_years || raw.hosting
       ? { gs1Consulting: raw.gs1_consulting ?? null, dataRetentionYears: raw.data_retention_years ?? null, hosting: raw.hosting ?? null } : null,
     blockedModules: [...blocked].map(([module, why]) => ({ module, why, text: OLD_MODULE_WHY[why] ?? why })),

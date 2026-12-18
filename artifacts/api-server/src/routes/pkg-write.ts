@@ -190,10 +190,13 @@ router.post("/pkg/my/request", handle(async (req, res) => {
     const fixes: Record<string, string> = {};
     if (gstin && !co.gstin) fixes.gstin = gstin;
     if (address && addrIsPlaceholder) fixes.address = address;
-    if (website && !co.company_url) fixes.company_url = website;
+    // QC 17/12/2026 (owner approved): companies.company_url is the VERIFY domain (verify.company.com), so a normal
+    // website from sign-up no longer goes there ("Verify domain added" was ticked for a plain website). The website is
+    // kept in the request's history entry (shown on the review page). Was: if (website && !co.company_url) fixes.company_url = website;
+    if (website && !co.company_url && /^verify\./i.test(website.replace(/^https?:\/\//i, ""))) fixes.company_url = website.replace(/^https?:\/\//i, "").toLowerCase();
     for (const [col, v] of Object.entries(fixes)) await tx.execute(sql`update companies set ${sql.raw(`"${col}"`)} = ${v} where id = ${u.companyId}`);
     if (fullName) await tx.execute(sql`insert into pkg_signups (company_id, user_id, full_name) values (${u.companyId}, ${u.id}, ${fullName}) on conflict (company_id) do nothing`);
-    await history(tx, req, { companyId: u.companyId, area: "request", action: `${fullName || u.username} asked for ${t.name}`, after: { requested: t.name, fullName, ...fixes }, by: u });
+    await history(tx, req, { companyId: u.companyId, area: "request", action: `${fullName || u.username} asked for ${t.name}`, after: { requested: t.name, fullName, website, ...fixes }, by: u });
     await applyPackage(tx, u.companyId!, { id: u.id, username: u.username }); // Phase 4: sign-in off until approved
     const sms = (await tx.execute(sql`select email from users where role = 'super_master' and is_active and email <> ''`)).rows as Row[];
     return { status: "pending", requested: t.name, company: co.name, person: fullName || u.username, superMasters: sms.map((x) => String(x.email)) };

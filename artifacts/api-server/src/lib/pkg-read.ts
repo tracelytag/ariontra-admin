@@ -177,8 +177,16 @@ export async function listRequests() {
     where p.status in ('pending', 'rejected')
     order by (p.status = 'pending') desc, p.requested_at desc`);
   const people = await signupPeople(r.map((x) => x.id));
+  // QC 17/12/2026: the website typed at sign-up (kept in the request's history entry, not in the verify domain).
+  const sites = new Map<number, string>();
+  if (r.length) {
+    const w = await rows(sql`select distinct on (company_id) company_id, after->>'website' as website from pkg_history
+      where area = 'request' and after ? 'website' and company_id in (${sql.join(r.map((x) => sql`${x.id}`), sql`, `)})
+      order by company_id, id`);
+    for (const x of w) if (x.website) sites.set(Number(x.company_id), String(x.website));
+  }
   const items = r.map((x) => ({
-    companyId: x.id, name: x.name, email: x.email, companyUrl: x.company_url, gstin: x.gstin,
+    companyId: x.id, name: x.name, email: x.email, companyUrl: x.company_url, website: sites.get(Number(x.id)) ?? null, gstin: x.gstin,
     status: x.status, requestedAt: x.requested_at, decidedAt: x.decided_at, rejectReason: x.reject_reason,
     requested: x.template_id ? { templateId: x.template_id, key: x.template_key, name: x.template_name } : null,
     signupBy: people.get(x.id) ?? null,

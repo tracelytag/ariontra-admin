@@ -61,7 +61,10 @@ async function main() {
   const rq = await call("POST", "/pkg/my/request", a.cookie, { templateId: T.growth.id, fullName: "Rakesh Kumar", gstin: "24aabcs1234f1z5", address: "Plot 214, GIDC, Vapi", website: "https://signup.test" });
   ok("request: new Admin asks for Growth = 201 pending", rq.status === 201 && rq.json.status === "pending", rq.text);
   const sd = (await call("GET", `/pkg/companies/${a.companyId}`, sm)).json;
-  ok("sign-up details saved: GSTIN (upper case), real address (not the website), website", sd.details.gstin === "24AABCS1234F1Z5" && sd.details.address === "Plot 214, GIDC, Vapi" && sd.details.companyUrl === "https://signup.test", JSON.stringify(sd.details));
+  // QC 17/12/2026 (owner approved): a plain website is NOT saved as the verify domain (company_url); it shows in Requests.
+  ok("sign-up details saved: GSTIN (upper case), real address (not the website), website not as the verify domain", sd.details.gstin === "24AABCS1234F1Z5" && sd.details.address === "Plot 214, GIDC, Vapi" && !sd.details.companyUrl, JSON.stringify(sd.details));
+  const rqList = (await call("GET", "/pkg/requests", sm)).json;
+  ok("requests list shows the sign-up website", rqList.items?.find?.((x: any) => x.companyId === a.companyId)?.website === "https://signup.test", JSON.stringify(rqList.items?.find?.((x: any) => x.companyId === a.companyId) ?? {}));
   ok("sign-up details: the OLD companies API shows the same", ((await call("GET", "/companies", sm)).json.find?.((x: any) => x.id === a.companyId) ?? {}).gstin === "24AABCS1234F1Z5");
   // Phase 4: after the request the Admin is signed out until approval, so a second request is refused (401).
   ok("request: asking twice = refused (signed out until approved)", [401, 409].includes((await call("POST", "/pkg/my/request", a.cookie, { templateId: T.starter.id })).status));
