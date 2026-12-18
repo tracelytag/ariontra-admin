@@ -68,7 +68,7 @@ export function AllCompanies() {
         </div>
         <div>
           <div className="tw">
-            <table style={{ minWidth: 1000 }}>
+            <table className="cmp">{/* QC 18/12/2026: was minWidth 1000, which cut the last column at 1366 */}
               <thead><tr><th style={{ width: "28%" }}>Company</th><th>Package</th><th>Valid till</th><th>Users</th><th className="money">Balance due</th><th>Status</th><th /></tr></thead>
               <tbody>
                 {items.map((c) => (
@@ -79,7 +79,7 @@ export function AllCompanies() {
                     <td className="num">{c.users.limit === null ? num(c.users.used) : `${num(c.users.used)} of ${num(c.users.limit)}`}</td>
                     <td className="money">{c.legacy ? "—" : c.balance > 0 ? <b style={{ color: "var(--wa)" }}>{inr(c.balance)}</b> : inr(c.balance)}</td>
                     <td>{!c.legacy && !c.dealSet && c.state === "active" && !c.codesStopped ? <span className="chip c-wa"><span className="d" />Prices not set</span> : <StateChip state={c.state} daysLeft={c.daysLeft} codesStopped={c.codesStopped} />}</td>
-                    <td className="r">
+                    <td className="r" style={{ whiteSpace: "nowrap" }}>
                       {!c.legacy && !c.dealSet ? <Link href={`/pkg/company/${c.id}/billing`}>Set prices ›</Link> : <Link href={`/pkg/company/${c.id}/overview`}>Open ›</Link>}
                     </td>
                   </tr>
@@ -135,7 +135,7 @@ export function Requests() {
                 ) : (
                   <tr key={r.companyId} style={{ background: "var(--soft)" }}>
                     <td><div className="nm"><Ini name={r.name} muted /><div><b style={{ color: "var(--muted)" }}>{r.name}</b><span>{r.companyUrl || r.email}</span></div></div></td>
-                    <td><span className="hlp">{[r.signupBy?.username, r.signupBy?.email].filter(Boolean).join(" · ") || "Not known"}</span></td>
+                    <td>{r.signupBy ? <><b style={{ fontWeight: 600, color: "var(--muted)" }}>{r.signupBy.fullName || r.signupBy.username}</b><div className="hlp"><Wrap text={r.signupBy.email} /></div></> : <span className="hlp">Not known</span>}</td>
                     <td>{r.requested ? <span className="chip c-ne">{r.requested.name}</span> : "—"}</td>
                     <td className="num">{date(r.requestedAt)}</td>
                     <td><span className="chip c-bad">Rejected {r.decidedAt ? date(r.decidedAt).slice(0, 5) : ""}</span></td>
