@@ -97,7 +97,7 @@ export function Requests() {
               <tbody>
                 {items.map((r) => r.status === "pending" ? (
                   <tr key={r.companyId}>
-                    <td><div className="nm"><Ini name={r.name} /><div><b>{r.name}</b><span>{r.companyUrl || r.email}</span></div></div></td>
+                    <td><div className="nm"><Ini name={r.name} /><div><b>{r.name}</b><span>{r.website || r.companyUrl || r.email}</span></div></div></td>
                     <td>{r.signupBy ? <><b style={{ fontWeight: 600, color: "var(--navy)" }}>{r.signupBy.fullName || r.signupBy.username}</b><div className="hlp"><Wrap text={r.signupBy.email} /></div></> : <span className="hlp">Not known</span>}</td>
                     <td>{r.requested ? <span className="chip c-in">{r.requested.name}</span> : <span className="hlp">Not chosen</span>}</td>
                     <td className="num">{date(r.requestedAt)}</td>

@@ -21,7 +21,7 @@ type Field = { key: string; label: string; required?: boolean; mono?: boolean; f
 type Details = CompanyResp["details"];
 
 /** One card of facts with its own Edit / Cancel / Save section (writes only this card's fields). */
-function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; title: string; dsc?: string; fields: Field[]; d: Details; empty?: React.ReactNode; addLabel?: boolean }) {
+function EditCard({ id, title, dsc, fields, d, empty, addLabel, note }: { id: number; title: string; dsc?: string; fields: Field[]; d: Details; empty?: React.ReactNode; addLabel?: boolean; note?: string }) {
   const [editing, setEditing] = useState(false);
   const val = (k: string) => ((d as Record<string, unknown>)[k] as string | null) ?? "";
   const [f, setF] = useState<Record<string, string>>({});
@@ -70,6 +70,7 @@ function EditCard({ id, title, dsc, fields, d, empty, addLabel }: { id: number; 
           return (
             <>
               {filled.length ? <div className="facts">{filled.map((x) => <Fact key={x.key} k={x.label} v={val(x.key)} mono={x.mono} />)}</div> : null}
+              {note ? <div className="note n-wa" style={{ marginTop: 12 }}><I n="warn" /><span>{note}</span></div> : null}
               {missing.length ? (
                 <p className="hlp" style={filled.length ? { marginTop: 14 } : undefined}>
                   <b style={{ color: "var(--body)", fontWeight: 600 }}>Not added:</b> {missing.map((x) => x.label).join(", ")}.
@@ -154,7 +155,8 @@ export function CompanyDetailsCards({ id, c }: { id: number; c: CompanyResp }) {
       <EditCard id={id} title="GS1 company prefix" d={d} addLabel
         fields={[{ key: "companyPrefix", label: "GS1 company prefix", mono: true, placeholder: "e.g. 8901234", dsc: "7 to 11 digits, from the GS1 India certificate." }]}
         empty={<div className="note n-wa"><I n="warn" /><span>Not added. Without it, ARIONTRA cannot read the GTINs on this company's products.</span></div>} />
-      <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]} />
+      <EditCard id={id} title="Verify domain" dsc="The web address customers open when they scan." d={d} fields={[{ key: "companyUrl", label: "Domain", mono: true, full: true, placeholder: "e.g. verify.company.in" }]}
+        note={d.companyUrl && !/^verify\./i.test(String(d.companyUrl).replace(/^https?:\/\//i, "")) ? "This looks like the company website from sign-up, not a verify domain. A verify domain starts with verify. (e.g. verify.company.in)." : undefined} />
       <ContractCard id={id} c={c.contract} />
     </>
   );
@@ -163,7 +165,9 @@ export function CompanyDetailsCards({ id, c }: { id: number; c: CompanyResp }) {
 /** "Ready to make codes" checklist (GSTIN, GS1 prefix, verify domain). */
 export function ReadyCard({ c }: { c: CompanyResp }) {
   const d = c.details;
-  const done = [!!d.gstin, !!d.companyPrefix, !!d.companyUrl];
+  // QC 17/12/2026: only a real verify domain counts (sign-up used to put the company website here).
+  const isVerify = /^verify\./i.test(String(d.companyUrl ?? "").replace(/^https?:\/\//i, ""));
+  const done = [!!d.gstin, !!d.companyPrefix, isVerify];
   const n = done.filter(Boolean).length;
   return (
     <div className="card rc"><h5>Ready to make codes</h5>

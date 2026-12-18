@@ -67,7 +67,7 @@ export type CompaniesResp = Paged<CompanyRow> & {
 };
 export type Person = { id: number; username: string; fullName?: string | null; email: string; phone: string | null; createdAt: string } | null;
 export type RequestRow = {
-  companyId: number; name: string; email: string; companyUrl: string | null; gstin: string | null;
+  companyId: number; name: string; email: string; companyUrl: string | null; website?: string | null; gstin: string | null;
   status: "pending" | "rejected"; requestedAt: string; decidedAt: string | null; rejectReason: string | null;
   requested: { templateId: number; key: string; name: string } | null; signupBy: Person;
 };

@@ -6,7 +6,7 @@ import {
   AlertTriangle, CheckCircle2, ArrowRight, ArrowUp, ArrowDown, Info, Plus, Mail, Check, Users as UsersIcon, Clock, Lightbulb, Building,
   Printer, Link2, Hourglass, Factory, Warehouse, MessageSquare,
 } from "lucide-react";
-import { useGetCurrentUser, useListProducts, useListBatches, useListCompanies } from "@workspace/api-client-react";
+import { useGetCurrentUser, useListProducts, useListBatches, useListCompanies, customFetch } from "@workspace/api-client-react";
 import { ComboBox, SelectMenu, DateField, toIso } from "@/components/ari/pickers";
 import { cn } from "@/lib/utils";
 import { hasCityOnMap } from "@/components/ari/IndiaMap";
@@ -816,7 +816,16 @@ export default function DashboardV4() {
     return out.slice(0, 6);
   }, [summary?.recentCodes]);
   /* display only: first letter in capitals ("supermaster" → "Supermaster") */
-  const shownName = user?.username ? user.username.charAt(0).toUpperCase() + user.username.slice(1) : "";
+  // QC 17/12/2026: greet by the person's full name from sign-up when there is one ("Lakshmi Rao"); else the username as
+  // it is (it was capitalised: "Test_growth_admin"). Same GET /api/pkg/my/package the package banner reads (shared cache key).
+  const isCompanyUser = !!user && !!user.companyId && user.role !== "super_master";
+  const { data: myPkg } = useQuery<{ fullName?: string | null }>({
+    queryKey: ["pkg", "/pkg/my/package", "banner"],
+    queryFn: () => customFetch<{ fullName?: string | null }>("/api/pkg/my/package", { method: "GET" }),
+    enabled: isCompanyUser, retry: false, staleTime: 60_000,
+  });
+  const shownName = myPkg?.fullName || user?.username || "";
+  // Was: user?.username ? user.username.charAt(0).toUpperCase() + user.username.slice(1) : ""
   /* features that wait for server data: one compact "Coming soon" card instead of several empty cards */
   const soon: { k: string; label: string; text: string; icon: ReactNode }[] = [
     ...(showMapping && has("batches") ? [{ k: "bm", label: "Codes per batch", text: "Codes, mapped and left for each batch", icon: <Layers /> }] : []),

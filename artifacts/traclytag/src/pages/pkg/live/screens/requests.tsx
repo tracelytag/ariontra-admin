@@ -133,7 +133,7 @@ function ReviewForm({ req, company, templates }: { req: NonNullable<ReturnType<t
                   <div className="fs-b"><div className="facts">
                     <Fact k="Company name" v={company.details.name} />
                     <Fact k="GSTIN" v={company.details.gstin} mono />
-                    <Fact k="Website" v={company.details.companyUrl} />
+                    <Fact k="Website" v={req.website ?? company.details.companyUrl} />
                     <Fact k="Person" v={person ? (person.fullName ? `${person.fullName} (${person.username})` : person.username) : null} />
                     <Fact k="Login email" v={person?.email} />
                     <Fact k="Phone" v={person?.phone} />
