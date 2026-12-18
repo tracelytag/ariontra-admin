@@ -279,6 +279,10 @@ and `BACKEND-CHANGES-README.md` before anything else.
 - **Phase 5 – billing:** monthly statement from the codes per press (group `codes` by batch + `created_at` + level,
   skip `INVALID_` rows), software / station / extras / adjustments, payments and balance, 1st-of-month email,
   80% pack alert.
+- **QC 18/12/2026 (owner approved, "take it to 9"):** `GET /pkg/my/package` also returns `fullName` (the signed-in
+  person's name from `pkg_signups`); `POST /pkg/my/request` no longer writes a plain website into `companies.company_url`
+  (the verify domain) — only a verify.* address; the website goes into the request's history entry and
+  `GET /pkg/requests` returns it as `website`. No table or column added; the old register route is unchanged.
 - **Phase 5c – first month by days (owner decision A, 17/12/2026, approved):** when a company's FIRST prices start
   after the 1st, that month's software price and QR pack (price and codes) are charged by days (start date to month
   end ÷ days in month). Station software, machine price, AMC, extras and per-code prices are not split. In
